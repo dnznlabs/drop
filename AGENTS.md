@@ -1,4 +1,4 @@
-# <PROJECT NAME>
+# Drop
 
 <!-- Project-specific only. Org-wide rules belong in ../shared/ORG.md. -->
 
@@ -6,13 +6,73 @@
 
 ## Overview
 
+A pull-distribution primitive: a **drop** (one contract address per owner, a factory clone) holds one
+asset — ETH or one ERC-20 — and a table of **recipients** and amounts. The owner seeds it and lists the
+table; each recipient sends `claim()`, which takes no value, no approval and no arguments, and receives
+their entry in the same transaction. The table never promises more than the drop holds. The spec is
+`docs/brainstorming/PROJECT_OVERVIEW.md`, the UI contract `docs/brainstorming/DESIGN_HANDOFF.md`,
+and the plan `docs/ROADMAP.md`; where this file and those disagree, they win. Rake (`dnznlabs/rake`)
+and Runner (`dnznlabs/runner`) are the siblings: same factory pattern, same host contract, same dapp
+idiom. Runner's queues are Drop's first operator.
+
 ## Repo Structure
+
+- `src/` the contracts; `test/` their forge tests and the dapp's node tests; `scripts/forge/` deploy
+  and upload scripts; `app/` the single-file dapp and its build; `mk/`, `procs/` the make targets and
+  dev-chain processes, composed from the shared fragments; `tools/` dev scripts.
+- `docs/ROADMAP.md` the milestones, decisions and findings; `docs/milestones/m<NN>/` one `MILESTONE.md`
+  and its `tasks/m<NN>-t<NN>/{TASK,HANDOFF}.md`; `docs/brainstorming/` the frozen pre-implementation
+  material; `docs/REFERENCE.md` the contract surface, from M01.
 
 ## Commands
 
+`make help` lists them. The ones that matter: `make init` (after every clone, through
+`devbox run --`, then check `.git/hooks/` holds `pre-commit` and `post-commit`), `make serve`,
+`make test`, `make addresses`, `make dapp-nodev && make chunks`, `make chain-doc`.
+
 ## Conventions
 
+- **The roles loop**, not GSD: `dnznlabs/handbook` `roles/README.md`. Product Owner Denizen rules and
+  merges; the architect (Lakos) writes `ROADMAP.md`, `MILESTONE.md` and `TASK.md` and reviews first;
+  the engineer (Elanik) builds from `TASK.md` and writes `HANDOFF.md`. There is no `.planning/`; never
+  run `init.sh --gsd` here.
+- Task IDs are `m<NN>-t<NN>`, the directory is the ID, and `M01` in prose is `m01` in paths. Nothing
+  else varies.
+- Open rulings are GitHub issues labelled `decision` in the five-line form; takeaways from reviews are
+  issues labelled `carried` plus the milestone that closes them; UI questions settled before M02 are
+  labelled `design`. The record of a closed ruling is `ROADMAP.md` § Decisions.
+- **Port from Rake, do not fork it.** `src/App.sol` and its tests, `app/src/eth.js`,
+  `scripts/forge/DeployApp.s.sol` and `tools/chain-doc.mjs` are Rake's at `7681d35`, carried by the
+  scaffold. Where the two projects share a further surface (the `tx()`/`ext()`/`wctl`/`sctl` idiom,
+  `widget.js` and its build gate, `abi-vectors.sh`, the review method, the runbook shape), take
+  Rake's file at a named commit and say which in the handoff. Rake-specific prose and decisions stay
+  in Rake; a ruling Rake made that applies here is recorded here as inherited, with its number.
+- Vocabulary, from the spec: **drop** (contract), **entry** (one allocation), **recipient**,
+  **operator**, **seed / add / set / claim / revoke / freeze / sweep** (verbs). "Allocation" and
+  "credit" are contract-level words and stay out of the UI's copy.
+- `docs/brainstorming/` is frozen. A correction to it is a `ROADMAP.md` decision or finding, not an
+  edit.
+
 ## Gotchas
+
+- `.gas-snapshot` is tracked and CI runs `forge snapshot --check` with no tolerance. Regenerate with
+  `devbox run -- forge snapshot` after any change to `src/` or `test/`, through devbox only — the
+  host's forge gives different numbers. Regenerate unfiltered: a fuzz test's `μ` depends on which
+  tests the run selected (`rake` AGENTS.md).
+- CI greps the build log for both `warning[` (forge lint) and `Warning (` (solc); the second was
+  missing from the fragment and is what lets a solc deprecation through. Keep both.
+- Run `forge build --force` immediately before any test count or `forge snapshot --check`, and never
+  script `forge lint` ahead of either: after `forge lint` compiles an edited file the cache records it
+  as built without writing its artifact, and the next `forge test` silently drops that file's suite
+  (`rake` #17).
+- A `git worktree add` checks out without `lib/`; run `git submodule update --init --recursive` in
+  the worktree before the first `forge` command (`rake` #41).
+- `DeployApp.s.sol` requires `OWNER` and places `App` through the deterministic deployer, so the
+  broadcast log records it as `CREATE2`; `mk/10-forge.mk` defaults `OWNER` to the dev sender and
+  `addresses` reads both creation types. A real deploy exports `OWNER` and `APP_SALT`.
+- `make chain-doc` writes under `app/chain/` (gitignored), not forge's `out/`, which a build empties.
+  It also reads `request(["widget.js"])` and prints `widget status 404` until M02 ships a widget;
+  that is a report, not a failure.
 
 <!-- fragment: forge-anvil -->
 ## Contracts and the dev chain
@@ -57,8 +117,9 @@
 - Any change under `app/` makes the deployed document stale until `make dapp-nodev && make chunks`.
 - The gzip bootstrap in `App.html()` is load-bearing byte for byte and `test_gzipBootstrap` pins it.
   To allow a `<script>` with attributes, change the bootstrap first and re-measure in a real wallet.
-- `make chain-doc` writes the document the chain returns to `out/chain/index.html` and hashes it.
-  `cast call … "html()(string)"` does not produce it: cast escapes the string.
+- `make chain-doc` writes the document the chain returns to `app/chain/index.html` and hashes it,
+  inflating a gzipped payload beside it. `cast call … "html()(string)"` does not produce it: cast
+  escapes the string.
 - `lock()` is one-way.
 
 <!-- fragment: design-base -->
