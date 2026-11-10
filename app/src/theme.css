@@ -1,6 +1,6 @@
-/* DNZN Base v1. --accent is the project's one colour: change the hue (250 is a stand-in), nothing else. */
-:root{--paper:#FCFCFA;--ink:#161616;--muted:#6F6F6B;--dim:#A3A39E;--rule:#DCDCD7;--accent:oklch(.47 .09 250);--amber:#B8741A;--err:#B23A2E;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-html.dark{--paper:#111311;--ink:#ECECE6;--muted:#8A8A85;--dim:#5C5E5A;--rule:#2E302E;--accent:oklch(.58 .09 250);--amber:#CE9640;--err:#D06456}
+/* DNZN Base v1. --accent is the project's one colour: change the hue (190 is slate — Drop; Runner is 145, Rake 230), nothing else. */
+:root{--paper:#FCFCFA;--ink:#161616;--muted:#6F6F6B;--dim:#A3A39E;--rule:#DCDCD7;--accent:oklch(.47 .09 190);--amber:#B8741A;--err:#B23A2E;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html.dark{--paper:#111311;--ink:#ECECE6;--muted:#8A8A85;--dim:#5C5E5A;--rule:#2E302E;--accent:oklch(.58 .09 190);--amber:#CE9640;--err:#D06456}
 *{box-sizing:border-box}
 /* Set on html, not only body: below a short page the browser's own canvas shows, white in dark mode. */
 html{background:var(--paper);color-scheme:light}
