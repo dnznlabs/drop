@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {Test} from "forge-std/Test.sol";
+import {Test, Vm} from "forge-std/Test.sol";
 import {App} from "../src/App.sol";
 import {LibString} from "solady/utils/LibString.sol";
 
@@ -138,6 +138,34 @@ contract AppTest is Test {
         assertEq(app.html(), "<p>x</p>");
     }
 
+    /// @dev The pointer that has code and still is not a chunk: an EIP-7702 delegation designator,
+    ///      `0xef0100‖address`. `code.length` is 23, so the old guard admitted it, and the key holder
+    ///      can re-point or clear it afterwards. Etched here rather than signed so the shape is the
+    ///      subject; `test_lockRejectsRealDelegation` does it with the chain's own designator.
+    function test_setChunksRejectsDelegationDesignator() public {
+        address p = makeAddr("designator");
+        vm.etch(p, abi.encodePacked(hex"ef0100", address(app)));
+        assertEq(p.code.length, 23);
+        address[] memory ptrs = new address[](1);
+        ptrs[0] = p;
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.ForeignChunk.selector, p));
+        app.setChunks(ptrs, false);
+    }
+
+    /// @dev A deployed contract is not a chunk either. `SSTORE2.read` copies from offset 1 and reports
+    ///      `extcodesize - 1`, so any pointer whose byte 0 is not the `STOP` the library prefixes would
+    ///      be served shifted by one byte and a byte short. Rejecting it is the same check, and this is
+    ///      the case that needs no cheatcode at all: today's code accepts `address(app)`.
+    function test_setChunksRejectsNonChunkContract() public {
+        assertGt(address(app).code.length, 0);
+        address[] memory ptrs = new address[](1);
+        ptrs[0] = address(app);
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.ForeignChunk.selector, address(app)));
+        app.setChunks(ptrs, false);
+    }
+
     /// @dev `setChunks([])` is indistinguishable from a mistake, and `html()` would return an empty
     ///      document. Rejected at both doors, not only at `lock()`.
     function test_setChunksRejectsEmptyList() public {
@@ -181,6 +209,40 @@ contract AppTest is Test {
         assertFalse(app.locked());
     }
 
+    /// @dev The finding itself, at the door it is about: a real chunk is stored, then the pointer is
+    ///      re-pointed to a delegation designator before the lock. `lock()` must refuse it, because a
+    ///      lock over a pointer whose bytes the key holder still controls is not a lock. Same shape as
+    ///      `test_lockRejectsCodelessPointer`, one step less destructive — the pointer still has code.
+    function test_lockRejectsDelegationDesignator() public {
+        vm.startPrank(owner);
+        address ptr = app.addChunk("<p>x</p>");
+        assertGt(ptr.code.length, 0);
+        vm.etch(ptr, abi.encodePacked(hex"ef0100", address(app)));
+        assertEq(ptr.code.length, 23);
+        vm.expectRevert(abi.encodeWithSelector(App.ForeignChunk.selector, ptr));
+        app.lock();
+        vm.stopPrank();
+        assertFalse(app.locked());
+    }
+
+    /// @dev F11 as leg 2 stated it, with the chain's own designator rather than an etched one: a fresh
+    ///      key signs an EIP-7702 authorization, the delegation is attached, and the resulting account
+    ///      is offered as a chunk. Before this PR `setChunks` and then `lock()` both succeeded on it
+    ///      (m03-t07 step 1). `vm.etch` proves the byte check; this proves the byte it checks is the
+    ///      one a real delegation actually puts on chain.
+    function test_lockRejectsRealDelegation() public {
+        (address acct, uint256 pk) = makeAddrAndKey("delegated");
+        Vm.SignedDelegation memory d = vm.signDelegation(address(app), pk);
+        vm.attachDelegation(d);
+        assertEq(acct.code, abi.encodePacked(hex"ef0100", address(app)));
+        address[] memory ptrs = new address[](1);
+        ptrs[0] = acct;
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.ForeignChunk.selector, acct));
+        app.setChunks(ptrs, false);
+        assertFalse(app.locked());
+    }
+
     /// @dev Locking a document with no chunks at all freezes `html()` returning "" forever.
     function test_lockRejectsEmptyDocument() public {
         assertEq(app.chunkCount(), 0);
@@ -201,5 +263,171 @@ contract AppTest is Test {
         assertTrue(app.locked());
         assertEq(app.html(), docBefore);
         assertEq(app.html(), "<p>x</p>");
+    }
+
+    /// @dev The second resource through the ERC-5219 door: the chunks concatenate the same way the
+    ///      dapp's do, and the header is the one a `<script src>` needs. A gateway that served the
+    ///      widget as text/html would make the script tag inert, so the value is pinned whole.
+    function test_requestWidget() public {
+        vm.startPrank(owner);
+        app.addChunk("<p>x</p>");
+        app.addWidgetChunk("(function(){");
+        app.addWidgetChunk("})();");
+        vm.stopPrank();
+        assertEq(app.widget(), "(function(){})();");
+        assertEq(app.widgetChunkCount(), 2);
+        string[] memory res = new string[](1);
+        res[0] = "widget.js";
+        App.KeyValue[] memory params = new App.KeyValue[](0);
+        (uint16 code, string memory body, App.KeyValue[] memory hdr) = app.request(res, params);
+        assertEq(code, 200);
+        assertEq(body, "(function(){})();");
+        assertEq(hdr.length, 1);
+        assertEq(hdr[0].key, "Content-Type");
+        assertEq(hdr[0].value, "application/javascript; charset=utf-8");
+    }
+
+    /// @dev An `App` with the dapp and no widget is a complete site, not a half-deployed one: the
+    ///      widget path is a plain 404 and the root is untouched. This is the state every deploy
+    ///      passes through between `setChunks` and `setWidgetChunks`.
+    function test_requestWidgetAbsent() public {
+        vm.prank(owner);
+        app.addChunk("<p>x</p>");
+        assertEq(app.widgetChunkCount(), 0);
+        string[] memory res = new string[](1);
+        res[0] = "widget.js";
+        App.KeyValue[] memory params = new App.KeyValue[](0);
+        (uint16 code, string memory body, App.KeyValue[] memory hdr) = app.request(res, params);
+        assertEq(code, 404);
+        assertEq(body, "");
+        assertEq(hdr.length, 0);
+        res = new string[](0);
+        (code, body,) = app.request(res, params);
+        assertEq(code, 200);
+        assertEq(body, "<p>x</p>");
+    }
+
+    /// @dev The gzip flag belongs to the dapp alone. A `<script src="widget.js">` cannot run an HTML
+    ///      document that inflates itself, so the widget has to come back byte-for-byte even when the
+    ///      dapp beside it is wrapped — the one configuration where a shared code path would show.
+    function test_widgetIsNeverWrapped() public {
+        vm.startPrank(owner);
+        address p = app.addChunk(hex"1f8b0800");
+        address[] memory ptrs = new address[](1);
+        ptrs[0] = p;
+        app.setChunks(ptrs, true);
+        app.addWidgetChunk("(function(){'use strict'})();");
+        vm.stopPrank();
+        assertTrue(app.gzipped());
+        assertTrue(LibString.contains(app.html(), "DecompressionStream"));
+        string memory w = app.widget();
+        assertEq(w, "(function(){'use strict'})();");
+        assertFalse(LibString.contains(w, "DecompressionStream"));
+        assertFalse(LibString.contains(w, "DOMParser"));
+        string[] memory res = new string[](1);
+        res[0] = "widget.js";
+        (, string memory body,) = app.request(res, new App.KeyValue[](0));
+        assertEq(body, w);
+    }
+
+    /// @dev `lock()` is one door over two lists: whatever it freezes for the dapp it freezes for the
+    ///      widget, or a locked `App` would still be rewritable through the second resource.
+    function test_lockCoversWidget() public {
+        vm.startPrank(owner);
+        address w = app.addWidgetChunk("(function(){})();");
+        app.addChunk("<p>x</p>");
+        app.lock();
+        vm.expectRevert(App.Locked.selector);
+        app.addWidgetChunk("x");
+        address[] memory ptrs = new address[](1);
+        ptrs[0] = w;
+        vm.expectRevert(App.Locked.selector);
+        app.setWidgetChunks(ptrs);
+        vm.stopPrank();
+        assertEq(app.widgetChunkCount(), 1);
+    }
+
+    /// @dev The same unreachable state `test_lockRejectsCodelessPointer` plants for the dapp, planted
+    ///      in the widget list: `lock()` re-reads both, so a codeless widget pointer stops the one-way
+    ///      door rather than being frozen behind it. `vm.etch` is the only way in.
+    function test_lockRejectsCodelessWidgetPointer() public {
+        vm.startPrank(owner);
+        app.addChunk("<p>x</p>");
+        address ptr = app.addWidgetChunk("(function(){})();");
+        assertGt(ptr.code.length, 0);
+        vm.etch(ptr, "");
+        assertEq(ptr.code.length, 0);
+        vm.expectRevert(abi.encodeWithSelector(App.CodelessChunk.selector, ptr));
+        app.lock();
+        vm.stopPrank();
+        assertFalse(app.locked());
+    }
+
+    /// @dev The widget is optional, so `EmptyDocument` stays a question about the dapp. Without this
+    ///      the natural reading of "lock checks both lists" would make every widgetless deploy
+    ///      unlockable, and nothing above would fail.
+    function test_lockAcceptsDappWithoutWidget() public {
+        vm.startPrank(owner);
+        app.addChunk("<p>x</p>");
+        assertEq(app.widgetChunkCount(), 0);
+        app.lock();
+        vm.stopPrank();
+        assertTrue(app.locked());
+        assertEq(app.html(), "<p>x</p>");
+        assertEq(app.widget(), "");
+    }
+
+    /// @dev `setWidgetChunks` takes its pointers from calldata, so the `SSTORE2.read` memory blow-up
+    ///      `test_setChunksRejectsCodelessPointer` describes is reachable here too — through
+    ///      `widget()` and the widget.js route instead of `html()`.
+    function test_setWidgetChunksRejectsCodelessPointer() public {
+        address codeless = makeAddr("codelessWidget");
+        assertEq(codeless.code.length, 0);
+        address[] memory ptrs = new address[](1);
+        ptrs[0] = codeless;
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.CodelessChunk.selector, codeless));
+        app.setWidgetChunks(ptrs);
+    }
+
+    /// @dev The designator reaches the widget list through the same calldata door, and `widget()` is
+    ///      served to a `<script src>` through a gateway — so the bytes a locked `App` promises for
+    ///      widget.js have to be as frozen as the dapp's.
+    function test_setWidgetChunksRejectsDelegationDesignator() public {
+        address p = makeAddr("widgetDesignator");
+        vm.etch(p, abi.encodePacked(hex"ef0100", address(app)));
+        assertEq(p.code.length, 23);
+        address[] memory ptrs = new address[](1);
+        ptrs[0] = p;
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.ForeignChunk.selector, p));
+        app.setWidgetChunks(ptrs);
+    }
+
+    /// @dev An empty list is a mistake rather than a way to remove the widget: the widget is dropped
+    ///      by never uploading one, which `test_requestWidgetAbsent` pins, not by emptying the list.
+    function test_setWidgetChunksRejectsEmptyList() public {
+        address[] memory ptrs = new address[](0);
+        vm.prank(owner);
+        vm.expectRevert(App.EmptyDocument.selector);
+        app.setWidgetChunks(ptrs);
+    }
+
+    /// @dev The positive control for both `setWidgetChunks` guards: a well-formed list goes through
+    ///      and the widget it produces is byte-identical to the one `addWidgetChunk` served before the
+    ///      pointers were re-set. Without it a guard that rejected everything would pass the two above.
+    function test_setWidgetChunksAcceptsValidPointers() public {
+        vm.startPrank(owner);
+        address a = app.addWidgetChunk("(function(){");
+        address b = app.addWidgetChunk("})();");
+        string memory widgetBefore = app.widget();
+        address[] memory ptrs = new address[](2);
+        ptrs[0] = a;
+        ptrs[1] = b;
+        app.setWidgetChunks(ptrs);
+        vm.stopPrank();
+        assertEq(app.widgetChunkCount(), 2);
+        assertEq(app.widget(), widgetBefore);
+        assertEq(app.widget(), "(function(){})();");
     }
 }

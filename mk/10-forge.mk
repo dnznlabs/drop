@@ -5,11 +5,16 @@ RPC        ?= http://127.0.0.1:$(ANVIL_PORT)
 CHAIN_ID   ?= 31337
 SENDER     ?= 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
 SEND_FLAGS ?= --unlocked --sender $(SENDER)
-export ANVIL_PORT
+# `DeployApp.s.sol` requires OWNER with no default (rake `SECURITY.md` F3), and `make deploy` passes
+# no environment, so default it to the dev sender here. A real deploy exports it.
+OWNER      ?= $(SENDER)
+export ANVIL_PORT OWNER
 
 FORGE_SEND := --rpc-url $(RPC) --broadcast $(SEND_FLAGS)
-# "Name address" for every contract created by any deploy script on this chain.
-DEPLOYED    = jq -r '.transactions[]|select(.transactionType=="CREATE")|"\(.contractName) \(.contractAddress)"' broadcast/*/$(CHAIN_ID)/run-latest.json
+# "Name address" for every contract created by any deploy script on this chain. Both creation types:
+# `DeployApp.s.sol` places through a deterministic deployer, which the broadcast log records as
+# CREATE2, and a CREATE-only filter would leave `addresses` blind to it.
+DEPLOYED    = jq -r '.transactions[]|select(.transactionType=="CREATE" or .transactionType=="CREATE2")|"\(.contractName) \(.contractAddress)"' broadcast/*/$(CHAIN_ID)/run-latest.json
 
 .PHONY: serve build test fmt clean deploy addresses
 
