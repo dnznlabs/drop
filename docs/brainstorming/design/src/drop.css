@@ -1,0 +1,69 @@
+/* ---- drop · what this project adds to the base ----------------------------------------------- */
+/* The signature element: the roster. One cell per recipient, laid in rows, so a drop reads as the
+   people in it rather than as an amount. State rides on outline and fill: outline only for listed and
+   unclaimed, accent fill for claimed, amber with a slash for revoked, dashed dim for an empty drop.
+   Past 256 recipients the roster shows the first 255 and a numeric cell for the rest; the ticks under
+   it carry the real totals. The fill's 250 ms is the product's one motion, as the bar's is Rake's. */
+.roster{display:grid;grid-template-columns:repeat(32,1fr);gap:4px}
+.roster .c{aspect-ratio:1;border:1px solid var(--ink);position:relative;overflow:hidden;min-width:0}
+.roster .c .fill{position:absolute;inset:0;background:var(--accent);transform:scaleY(0);transform-origin:bottom;transition:transform .25s ease}
+.roster .c.claimed .fill{transform:none}
+.roster .c.revoked{border-color:var(--amber)}.roster .c.revoked::after{content:"";position:absolute;left:-30%;right:-30%;top:50%;border-top:1.5px solid var(--amber);transform:rotate(-45deg)}
+.roster .c.you{outline:2px solid var(--ink);outline-offset:1px}
+.roster .c.more{border-color:var(--dim);color:var(--dim);font-size:9px;display:flex;align-items:center;justify-content:center;aspect-ratio:auto;grid-column:span 2}
+.roster .c.empty{border:1px dashed var(--dim)}
+.roster.sm{gap:3px}
+.roster.sm .c.more{font-size:8px}
+.mini.roster{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;height:auto;width:120px}
+.mini.roster .c{aspect-ratio:1;border-width:1px}
+.mini.roster .c.revoked::after{border-top-width:1px}
+.glyph.c{display:inline-block;width:10px;height:10px;vertical-align:-1px;margin-right:8px;border:1px solid var(--ink);position:relative;overflow:hidden}
+.glyph.c.claimed{background:var(--accent);border-color:var(--accent)}
+.glyph.c.revoked{border-color:var(--amber)}.glyph.c.revoked::after{content:"";position:absolute;left:-30%;right:-30%;top:50%;border-top:1.5px solid var(--amber);transform:rotate(-45deg)}
+/* Four ticks under the roster: funded, allocated, claimed, recipients. The accent appears on the
+   claimed figure and nowhere else in the strip. */
+.ticks.rt .tick{flex:1}.ticks.rt .tick b.ac{color:var(--accent)}.ticks.rt .tick b .of{font-weight:400;color:var(--dim);font-size:12px}
+/* The recipient row is the ledger's row with the glyph in front of the address and the amount on the
+   right; the status word takes the state colour. */
+.row.rcp{border-left:2px solid transparent;padding-left:10px}
+.row.rcp.you{border-left-color:var(--ink)}
+.row .st{color:var(--muted)}.row .st.ok{color:var(--accent);font-weight:700}.row .st.amber{color:var(--amber)}.row .st.err{color:var(--err)}
+.row.rcp .n{font-size:17px}
+.row.rcp.revoked .n{color:var(--dim);text-decoration:line-through}
+/* The claim panel: the one boxed element in the dapp besides the drawer, because it answers one
+   question for one person — what is yours here — and has to read as an answer, not a claim. */
+.claim{border:1px solid var(--ink);padding:16px 18px;margin-top:24px}
+.claim .hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.claim .hd .eyebrow{margin:0 0 4px}
+.claim .amt{font-size:28px;font-weight:700;letter-spacing:-.015em}.claim .amt.dim{color:var(--dim)}.claim .amt.ac{color:var(--accent)}
+.claim .verdict{font-weight:700;font-size:14px}.claim .verdict.ok{color:var(--accent)}.claim .verdict.no{color:var(--err)}.claim .verdict.warn{color:var(--amber)}.claim .verdict.dim{color:var(--dim)}
+.claim .acts{padding:12px 0 0}
+.cannot{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px;font:12px/1.7 var(--sans);color:var(--muted)}
+.cannot b{display:block;font:700 12px var(--mono);color:var(--ink);margin-bottom:2px}
+/* Solvency, as a strip: funded = allocated + free. A shortfall is the one thing that can be amber here,
+   and only in the editor, because the contract refuses the write that would make it true. */
+.solv{display:flex;gap:40px;flex-wrap:wrap;padding:16px 0 4px;margin:8px 0 10px;font-size:12.5px}
+.solv .k{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.solv b{font-size:15px}
+/* The drop page drops its section rules the way the distribution page does. */
+.drop .sechead{border-top:0;padding-top:0;margin-top:40px}.drop .ledger,.drop .meta,.drop .hist{border-top:0}
+.drop h1{margin-bottom:20px}
+.meta .v.frozen{color:var(--ink);font-weight:700}
+/* The table editor's paste box: addresses and amounts, one per line; the parsed rows under it. */
+.paste{min-height:120px}
+.prow{display:grid;grid-template-columns:1fr 120px 24px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);font-size:12px}
+.prow .n{text-align:right;font-weight:700;font-size:14px}.prow.bad{color:var(--err)}.prow.dup{color:var(--amber)}
+.prow .rm{color:var(--dim);font-size:15px;justify-self:end}.prow .rm:hover{color:var(--err)}
+/* The featured drop on the landing: the roster and its first rows, as the widget stands in for Rake. */
+.featured .roster{gap:3px}.featured .row{padding:9px 0}.featured .row .n{font-size:15px}
+/* The widget sheet in the docs: a bordered preview, read-only, whose only control is a link out. */
+.wdg{border:1px solid var(--rule);padding:14px 16px;font-size:12px}
+.wdg .hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.wdg .hd b{font-size:13px}.wdg .hd span{color:var(--dim);font-size:11px}
+.wdg .roster{gap:3px}
+.wdg .ln{display:flex;justify-content:space-between;gap:12px;margin-top:10px;color:var(--muted)}
+.wdg .ln a{color:var(--ink);border-bottom:1px solid var(--ink)}
+@media (max-width:720px){.ticks.rt .tick:nth-child(n+4){display:none}.prow{grid-template-columns:1fr 90px 24px}}
+/* Candidate for the base: at a phone's width the history row's three columns squeeze the middle one
+   to a word per line (Rake and Runner have the same). Two columns, the block and tx under the line. */
+@media (max-width:720px){.hrow{grid-template-columns:72px 1fr;row-gap:4px}.hrow .t{grid-column:2;white-space:normal}}

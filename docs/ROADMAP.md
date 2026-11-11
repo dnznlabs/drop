@@ -1,0 +1,206 @@
+# Drop · roadmap
+
+Proposed 2026-11-10 · not yet approved
+
+A pull-distribution primitive: one address per drop, one asset, an on-chain table of recipients and
+amounts that can never exceed what the drop holds, `claim()` with no arguments and no value, owner
+edits until `freeze`, operators that may `credit` with funds attached, and a dapp and widget served
+from the chain. The spec is `brainstorming/PROJECT_OVERVIEW.md`; the UI contract is
+`brainstorming/DESIGN_HANDOFF.md`. Where anything here disagrees with them, they win — except where
+§ Decisions records a ruling that supersedes them.
+
+Milestones run in order. A milestone is done when every acceptance criterion in its `MILESTONE.md` is
+demonstrably met — a command someone else can run and watch pass, not a judgement call.
+
+| Milestone | Goal | Status |
+|:----------|:-----|:-------|
+| [M01 — The contract](milestones/m01/MILESTONE.md) | `Drop` + `DropFactory` built from the overview under the rulings, every test in the definition of done (§ 10) passing, gas snapshot committed with the per-entry cost of `add` measured, deployed into `make serve` | not started |
+| M02 — Dapp and widget on anvil | The mockup rebuilt on DNZN Base with Rake's idiom ported: `snapshot()` and `allocationOf()` read, the writes sent through `tx()`, the claim panel in every state of the brief § 4.4, the roster ruling ([#5](https://github.com/dnznlabs/drop/issues/5)) applied, the paste editor refusing what the contract refuses, `#/docs` with Rake's § Economics, the read-only widget as `App`'s second document; end to end from a local chain; ends on Denizen's signoff | not started |
+| M03 — Hardening and deploy readiness | The two-model review dispositioned in `SECURITY.md`; Slither as a gate; the solvency invariant as a stateful suite; the open measurements closed in code (ETH claim gas, batch cap, page size); a rehearsed runbook for a same-address deploy through the keyless proxy, predicting DNZN's first drop offline | not started |
+| M04 — Testnets | The runbook executed on Sepolia and Base Sepolia at one address, the dapp read through a 5219 gateway, a GRIT-style test drop claimed from a stranger's wallet, Denizen accepts from a browser wallet | not started |
+| M05 — Mainnet | The runbook on Ethereum, Base, Arbitrum and OP Mainnet at one address, MegaETH and Robinhood Chain as a stretch row; the first user live — a GRIT distribution or State-holder drop owned by the Ops multisig; dapp mirrored at dnzn.dev and IPFS; Runner's reward-sink integration as the second user once Runner ships | not started |
+| M06 — Merkle bulk path | Optional, after mainnet, as the overview § 6 gates it: a second allocation source (`root`, `rootTotal`, `claim(amount, proof)`), additive to the table ABI, only if proof verification fits the html budget. Decided after v1 ships, not before | not started |
+
+`MILESTONE.md` files for M02–M06 are written as each becomes next, from the shape M01 sets; M01's is
+written now because it is what the engineer starts from.
+
+## Order
+
+Strictly sequential, and M01 is first because it is the only immutable thing on the list. Everything
+in M02 reads the `snapshot()` struct, so the struct must be final before a line of UI is wired. That is
+why decisions 1–4 below are asked before M01 starts, not before M05 ships. Decision 5 — the roster —
+is `app/` only and is asked now so the design pass Denizen wants happens before M02 builds the page,
+not after.
+
+M03 follows M02 rather than M01 because the review covers `App`, the chunk upload and the paste editor's
+copy of the contract's rules as well as `Drop`; reviewing before M02 means reviewing twice. **M02 ends
+on Denizen, not on a check:** its last phase is a free-form pass over the dapp by him on anvil, closed
+by a dated signoff, exactly as Rake M02 Phase 5 (`rake` decision 14, inherited as decision 15 here).
+Nothing in M03 starts until that line is dated.
+
+**One cross-project gate, on Runner.** Runner's queues are Drop's first operator, and Runner's
+reward-sink task is Runner's to plan; M01–M04 need nothing from Runner. M05's second user waits for
+Runner's mainnet, and does not block Drop's. Rake's held-funds integration (a beneficiary that cannot
+receive a push credited to a drop instead of locked) is a Rake change for Rake's next version, noted in
+§ Not on the roadmap and nowhere else here.
+
+**Rake is ported, not forked.** The repo starts from the shared `onchain-dapp` fragment layered with
+`design-base`, and the scaffold PR carried from `rake` at `7681d35` what is reusable as it stands:
+`src/App.sol` and its 27 tests (the widget as a second document, the EIP-7702 pointer check —
+`rake` `SECURITY.md` F11), `scripts/forge/DeployApp.s.sol` (`OWNER` required, F3; placed through the
+deterministic deployer), `app/src/eth.js` whole, `tools/chain-doc.mjs`, and the make targets that
+follow. M01 takes Rake's factory, clone, salt and `snapshot()` tests from its `m01-t01`–`t03`; M02
+takes the codec fixtures (`tools/abi-vectors.sh`, `test/abi.test.mjs`), the `model.js` pattern, the
+`tx()`/`ext()`/`wctl`/`sctl`/`nameSweep`/`revertMessage`/`holdToFire` idiom, `widget.js` with its
+build gate, and the mockup's `drop.css` and views; M03 takes the review method, `PushGas.t.sol`'s
+wallet fixtures, the Slither gate and the runbook. Each at a named Rake commit, said in the handoff.
+Rejected: cloning the Rake repository and deleting `Distribution` — it drags five milestones of
+Rake-specific docs, decisions and gas rows into a project whose history should start at its own spec.
+
+## Decisions
+
+Open before M01, each a `decision` issue assigned to the Product Owner in the five-line form. Each
+touches the `snapshot()` struct or the external ABI, which cannot change after M02 starts without
+paying for M02 again; the fifth is the design pass. The default on each proceeds if the issue is
+unanswered when `m01-t01`'s plan is written.
+
+1. **Entry accounting.** [#1](https://github.com/dnznlabs/drop/issues/1). Cumulative
+   `allocated`/`claimed` per address, or the overview's one-shot `amount`/`claimedAt`/`revoked`.
+   Recommended and default: cumulative — the overview's own `credit` and Runner story need it, and it
+   removes the revoked-row contradiction and the `uint96` ceiling. **Ruled by Denizen on 2026-11-11
+   over Telegram: option 2, cumulative.** Per address `uint128 allocated`, `uint128 claimed` in one
+   slot plus the enumerable set; `claim()` pays `allocated − claimed`; `credit` adds to `allocated`
+   with the funds attached; `revoke` sets `allocated = claimed`, so a claimed amount is never taken
+   back; rows never leave the set. Supersedes overview § 5's one-shot `amount`/`claimedAt`/`revoked`.
+2. **Ownership transfer.** [#2](https://github.com/dnznlabs/drop/issues/2). Immediate (overview § 5)
+   or two-step (`rake` 21, `runner` 4). Recommended and default: two-step. *Open.*
+3. **`claim()` after the deadline.** [#3](https://github.com/dnznlabs/drop/issues/3). Claims stay open
+   until the owner sweeps (overview's lean), or `Expired()`. Recommended and default: stay open;
+   the deadline is immutable from create. *Open.*
+4. **Credited funds under the owner's powers.** [#4](https://github.com/dnznlabs/drop/issues/4). The
+   owner stays sovereign (overview § 5) and the Runner trust condition is written down on both sides;
+   the Runner-side fallback is carried to Runner. Recommended and default: that. *Open.*
+5. **The roster.** [#5](https://github.com/dnznlabs/drop/issues/5), labelled `design`. The brief's
+   grid of boxes on the landing and the drop page is replaced; three variants are rendered in
+   `docs/design/roster-variants/`. Recommended and default: one solvency bar (funded ⊃ allocated ⊃
+   claimed), the mark following it. Deadline is M02's first dapp task. *Open.*
+
+Inherited from Rake and Runner, or adopted from the overview, recorded here so nothing is re-ruled;
+approving this roadmap is the ruling on each.
+
+6. **Names.** `Drop` is the project and the repo; `Drop` and `DropFactory` are the contracts, in
+   `src/Drop.sol`. The lineage names the type, not the project (`rake` decision 3), and here the two
+   coincide: a drop is the type. The overview § 6's nine alternatives are closed by Denizen creating
+   `dnznlabs/drop` as `DNZN // DROP` on 2026-11-10; `drop.wei` is checked in M05, not before.
+7. **Table, not Merkle, in v1.** Overview § 5, verbatim. Cost per entry is measured in M01 and
+   documented per chain; Drop is for small, living lists. The Merkle bulk path is M06, gated as § 6
+   gates it.
+8. **No fee anywhere.** No claim fee (overview § 3, a security property), and no factory fee on
+   `create`: the overview defers to "Rake's precedent" and Rake has none (`rake` decision 1, `runner`
+   decision 2). `#/docs` carries Rake's § Economics in shape: free software, MIT, a "support" form that
+   sends plain ETH to the drop the app features, nothing pre-filled, worded "support" and never "tip".
+9. **`claim()` carries nothing, and the widget never sends a transaction.** Overview § 5. `claimFor(address)`
+   is the one sponsorship path and still pays the listed address. The claim page is the contract's
+   own; a factory that mints claim pages is a phishing kit the moment a claim can take money.
+10. **No timelock on owner actions; `freeze` is the trust signal.** Overview § 3 and § 5. A revoke
+    delay notifies the address being revoked. Reopened only by a concrete attack.
+11. **Sender-bound salts only; open salts are refused.** `rake` decision 10, verbatim, with its
+    operating rule: one creator EOA calls `create` on every chain with the same salt and passes the
+    real owner as a parameter.
+12. **The factory is placed through Arachnid's keyless deterministic-deployment proxy**
+    (`0x4e59b44847b379578588920cA78FbF26c0B4956C`); the Safe singleton factory is the fallback.
+    `rake` decision 33. Supersedes overview § 10's "via SafeSummoner", which Rake superseded on
+    2026-10-30. The brainstorming folder stays frozen.
+13. **DNZN's drop is created by the org-wide DNZN Creator key.** `rake` decision 32. The owner passed
+    to `create` is the Ops multisig.
+14. **The primitive is not upgradeable; `App` is, until `lock()`, and `lock()` is not called at
+    launch.** `rake` decision 5 and its § Not on the roadmap entry.
+15. **A free-form UI/UX pass driven by Denizen closes M02.** `rake` decision 14, same shape: he
+    executes it himself, anything is fair game priced per item, closed by a dated signoff.
+16. **The M03 review is the shared `forge-audit` two-model method; a paid review is an M05 go/no-go
+    input, not a gate.** `rake` decision 20.
+17. **Name display priority is ENS → WNS → GNS, winner alone.** `rake` decision 13; the design brief
+    § 7 already agrees. Mainnet and Sepolia only.
+18. **`#/docs` is written for owners and recipients; the contract reference is `docs/REFERENCE.md`.**
+    Design brief § 4.7 and `rake` decision 17; `test/docs.test.mjs` pins the struct block against
+    `src/`.
+19. **The widget is read-only and is served by `App` as a second on-chain document.** Design brief
+    § 4.8 and `rake` decision 12; the build gates it at 10,240 bytes; `lock()` covers both and requires
+    only the dapp.
+20. **Revert reasons are sentences.** Every custom error the page can provoke maps to one line
+    (overview § 5); the paste editor's refusals and `tx()`'s preflight share the table.
+21. **ETH claims forward all remaining gas through `call`, never `transfer`.** Overview § 5 and § 6's
+    lean, the same answer Runner's `m01-t01` plan takes; a recipient that cannot receive gets
+    `PayFailed` and its entry stays claimable. M03 measures it against real wallet bytecode
+    (`rake` `PushGas.t.sol`) before anything is capped.
+22. **`credit` for an ERC-20 drop is `transferFrom(operator, drop, amount)`.** Overview § 6, resolved
+    by `runner` decision 1: Runner's rewards are paid from a vault that can hold an allowance, so a
+    contract operator approves once at setup. ETH `credit{value}` is the v1 case either way.
+23. **Nothing is additive except `credit`.** Overview § 5: `add` refuses an existing address, `set`
+    overwrites explicitly, a pasted line twice is refused. Under decision 1's default this is the rule
+    for `allocated`; `credit` adds because the funds arrive with it.
+
+Ruled by Denizen on 2026-11-11 over Telegram, for rake, runner and drop alike; the org convention is
+the handbook README § Conventions.
+
+24. **Alpha marker: `0.1alpha`, the tag line, the Disclaimer; removed by a test.** "Alpha" is a
+    marker, not a version in the contract: `App.version` is a constructor argument that feeds `App`'s
+    CREATE2 address and stays `v0.1`. The marker lives in the page's version string (`0.1alpha`, one
+    source, read from `App.version` plus the marker rather than hardcoded in `build.mjs` as Rake's
+    was), the README's Release Info table, and a Disclaimer section first in `#/docs`, saying: alpha;
+    reviewed by the two-model method and Slither, not audited; no warranty; and that the contracts are
+    immutable, so a found bug is not patched, it is a new address. The tag line "alpha software is
+    alpha, act accordingly." sits in the dapp header and on the landing, every view, linking to that
+    section; the widget carries the word `alpha` and no link. An M02 criterion; the README carries it
+    from now. Removal: 90 days after M05 closes with no `bug` issue filed and no accepted security
+    finding, the marks come off in one PR — a chunk re-upload and a README edit, no redeploy — one
+    more reason `lock()` is not called at launch. Rejected: the marker in `App.version` (a new `App`
+    address, and removal becomes a redeploy); a README-only disclaimer (the dapp is the surface a user
+    reaches without ever seeing the repo).
+
+Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
+
+25. **The operator interface Runner credits is `credit(address to, uint256 amount) payable`, and it
+    is fixed now.** `runner` decision 19 reserves a per-queue `sink` whose `execute` calls exactly
+    that on the drop with the ETH reward attached; Drop builds the function to that signature and
+    does not change it without a `runner` decision. ETH is the v1 case (decision 22 covers the
+    ERC-20 operator path); a drop is one purpose at one address, so a queue's sink names the drop and
+    nothing else — no bucket, season or memo argument. Provenance is the event join: the drop's
+    `Credited(operator, to, amount)` and the queue's `Executed(id, runner, …)` share a transaction.
+    Rejected: a `bytes32 memo` on `credit`, emitted not stored (cheap, but a second ABI surface for
+    a question the join already answers; reopenable from the dapp side).
+
+## Findings carried forward
+
+Measurements made during a task that amend the spec but are not rulings, each with a `carried` issue
+labelled with the milestone that first acts on it. None yet. Two are expected: the per-entry gas of
+`add` (M01 measures; M02 picks the paste editor's chunk size per chain from it) and the
+`snapshot(offset, limit)` page size against RPC gas caps (M02 measures against anvil, M04 against a
+public endpoint).
+
+## Not on the roadmap
+
+- **A Merkle root in v1.** Decision 7. A root gives up per-address edits, contract-side enumeration
+  and solvency, which are the product; it can be bolted on later as an additive source (M06), and a
+  table cannot be bolted onto a root.
+- **Vesting, streaming, partial claims, per-entry claim windows.** One amount per address, claimable
+  at once. Overview § 3.
+- **Multi-asset drops.** One drop, one asset, fixed at create. A second asset is a second drop.
+- **A claim fee, a factory fee, a tip field.** Decision 8.
+- **A timelock on owner actions.** Decision 10.
+- **Fee-on-transfer and rebasing tokens.** They break the solvency assumption and are unsupported,
+  not detected; documented in M03's `SECURITY.md`, as `rake` decision 23 ruled for its `reserved`.
+- **Per-entry labels or notes.** Addresses and amounts are already public and permanent; notes would
+  make a payroll table out of it. Overview § 5. `name` per drop stays.
+- **CSV file import beyond paste.** Paste covers the sheet workflow (design brief § 9).
+- **Cross-chain anything, an off-chain database or indexer.** Same address on many chains via
+  CREATE2, each chain independent; activity is event logs loaded after the snapshot. The `for you`
+  list in the dapp therefore finds a drop by its address, never by enumeration.
+- **`App.lock()` at launch**, and **a branch protection rule on `main`** — not available on this
+  plan; revisit at M05's go/no-go. Same rulings as Rake and Runner.
+- **Rake's held-funds integration.** A Rake beneficiary that cannot receive a push credited to a
+  drop instead of locked is a change to Rake (`release` → `credit`), for Rake's next factory version;
+  it is recorded here so Drop's `credit` ABI is designed with a second contract operator in mind, and
+  nowhere else.
+- **Re-running Rake's or Runner's rulings.** Where a sibling's decision applies, it is inherited above
+  with its number; the question is not asked twice.
