@@ -67,7 +67,11 @@ unanswered when `m01-t01`'s plan is written.
 1. **Entry accounting.** [#1](https://github.com/dnznlabs/drop/issues/1). Cumulative
    `allocated`/`claimed` per address, or the overview's one-shot `amount`/`claimedAt`/`revoked`.
    Recommended and default: cumulative — the overview's own `credit` and Runner story need it, and it
-   removes the revoked-row contradiction and the `uint96` ceiling. *Open.*
+   removes the revoked-row contradiction and the `uint96` ceiling. **Ruled by Denizen on 2026-11-11
+   over Telegram: option 2, cumulative.** Per address `uint128 allocated`, `uint128 claimed` in one
+   slot plus the enumerable set; `claim()` pays `allocated − claimed`; `credit` adds to `allocated`
+   with the funds attached; `revoke` sets `allocated = claimed`, so a claimed amount is never taken
+   back; rows never leave the set. Supersedes overview § 5's one-shot `amount`/`claimedAt`/`revoked`.
 2. **Ownership transfer.** [#2](https://github.com/dnznlabs/drop/issues/2). Immediate (overview § 5)
    or two-step (`rake` 21, `runner` 4). Recommended and default: two-step. *Open.*
 3. **`claim()` after the deadline.** [#3](https://github.com/dnznlabs/drop/issues/3). Claims stay open
@@ -153,6 +157,18 @@ the handbook README § Conventions.
     more reason `lock()` is not called at launch. Rejected: the marker in `App.version` (a new `App`
     address, and removal becomes a redeploy); a README-only disclaimer (the dapp is the surface a user
     reaches without ever seeing the repo).
+
+Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
+
+25. **The operator interface Runner credits is `credit(address to, uint256 amount) payable`, and it
+    is fixed now.** `runner` decision 19 reserves a per-queue `sink` whose `execute` calls exactly
+    that on the drop with the ETH reward attached; Drop builds the function to that signature and
+    does not change it without a `runner` decision. ETH is the v1 case (decision 22 covers the
+    ERC-20 operator path); a drop is one purpose at one address, so a queue's sink names the drop and
+    nothing else — no bucket, season or memo argument. Provenance is the event join: the drop's
+    `Credited(operator, to, amount)` and the queue's `Executed(id, runner, …)` share a transaction.
+    Rejected: a `bytes32 memo` on `credit`, emitted not stored (cheap, but a second ABI surface for
+    a question the join already answers; reopenable from the dapp side).
 
 ## Findings carried forward
 

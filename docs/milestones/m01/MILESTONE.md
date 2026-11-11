@@ -55,8 +55,8 @@ gates here; 2, 3, 5 and 7 fail today, which is what makes them criteria. Re-run 
 3. **The struct is what the rulings say it is.** `forge inspect Drop abi --json | jq -c
    '.[]|select(.name=="snapshot")|.outputs[0].components|map(.name)'` prints
    `["token","owner","name","deadline","frozen","balance","unclaimed","count","page"]`, and the
-   `page` component's members are what decision 1 rules (`to, allocated, claimed, revokedAt` under
-   its default; `to, amount, claimedAt, revoked` if the overview's option is chosen).
+   `page` component's members are `to, allocated, claimed, revokedAt` (decision 1, ruled 2026-11-11:
+   cumulative).
    `allocationOf(address)` returns the same per-entry tuple. No `pendingOwner` in the struct (its own
    getter, decision 2). After t01 merges, the struct is fixed.
 4. **Gas is tracked and the per-entry cost of `add` is a number.** `.gas-snapshot` is tracked,
