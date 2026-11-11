@@ -12,11 +12,15 @@ A drop is one address that holds one asset — ETH or a token — and a table of
 
 | STATUS | VERSION | AUDIT |
 |:---|:---|:---|
-| `pre-mvp` | unreleased | none yet (M03) |
+| `pre-mvp` | `0.1alpha` | none yet (M03) |
 
 This is pre-release software. No contract is drafted yet beyond the scaffold's placeholder; nothing is deployed beyond a local dev chain. Milestones and their status are in the [roadmap](docs/ROADMAP.md).
 
-No warranty.
+**Alpha software is alpha, act accordingly.** See [Disclaimer](#disclaimer).
+
+### Disclaimer
+
+Alpha software. The contracts will be reviewed before mainnet by the shared two-model method and Slither; they are never audited. No warranty. The contracts are immutable: a found bug is not patched, it is a new address. The alpha marks come off 90 days after the mainnet milestone closes with no `bug` issue filed and no accepted security finding ([decision 24](docs/ROADMAP.md#decisions)).
 
 ## Documentation
 

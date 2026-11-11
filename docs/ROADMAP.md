@@ -136,6 +136,24 @@ approving this roadmap is the ruling on each.
     overwrites explicitly, a pasted line twice is refused. Under decision 1's default this is the rule
     for `allocated`; `credit` adds because the funds arrive with it.
 
+Ruled by Denizen on 2026-11-11 over Telegram, for rake, runner and drop alike; the org convention is
+the handbook README § Conventions.
+
+24. **Alpha marker: `0.1alpha`, the tag line, the Disclaimer; removed by a test.** "Alpha" is a
+    marker, not a version in the contract: `App.version` is a constructor argument that feeds `App`'s
+    CREATE2 address and stays `v0.1`. The marker lives in the page's version string (`0.1alpha`, one
+    source, read from `App.version` plus the marker rather than hardcoded in `build.mjs` as Rake's
+    was), the README's Release Info table, and a Disclaimer section first in `#/docs`, saying: alpha;
+    reviewed by the two-model method and Slither, not audited; no warranty; and that the contracts are
+    immutable, so a found bug is not patched, it is a new address. The tag line "alpha software is
+    alpha, act accordingly." sits in the dapp header and on the landing, every view, linking to that
+    section; the widget carries the word `alpha` and no link. An M02 criterion; the README carries it
+    from now. Removal: 90 days after M05 closes with no `bug` issue filed and no accepted security
+    finding, the marks come off in one PR — a chunk re-upload and a README edit, no redeploy — one
+    more reason `lock()` is not called at launch. Rejected: the marker in `App.version` (a new `App`
+    address, and removal becomes a redeploy); a README-only disclaimer (the dapp is the surface a user
+    reaches without ever seeing the repo).
+
 ## Findings carried forward
 
 Measurements made during a task that amend the spec but are not rulings, each with a `carried` issue
