@@ -1,6 +1,6 @@
 # M01 — The contract
 
-Status: not started · updated 2026-11-10 (decisions 1–4 open on #1–#4; the roadmap is a PR)
+Status: not started · updated 2026-11-12 (decision 1 ruled; 2–4 proceed on their defaults, their deadline being the m01-t01 plan; m01-t01 plan proposed)
 
 `Drop` and `DropFactory` built from `brainstorming/PROJECT_OVERVIEW.md` § 5 under the rulings in
 [`ROADMAP.md`](../../ROADMAP.md) § Decisions, every test in the overview's definition of done (§ 10)
@@ -127,7 +127,7 @@ the events and the errors of overview § 5 under decisions 1–4.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m01-t01 | `src/Drop.sol` (`Drop`) with the fourteen t01 tests of criterion 2 plus the guards those paths are not safe without (init once and factory-only, the implementation rejects ETH, no `receive` on the factory, `name` set once, `BadEntry` on a zero address or zero amount, operators are owner-set and revocable, the deadline is immutable from create); criteria 1 and 3 | not started |
+| [m01-t01](tasks/m01-t01/TASK.md) | `src/Drop.sol` (`Drop`) with the fourteen t01 tests of criterion 2 plus the guards those paths are not safe without (init once and factory-only, the implementation rejects ETH, no `receive` on the factory, `name` set once, `BadEntry` on a zero address or zero amount, operators are owner-set and revocable, the deadline is immutable from create); criteria 1 and 3; `.gas-snapshot` regenerated so CI stays green | plan proposed 2026-11-12 |
 
 ### Phase 2 — Factory and the dev chain
 
