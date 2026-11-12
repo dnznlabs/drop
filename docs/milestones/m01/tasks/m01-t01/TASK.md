@@ -248,26 +248,48 @@ devbox run -- forge lint                                # no finding
 ### Step 4 — `.gas-snapshot`
 
 The suite changed, so the snapshot is regenerated in this task, not deferred (AGENTS.md § Gotchas:
-through devbox only, unfiltered, after a clean build — a fuzz test's `μ` depends on which tests the
-run selected):
+through devbox only, after a clean build). **The two `testFuzz_` tests are excluded from the snapshot
+and from the check**, in the regeneration command, in CI's `gas snapshot` step and in the AGENTS.md
+gotcha, all of which this task edits:
 
 ```bash
 devbox run -- forge clean
 devbox run -- forge build --force
-devbox run -- forge snapshot
-devbox run -- forge snapshot --check   # exit 0
+devbox run -- forge snapshot --no-match-test 'testFuzz_'
+devbox run -- forge snapshot --check --no-match-test 'testFuzz_'   # exit 0
 ```
 
-`.gas-snapshot` then holds the 29 rows it has today plus one per new test; `git diff --stat main --
-.gas-snapshot` shows only additions. The two `testFuzz_` rows carry `(runs: 256, μ: …, ~: …)`, which
-is why the regeneration is unfiltered.
+`.gas-snapshot` then holds the 29 rows it has today (`grep -c ''`; `wc -l` says 28, the file has no
+trailing newline) plus one per new non-fuzz test; `git diff --stat main -- .gas-snapshot` shows only
+additions.
+
+Why the exclusion (amended 2026-11-12, after PR #11 at `fb49216` went red on exactly these two rows
+with all 50 tests passing): a fuzz row is `(runs: 256, μ, ~)` over the inputs the seed drew, and both
+t01 fuzz tests spend gas in proportion to the input — `n` rows added, and however many of the 32
+`try`-wrapped steps the sequence did not skip. `foundry.toml` sets no `[fuzz] seed`, so the file is
+reproducible only on the machine that wrote it. Measured on the PR head through devbox: `forge
+snapshot --check` with no seed gives 0 diffs; `--fuzz-seed 12345` and `--fuzz-seed 777` each diff the
+same two rows and nothing else; with `--no-match-test 'testFuzz_'` the check exits 0 under all three
+seeds. `rake`'s eleven fuzz rows hold under `--fuzz-seed 12345`, so the defect is not fuzz rows as such
+but fuzz tests whose gas tracks the input; the two here are the first. Rejected: a `[fuzz] seed` in
+`foundry.toml`, which keeps the 50 rows green by making every fuzz test in the repo re-run the same
+256 inputs forever, M03's invariant suite included, and needs a second unseeded CI job to get the
+search back — machinery to keep two rows whose μ, a mean over 32 random operations the deterministic
+tests already measure one at a time, tells nobody about a regression. Rejected: `--tolerance`, which
+blunts every row to keep two. Note `forge snapshot --check` ignores tests missing from the file (a
+48-row file passes an unfiltered check), so the row count below is the only guard that the rows exist.
+
+The `ci.yml` step becomes `devbox run -- forge snapshot --check --no-match-test 'testFuzz_'`, and the
+AGENTS.md § Gotchas snapshot entry says the same command and why; its "regenerate unfiltered" sentence
+goes, since it existed to keep fuzz rows stable and there are none.
 
 ### Step 5 — The tree
 
 `git status --porcelain` empty after steps 3 and 4. `App.sol`, `App.t.sol`, `Counter.sol`,
 `Counter.t.sol`, everything under `app/` and `scripts/forge/` unchanged — `git diff --stat main` names
-`src/Drop.sol`, `test/Drop.t.sol`, `test/mocks/Mocks.sol`, `.gas-snapshot` and your `HANDOFF.md`, and
-nothing else.
+`src/Drop.sol`, `test/Drop.t.sol`, `test/mocks/Mocks.sol`, `.gas-snapshot`, `.github/workflows/ci.yml`
+(the `gas snapshot` step only), `AGENTS.md` (the § Gotchas snapshot entry only) and your `HANDOFF.md`,
+and nothing else.
 
 ## Acceptance criteria
 
@@ -289,7 +311,9 @@ to run them, every command through `devbox run --` from the repo root:
 - `forge inspect Drop abi --json | jq -r '.[]|select(.type=="function")|.name' | wc -l` prints `22`,
   and the same list piped through `grep -ciE 'setname|setdeadline'` prints `0`: `name` and
   `deadline` have no setter.
-- `forge snapshot --check` exits 0 and `.gas-snapshot` has `29 + 21` rows.
+- `forge snapshot --check --no-match-test 'testFuzz_'` exits 0 on this machine and in CI (the CI step
+  carries the same filter); `grep -c '' .gas-snapshot` prints `48` (`29 + 19`: the twenty-one Drop
+  tests less the two `testFuzz_`), and `grep -c testFuzz .gas-snapshot` prints `0`.
 - `git diff --stat main` touches only the files step 5 names.
 
 ## Out of scope
@@ -298,7 +322,8 @@ The factory, `create`, `predict`, the CREATE2 and salt tests and the pre-funded-
 `scripts/forge/Deploy.s.sol`, `Seed.s.sol`, removing `Counter.sol`, `make serve` (t02). The `add`
 cost test for 1/10/100 entries and the figure in `docs/REFERENCE.md`, `test/docs.test.mjs`, the ABI
 vectors (t03). Measuring what a smart-wallet recipient needs to receive an ETH claim, and any gas cap
-(M03). The stateful invariant suite (M03). Any edit to `App.sol`, `app/`, `README.md`, `AGENTS.md`.
+(M03). The stateful invariant suite (M03). Any edit to `App.sol`, `app/`, `README.md`, or to `AGENTS.md`
+and `ci.yml` beyond the one snapshot entry and one step that step 4 names.
 Bumping `pragma` lines in existing files. Upgrading devbox or foundry. A Merkle root, a claim fee, a
 timelock, per-entry notes (`ROADMAP.md` § Not on the roadmap).
 

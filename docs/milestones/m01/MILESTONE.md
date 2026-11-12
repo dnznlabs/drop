@@ -18,7 +18,8 @@ Every command runs from the repo root through `devbox run --`; versions are the 
 pins (forge `1.7.1`, solc `0.8.34`). Measured against the scaffold on 2026-11-10 (branch
 `chore/scaffold` at `b3e3b2e`, before any contract exists): `forge build --force` prints
 `Compiler run successful!` with no `Warning (` or `warning[` line; `forge test` 29/29 (`Counter` 2,
-`App` 27); `node --test test/*.test.mjs` 8/8; `.gas-snapshot` 28 rows; `forge snapshot --check` exit
+`App` 27); `node --test test/*.test.mjs` 8/8; `.gas-snapshot` 28 rows by `wc -l` (29 by `grep -c ''`;
+the file has no trailing newline, so count with the latter); `forge snapshot --check` exit
 0; `forge fmt --check` silent; `make addresses` lists `App` and `Counter`; `make chain-doc` reads
 `html()` back at 10,881 bytes from one chunk and reports `widget status 404`; the tree is clean after
 all of it. So criteria 1, 4 (first half), 6 and 8 already hold on the placeholder and are regression
@@ -60,7 +61,9 @@ gates here; 2, 3, 5 and 7 fail today, which is what makes them criteria. Re-run 
    `allocationOf(address)` returns the same per-entry tuple. No `pendingOwner` in the struct (its own
    getter, decision 2). After t01 merges, the struct is fixed.
 4. **Gas is tracked and the per-entry cost of `add` is a number.** `.gas-snapshot` is tracked,
-   `forge snapshot --check` exits 0, `.github/workflows/ci.yml` runs it, and a test measures `add` for
+   `forge snapshot --check --no-match-test 'testFuzz_'` exits 0, `.github/workflows/ci.yml` runs that
+   exact command (the two fuzz tests spend gas in proportion to the seed-drawn input, so their rows
+   reproduce on no second machine; t01 step 4, amended 2026-11-12), and a test measures `add` for
    1, 10 and 100 new entries so that the marginal cost per entry is stated in `docs/REFERENCE.md`
    with the commit it was measured at and labelled as measured. The overview's "~22k per new entry,
    ~5k per update; 200 recipients ≈ 5M gas" is replaced by the figure, not repeated. Today: the
