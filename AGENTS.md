@@ -55,10 +55,20 @@ idiom. Runner's queues are Drop's first operator.
 
 ## Gotchas
 
-- `.gas-snapshot` is tracked and CI runs `forge snapshot --check` with no tolerance. Regenerate with
-  `devbox run -- forge snapshot` after any change to `src/` or `test/`, through devbox only — the
-  host's forge gives different numbers. Regenerate unfiltered: a fuzz test's `μ` depends on which
-  tests the run selected (`rake` AGENTS.md).
+- `.gas-snapshot` is tracked and CI runs `forge snapshot --check --no-match-test 'testFuzz_'` with no
+  tolerance. Regenerate the same way — `devbox run -- forge snapshot --no-match-test 'testFuzz_'`
+  after any change to `src/` or `test/`, through devbox only, after `forge clean` and
+  `forge build --force`; the host's forge gives different numbers. **The two `testFuzz_` tests are
+  excluded on purpose.** Their gas is a mean and median over 256 seed-drawn inputs and this repo pins
+  no `[fuzz] seed`, so their rows reproduce only on the machine that wrote them: measured here, the
+  unfiltered check passes under the default seed and diffs exactly those two rows under seeds 12345
+  and 777, on identical code. This is not true of fuzz tests as such — `rake` carries eleven unseeded
+  fuzz rows that hold under a changed seed — only of tests whose gas tracks the drawn input, and
+  these two draw a variable number of operations. Rejected: a `[fuzz] seed`, which would freeze every
+  fuzz test in the repo to one input set, M03's invariant suite included; and `--tolerance`, which
+  blunts every row to keep two. **`--check` silently ignores tests missing from the file**, so it
+  cannot prove a row exists — CI therefore also asserts `grep -c '' .gas-snapshot` is 48 and
+  `grep -c testFuzz` is 0, and that count is the only guard against a row quietly disappearing.
 - CI greps the build log for both `warning[` (forge lint) and `Warning (` (solc); the second was
   missing from the fragment and is what lets a solc deprecation through. Keep both.
 - Run `forge build --force` immediately before any test count or `forge snapshot --check`, and never

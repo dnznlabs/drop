@@ -11,9 +11,14 @@ offsets the plan named with `Account` on two slots, and the external surface is 
 twenty-two functions criterion 3 fixes. `test/Drop.t.sol` holds the fourteen criterion-2 tests and
 the seven guards, twenty-one in all, instantiated through Solady `clone_PUSH0` so t02 can add
 `DropFactory` without the core moving; `test/mocks/Mocks.sol` holds the token and the three
-recipients. `.gas-snapshot` was regenerated unfiltered after a `forge clean` and holds 50 rows. The
-work is three commits: `a97a0ef` the contract, `a2e18cb` the tests and mocks, `9674b57` the
-snapshot; `git diff 9674b57 -- src test .gas-snapshot` is empty, so nothing but this file followed.
+recipients. `.gas-snapshot` was regenerated after a `forge clean` and a `forge build --force`, filtered with
+`--no-match-test 'testFuzz_'` per the amended step 4, and holds 48 rows with no `testFuzz` row
+(§ Deviations 3). The contract and its tests are two commits — `a97a0ef` the contract, `a2e18cb` the
+tests and mocks — and **`git diff a2e18cb -- src test` is empty**, so no code moved after them: what
+followed is the snapshot, this file, and the amendment's `ci.yml` and `AGENTS.md`. Anchoring on
+`src`/`test` rather than on a commit that includes `.gas-snapshot` is deliberate: the snapshot was
+regenerated after the architect's amendment, so any claim pinned to the earlier snapshot commit would
+read as false the moment it was true of the code.
 
 Two things in the plan's § Plan did not survive measurement and are in § Deviations: the `forge lint`
 findings are not where the architect's stub put them, and the reverting-`balanceOf` token had to be
@@ -35,7 +40,7 @@ is no host `jq`. `forge build --force` ran immediately before every count, list 
 | 2 — the suite | pass | `forge test --list --match-contract Drop` parsed to names and `comm -3`'d against a written list: `expected names: 21`, `actual names: 21`, `comm -3` empty. `forge test` → `50 tests passed, 0 failed, 0 skipped` across three suites (`App` 27, `Counter` 2, `Drop` 21), each `Suite result: ok`. |
 | 3 — the struct | pass | `snapshot` components → `["token","owner","name","deadline","frozen","balance","unclaimed","count","page"]`; the `page` component's members → `["to","allocated","claimed","revokedAt"]`; `allocationOf`'s output → `["to","allocated","claimed","revokedAt"]`. |
 | 4 — the surface | pass | `… select(.type=="function")\|.name' \| wc -l` → `22`; the same list through `grep -ciE 'setname\|setdeadline'` → `0`. |
-| 5 — gas | pass | `forge snapshot --check` → exit `0`. `.gas-snapshot` rows by `grep -c ''` → `50` (= 29 + 21). `wc -l` reads `49`; the file has no trailing newline, so `grep -c ''` is the count that is right. |
+| 5 — gas | pass | Against the amended criterion: `forge snapshot --check --no-match-test 'testFuzz_'` → exit `0`, and also exit `0` under `--fuzz-seed 12345` and `--fuzz-seed 777`. `.gas-snapshot` rows by `grep -c ''` → `48`; `grep -c testFuzz` → `0`. `wc -l` reads `47`; the file has no trailing newline, so `grep -c ''` is the count that is right. The pre-amendment 50-row unfiltered form is § Deviations 3. |
 | 6 — the tree | pass | `git status --porcelain` empty after build, test and snapshot. `git diff --stat main` → `.gas-snapshot`, `src/Drop.sol`, `test/Drop.t.sol`, `test/mocks/Mocks.sol` and nothing else (this file is the fifth, added after). |
 
 Beyond the task's list, the gates CI actually runs: `make fmt` (`forge fmt --check`) silent;
@@ -111,9 +116,31 @@ bytes** against the stub's 6,843 — 38 bytes more, which is the bodies differin
    about the mock moved: it still carries `mint`, `approve`, the `Ret` three-way return mode, and a
    `transfer`/`transferFrom` that answer a shortfall through the mode rather than reverting.
 
-Nothing else differs. No file outside the four the plan names was touched; `App.sol`, `App.t.sol`,
-`Counter.sol`, `Counter.t.sol`, `app/` and `scripts/forge/` are untouched, and no existing
-`.gas-snapshot` figure moved.
+3. **The two `testFuzz_` rows leave the snapshot, and `ci.yml` plus `AGENTS.md` change with it — a
+   deviation against the plan as it stood when this branch was built, now the plan itself.** The
+   pre-amendment plan asked for an unfiltered `forge snapshot --check` and a 50-row file (29 + 21).
+   Both were green here and **red in CI**, on identical code: all 50 tests passed there too and only
+   the two fuzz rows diffed. Cause, measured with a paired control on one tree — default seed 0
+   diffs, `--fuzz-seed 12345` exactly 2, `--fuzz-seed 777` exactly 2 — is that this repo pins no
+   `[fuzz] seed` and CI passes none, so a row whose μ is a mean over 256 drawn inputs reproduces only
+   on the machine that wrote it. Narrower than "fuzz rows": `rake` carries eleven unseeded fuzz rows
+   that hold under a changed seed; these two draw a variable number of operations, so the drawn input
+   moves the gas. The architect ruled option 2 and amended TASK.md step 4, step 5, the AC and
+   § Out of scope plus `MILESTONE.md` criterion 4 ([#12](https://github.com/dnznlabs/drop/pull/12),
+   merged as `bc37e08`), which this branch has merged. Rejected and recorded there: a `[fuzz] seed`,
+   which would freeze every fuzz test in the repo including M03's invariant suite, and `--tolerance`,
+   which blunts every row to keep two. **The two tests still run** — `forge test` is 50 passed — so
+   only their gas rows are gone, not their coverage. Re-measured after `forge clean` and
+   `forge build --force`: filtered check exit `0` under the default seed and under 12345 and 777;
+   `grep -c '' .gas-snapshot` → `48`; `grep -c testFuzz .gas-snapshot` → `0`. CI asserts those two
+   counts beside the filtered check, because **`--check` silently ignores tests missing from the
+   file** and so would pass a 48-row file unfiltered too — the count is the only guard that the rows
+   exist at all.
+
+Nothing else differs. No file outside the four the plan names was touched, plus the two the amendment
+adds (`.github/workflows/ci.yml`, `AGENTS.md`); `App.sol`, `App.t.sol`, `Counter.sol`,
+`Counter.t.sol`, `app/` and `scripts/forge/` are untouched, and no existing non-fuzz `.gas-snapshot`
+figure moved.
 
 ## Decisions
 
