@@ -1,6 +1,6 @@
 # m01-t01 — handoff
 
-PR: #<n> · Branch: `m01/t01-primitive` · 2026-11-12
+PR: [#11](https://github.com/dnznlabs/drop/pull/11) · Branch: `m01/t01-primitive` · 2026-11-12
 
 `src/Drop.sol` holds `Drop` as the plan specifies it: one file, no imports, `pragma ^0.8.28`, the
 table and its append-only enumerable set, `unclaimed` maintained on every mutation, `add`/`set`/
@@ -41,7 +41,7 @@ is no host `jq`. `forge build --force` ran immediately before every count, list 
 | 3 — the struct | pass | `snapshot` components → `["token","owner","name","deadline","frozen","balance","unclaimed","count","page"]`; the `page` component's members → `["to","allocated","claimed","revokedAt"]`; `allocationOf`'s output → `["to","allocated","claimed","revokedAt"]`. |
 | 4 — the surface | pass | `… select(.type=="function")\|.name' \| wc -l` → `22`; the same list through `grep -ciE 'setname\|setdeadline'` → `0`. |
 | 5 — gas | pass | Against the amended criterion: `forge snapshot --check --no-match-test 'testFuzz_'` → exit `0`, and also exit `0` under `--fuzz-seed 12345` and `--fuzz-seed 777`. `.gas-snapshot` rows by `grep -c ''` → `48`; `grep -c testFuzz` → `0`. `wc -l` reads `47`; the file has no trailing newline, so `grep -c ''` is the count that is right. The pre-amendment 50-row unfiltered form is § Deviations 3. |
-| 6 — the tree | pass | `git status --porcelain` empty after build, test and snapshot. `git diff --stat main` → `.gas-snapshot`, `src/Drop.sol`, `test/Drop.t.sol`, `test/mocks/Mocks.sol` and nothing else (this file is the fifth, added after). |
+| 6 — the tree | pass | `git status --porcelain` empty after build, test and snapshot. `git diff --name-only origin/main` → **seven** files: the four the plan names (`.gas-snapshot`, `src/Drop.sol`, `test/Drop.t.sol`, `test/mocks/Mocks.sol`), this handoff, and the two the architect's amendment adds (`.github/workflows/ci.yml`, `AGENTS.md` — § Deviations 3). Counted at this head, against `origin/main` rather than a bare `main`: the earlier form of this row said four plus the handoff, which was true before the amendment merged and false after it. |
 
 Beyond the task's list, the gates CI actually runs: `make fmt` (`forge fmt --check`) silent;
 `make test` green including `node --test test/*.test.mjs` → `pass 8 / fail 0`; the tree clean after
