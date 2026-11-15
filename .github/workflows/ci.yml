@@ -68,6 +68,10 @@ jobs:
         run: devbox run -- make fmt
 
       - name: test
+        # Checks `snapshots/DropGasTest.json` on every run: `forge test` fails when a recorded gas
+        # figure differs from the file, so the number `docs/REFERENCE.md` § Gas quotes cannot drift.
+        env:
+          FORGE_SNAPSHOT_CHECK: "true"
         run: devbox run -- make test
 
       - name: working tree clean
@@ -83,14 +87,16 @@ jobs:
         # the repo pins no `[fuzz] seed`, so their rows are reproducible only on the machine that
         # wrote them — green locally, red here, on identical code. Ordinary fuzz tests are unaffected;
         # these two draw a variable number of operations, so the drawn input moves the gas.
-        # `--check` silently ignores tests absent from the file, so it cannot prove the rows exist:
-        # the row count below is what does that.
+        # `--check` already fails a row that is missing from the file (drop #15); the count below
+        # guards the two things it cannot: a testFuzz row that crept back in while filtered out of the
+        # run, and a file that drifted from the suite. Derived, so adding a test never edits this step.
         run: |
           devbox run -- forge snapshot --check --no-match-test 'testFuzz_'
           rows=$(grep -c '' .gas-snapshot)
           fuzz=$(grep -c testFuzz .gas-snapshot || true)
-          echo "rows=$rows fuzz=$fuzz"
-          if [ "$rows" -ne 52 ] || [ "$fuzz" -ne 0 ]; then
-            echo "::error::.gas-snapshot must hold 52 rows and no testFuzz row (got $rows / $fuzz)"
+          want=$(devbox run -- forge test --list --no-match-test 'testFuzz_' 2>/dev/null | grep -cE '^\s+test')
+          echo "rows=$rows fuzz=$fuzz want=$want"
+          if [ "$rows" -ne "$want" ] || [ "$fuzz" -ne 0 ]; then
+            echo "::error::.gas-snapshot must hold one row per non-fuzz test ($want) and no testFuzz row (got $rows / $fuzz)"
             exit 1
           fi
