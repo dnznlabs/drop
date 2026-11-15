@@ -27,10 +27,10 @@ and a second run. Measured on that stub, re-run rather than quote:
 | `DropFactory` ABI | `error DeploymentFailed`, `error SaltDoesNotStartWith`, `event Created`, `function create`, `function implementation`, `function predict` — six entries |
 | `create` selector | `cast sig "create(string,address,address,uint32,bytes32)"` → `0xdf9ffa9e` |
 | `predict` selector | `cast sig "predict(bytes32)"` → `0x0e787cce`; `implementation()` → `0x5c60da1b` |
-| Deployed code | factory 976 bytes; `Drop` 6,843 (the t01 stub's figure); a clone 45 |
+| Deployed code | factory 976 bytes; `Drop` 6,881 (measured 2026-11-15 at `25e3efe`, the merged #18 head; the stub's figure was 6,843, t01's stub); a clone 45 |
 | `create`, measured by `gasleft()` around the call from a test | 102,151 gas plain; 108,000 with 1 ether |
 | Logs of one `create{value}` | exactly two: `Seeded(factory, value)` from the drop, then `Created(drop, …)` from the factory |
-| Dev chain, `FACTORY_SALT` zero | `DropFactory` at `0x20E161bcf2Ef85BCE96Aa3A951761E0FFB38fA58` on every fresh anvil — through the keyless proxy the address is the proxy's, the salt's and the bytes', never the nonce's |
+| Dev chain, `FACTORY_SALT` zero | `DropFactory` at `0x1940d96eDcb9EE991D24b598F6B5494F471D9a1E` on every fresh anvil (measured 2026-11-15 at `25e3efe`, twice on fresh anvils; the stub landed at `0x20E161bc…fA58`, as a CREATE2 address follows the init code) — through the keyless proxy the address is the proxy's, the salt's and the bytes', never the nonce's |
 
 Two things the rehearsal found that a stub that only compiles would not have. **`app/build.mjs:31`
 takes only `CREATE` entries from the broadcast log**, so a factory placed through the deterministic
@@ -355,21 +355,29 @@ devbox run -- bash <scratch>/ac67.sh
 `mk/10-forge.mk:3–4` derives `RPC` from `ANVIL_PORT`, so the export alone points every make target at
 the spare anvil; the `RPC` export is for the script's own `cast` calls. Expect `make addresses` to
 print `App` and `DropFactory`, no `Counter`, no `(no code …)` note; three non-zero code sizes (976,
-6,843 and 45 on the stub); the featured figures of step 6; and the second seed run printing "already
+6,881 and 45, measured 2026-11-15 at `25e3efe`); the featured figures of step 6; and the second seed run printing "already
 seeded, left alone". `broadcast/*/31337/` and `app/dist/` are gitignored; `cache/` too. If a TTY is
 available, `make serve` end to end once as well.
 
 ### Step 8 — `.gas-snapshot` and the tree
 
-**Regenerate `.gas-snapshot` in this PR**, after a `forge clean` and unfiltered (AGENTS.md § Gotchas;
-a stale cache drops a suite from the run and the file comes out short):
+**Regenerate `.gas-snapshot` in this PR**, after a `forge clean` (AGENTS.md § Gotchas; a stale cache
+drops a suite from the run and the file comes out short). **The two `testFuzz_` tests are excluded from
+the snapshot and from the check**, in the regeneration command as in CI's `gas snapshot` step:
 
 ```bash
 devbox run -- forge clean
 devbox run -- forge build --force
-devbox run -- forge snapshot
-devbox run -- forge snapshot --check   # exit 0
+devbox run -- forge snapshot --no-match-test 'testFuzz_'
+devbox run -- forge snapshot --check --no-match-test 'testFuzz_'   # exit 0
 ```
+
+Corrected 2026-11-15, after the #18 review: this step and AC 6 read "unfiltered" and `forge snapshot
+--check` with no filter, which t01's amendment (drop#12, merged `bc37e08`) had already ruled out. Measured
+at `25e3efe`: the unfiltered check exits 1 with `No matching snapshot entry found` for both `testFuzz_`
+rows, and an unfiltered regeneration writes those two rows back, which CI's `fuzz -ne 0` assertion then
+fails. The engineer followed the amendment and `AGENTS.md` § Gotchas (filter on both commands), which
+was right; the defect was this plan's text.
 
 The file is `Counter`'s two rows gone, `DropTest`'s rows updated for the factory harness (every row
 moves: `create` replaces a bare clone in `setUp`), and `DropFactoryTest`'s six added. Rule: a task that
@@ -405,7 +413,8 @@ through `devbox run --` from the repo root, pipelines as script files:
   row and one open row as step 6 states (criterion 7); the seed run alone prints "left alone".
 - `git ls-files src/Counter.sol test/Counter.t.sol` prints nothing; `git grep -n Counter -- src test
   scripts app/src` prints nothing; `grep -c CREATE2 app/build.mjs` prints `1`.
-- `forge snapshot --check` exits 0 against the committed `.gas-snapshot`, and CI's `gas snapshot`
+- `forge snapshot --check --no-match-test 'testFuzz_'` exits 0 against the committed `.gas-snapshot`
+  (the CI step carries the same filter; corrected 2026-11-15, see step 8), and CI's `gas snapshot`
   step is green on the PR.
 - `git status --porcelain` is empty after `forge build --force`, `forge test`, `forge snapshot
   --check` and step 7.
