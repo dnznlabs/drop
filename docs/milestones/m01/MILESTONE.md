@@ -1,6 +1,6 @@
 # M01 — The contract
 
-Status: in progress · updated 2026-11-12 (decision 1 ruled; 2–4 proceed on their defaults, their deadline being the m01-t01 plan; m01-t01 plan merged (#8) and in build (#9); m01-t02 plan proposed)
+Status: in progress · updated 2026-11-15 (decision 1 ruled; 2–4 proceeded on their defaults; m01-t01 merged (#11) and m01-t02 merged (#18), so criteria 1–3, 6 and 7 hold on `main`; m01-t03 plan next)
 
 `Drop` and `DropFactory` built from `brainstorming/PROJECT_OVERVIEW.md` § 5 under the rulings in
 [`ROADMAP.md`](../../ROADMAP.md) § Decisions, every test in the overview's definition of done (§ 10)
@@ -133,7 +133,7 @@ the events and the errors of overview § 5 under decisions 1–4.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m01-t01](tasks/m01-t01/TASK.md) | `src/Drop.sol` (`Drop`) with the fourteen t01 tests of criterion 2 plus the guards those paths are not safe without (init once and factory-only, the implementation rejects ETH, no `receive` on the factory, `name` set once, `BadEntry` on a zero address or zero amount, operators are owner-set and revocable, the deadline is immutable from create); criteria 1 and 3; `.gas-snapshot` regenerated so CI stays green | plan merged (#8); in build (#9) |
+| [m01-t01](tasks/m01-t01/TASK.md) | `src/Drop.sol` (`Drop`) with the fourteen t01 tests of criterion 2 plus the guards those paths are not safe without (init once and factory-only, the implementation rejects ETH, no `receive` on the factory, `name` set once, `BadEntry` on a zero address or zero amount, operators are owner-set and revocable, the deadline is immutable from create); criteria 1 and 3; `.gas-snapshot` regenerated so CI stays green | merged 2026-11-15 (#11, `00229ba`); plan amended by #12 |
 
 ### Phase 2 — Factory and the dev chain
 
@@ -141,7 +141,7 @@ A drop reaches an address the same way on every chain, and `make serve` brings o
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m01-t02](tasks/m01-t02/TASK.md) | `DropFactory` in the same file: CREATE2, PUSH0 clones, sender-bound salt (decision 11), `implementation` deployed in the constructor, `create(name, token, owner, deadline, salt)` payable with the ETH seed riding `init`, `predict`; the three t02 tests of criterion 2 plus the guards (the factory and the implementation refuse ETH, `init` once through the factory, a token drop refuses value out of `create`) and the t01 suite re-pointed at `create`; `scripts/forge/Deploy.s.sol` deploys the factory through the deterministic deployer; `Seed.s.sol` and `mk/15-seed.mk` on Rake's model; `Counter.sol`, its test and its page rows go; criteria 6 and 7; `.gas-snapshot` regenerated | plan proposed 2026-11-12 |
+| [m01-t02](tasks/m01-t02/TASK.md) | `DropFactory` in the same file: CREATE2, PUSH0 clones, sender-bound salt (decision 11), `implementation` deployed in the constructor, `create(name, token, owner, deadline, salt)` payable with the ETH seed riding `init`, `predict`; the three t02 tests of criterion 2 plus the guards (the factory and the implementation refuse ETH, `init` once through the factory, a token drop refuses value out of `create`) and the t01 suite re-pointed at `create`; `scripts/forge/Deploy.s.sol` deploys the factory through the deterministic deployer; `Seed.s.sol` and `mk/15-seed.mk` on Rake's model; `Counter.sol`, its test and its page rows go; criteria 6 and 7; `.gas-snapshot` regenerated | merged 2026-11-15 (#18, `6a112b9`) |
 
 ### Phase 3 — Definition of done
 

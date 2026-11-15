@@ -1,6 +1,6 @@
 # m01-t02 — handoff
 
-PR: #<n> · Branch: `m01/t02-factory` · 2026-11-15
+PR: #18 · Branch: `m01/t02-factory` · 2026-11-15
 
 `DropFactory` went in below `Drop` in `src/Drop.sol`, built to the plan's surface: the implementation
 deployed in its constructor, the sender-bound salt checked before the CREATE2, the clone bytes
