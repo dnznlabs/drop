@@ -1,0 +1,175 @@
+# Contract reference
+
+Every external function, event and error of `Drop` and `DropFactory`, and the two structs the dapp
+reads. The dapp's `#/docs` page is written for the owner of a drop and points here; this file is for
+the developer who wants the whole surface.
+
+The tables are data as much as prose: `test/docs.test.mjs` fails when the struct block below differs
+from `src/Drop.sol` by one character, when a function `test/fixtures/abi/selectors.txt` names is
+missing from the table, or when the events and errors listed here are not exactly the ones the
+contract declares. A row is added when the ABI gains a member, never the other way round. `factory`
+means only the factory may call it; `view` that it reads and returns.
+
+`receive()` is not in the table below because it has no name in the ABI: an ETH drop accepts a bare
+transfer and logs `Seeded`, a token drop and the implementation itself refuse one with
+`Unauthorized` (decision 26).
+
+## Drop
+
+### Functions
+
+| function | caller | effect |
+|:--|:--|:--|
+| `init(address token_, address owner_, string name_, uint32 deadline_, bool strict_)` | factory | initialises a clone, once, as part of the create transaction; `Unauthorized` unless the caller is the factory, the clone is uninitialised and this is not the implementation; `BadEntry` on a zero owner, on value into a token drop, or on `strict_` with no deadline; payable, and the seed rides it, logging `Seeded` when non-zero. A renounced drop stays initialised: the flag, not the owner, is the once-guard |
+| `add(address[] to, uint256[] amount)` | owner, not frozen, not expired | lists new recipients; `BadEntry` if the lengths differ, on a zero address or a zero amount, `AlreadyListed` if an address is already in the table — a revoked row is still listed, and `set` is the path that re-opens it. One balance read per batch, so the `Underfunded` shortfall named is the batch's |
+| `set(address to, uint256 amount)` | owner, not frozen, not expired | overwrites one row's allocation and clears its revocation; `NotListed` if the address was never added, `BadEntry` if the amount is below what that row has already claimed (decision 1: claimed is final) |
+| `revoke(address[] to)` | owner, not frozen | takes back what is unclaimed on each row, setting `allocated = claimed` and stamping `revokedAt`; `NothingToClaim` for a row with nothing unclaimed, whether claimed out or already revoked. The claimed amount is never touched. Open after a strict deadline |
+| `claim()` | anyone, not expired | pays the caller `allocated − claimed` and marks the row claimed; `NothingToClaim` when that is zero — a double claim, a revoked row and an unlisted address are one error, and `allocationOf` tells the three apart. State is written before the push, so a `PayFailed` unwinds and the entry stays claimable (decision 21) |
+| `claimFor(address to)` | anyone, not expired | the same, for another address; it is still paid to `to` |
+| `credit(address to, uint256 amount)` | operators, not frozen, not expired | adds to a row with the funds attached, appending the address if it was not listed and clearing any revocation; the one additive path (decision 23). `NotOperator` first, `TableFrozen` second so a frozen drop refuses the funds rather than stranding them, `Expired` third (decision 4's order, extended). Solvency holds by construction: the funds arrived with the call |
+| `setOperator(address operator, bool allowed)` | owner, not frozen | sets or clears an operator; `BadEntry` on the zero address. Operators are revocable, and `freeze` cuts them off through `credit`'s guard rather than by clearing the map. Open after a strict deadline |
+| `freeze()` | owner, not frozen | renounces edit rights permanently; irreversible, and claims continue (decision 10). Open after a strict deadline |
+| `sweep(address to, uint256 amount)` | owner | takes out the free balance, or the whole balance once the deadline has passed; `Underfunded` names the shortfall against that cap. `unclaimed` is untouched, so `snapshot().balance < unclaimed` is how a page reads "swept". Not gated by `frozen`, and open after a strict deadline — which is what makes an expired strict drop recoverable rather than locked |
+| `transferOwnership(address to)` | owner | names the next owner, who must call `acceptOwnership()` before anything changes; the zero address renounces in one step, and naming the current owner withdraws a pending transfer. Not gated by `frozen`, and open after a strict deadline |
+| `acceptOwnership()` | pending owner | takes ownership after `transferOwnership` named the caller, and clears the pending transfer; `Unauthorized` for anyone else |
+| `snapshot(uint256 offset, uint256 limit)` | view | the whole drop and one page of the table in listing order: the header, the money, the count and the page. An `offset` past the end or a zero `limit` is an empty page, never a revert |
+| `allocationOf(address to)` | view | one row; an unlisted address reads as zeros with `to` filled |
+| `owner()` | view | who may list, revoke, sweep and freeze; the zero address means renounced |
+| `pendingOwner()` | view | who has been named as the next owner; the zero address means no transfer is pending |
+| `token()` | view | the one asset, `address(0)` for ETH. Set once in `init` |
+| `name()` | view | the label the drop carries for itself. Set once in `init` |
+| `deadline()` | view | after it, `sweep` reaches the whole balance rather than the free balance; 0 means never. Set once in `init` |
+| `frozen()` | view | whether edit rights have been renounced |
+| `strict()` | view | whether claims close at the deadline. Chosen once at `create` and never after — there is no setter, because strictness is part of what the recipient was promised, like the deadline itself (decision 3) |
+| `unclaimed()` | view | Σ (allocated − claimed) over the table: the solvency term |
+| `isOperator(address operator)` | view | whether an address may call `credit` |
+
+### Events
+
+| event | emitted by | when |
+|:--|:--|:--|
+| `Seeded(address indexed from, uint256 amount)` | init, receive | ETH arrived. From `init` — which is how a `create{value}` seeds a drop — `from` is the factory, not the creator, because the factory is the caller that forwards the value |
+| `Added(address indexed to, uint256 amount)` | add | a recipient was listed, one log per row |
+| `Set(address indexed to, uint256 amount)` | set | a row's allocation was overwritten |
+| `Revoked(address indexed to, uint256 amount)` | revoke | a row's unclaimed amount was taken back, for the amount taken |
+| `Claimed(address indexed to, uint256 amount)` | claim, claimFor | a recipient was paid |
+| `Credited(address indexed operator, address indexed to, uint256 amount)` | credit | an operator added to a row with the funds attached. The event Runner joins on, through the transaction it shares with `Executed` (decision 25) |
+| `Swept(address indexed to, uint256 amount)` | sweep | the owner took funds out |
+| `Frozen()` | freeze | edit rights were renounced |
+| `OperatorSet(address indexed operator, bool allowed)` | setOperator | an operator was set or cleared |
+| `OwnershipTransferStarted(address indexed from, address indexed to)` | transferOwnership | a transfer was named and awaits `acceptOwnership` |
+| `OwnershipTransferred(address indexed from, address indexed to)` | transferOwnership, acceptOwnership | ownership moved — from `transferOwnership` only on the one-step renounce to the zero address |
+
+### Errors
+
+| error | thrown by | when |
+|:--|:--|:--|
+| `NotOwner()` | add, set, revoke, setOperator, freeze, sweep, transferOwnership | the caller is not the owner |
+| `NotOperator()` | credit | the caller is not an operator; the owner is not one by holding the drop, and `setOperator(owner, true)` makes it one |
+| `Unauthorized()` | init, acceptOwnership, receive | not the factory, already initialised, the implementation itself, not the pending owner, or ETH sent to a token drop or to the implementation |
+| `Locked()` | claim, claimFor, credit, sweep | re-entered while a push was still in flight |
+| `TableFrozen()` | add, set, revoke, credit, setOperator, freeze | edit rights have been renounced. Spelt so because the event is `Frozen` and solc refuses an event and an error of one name; the `frozen` getter is a third spelling and is legal |
+| `BadEntry()` | init, add, set, credit, sweep | a zero address, a zero or over-wide amount, mismatched array lengths, value into a token drop, an amount below what a row has claimed, or `strict` with no deadline |
+| `AlreadyListed()` | add | the address is already in the table; a revoked row is still listed, and `set` re-opens it |
+| `NotListed()` | set, revoke | the address was never added |
+| `NothingToClaim()` | claim, claimFor, revoke | nothing is unclaimed for that address — a double claim, a revoked row or an unlisted address |
+| `Underfunded(uint256 shortfall)` | add, set, credit, sweep | the drop cannot cover what the table would owe, or the sweep exceeds its cap. From `add` the shortfall is the batch's, because the balance is read once per batch |
+| `PayFailed()` | claim, claimFor, sweep | the push failed, which unwinds the state so the entry stays claimable |
+| `Expired()` | claim, claimFor, credit, add, set | the drop is `strict` and `block.timestamp > deadline`. The owner's exits stay open; see § Gas for what the flag costs a drop that never uses it |
+
+### The structs
+
+Verbatim from `src/Drop.sol`, and what `snapshot()` and `allocationOf()` return: the dapp's entire
+read surface. `Account`, which is what the contract stores, is not here — it is storage, not ABI.
+
+```solidity
+struct Entry {
+    address to;
+    uint128 allocated;
+    uint128 claimed;
+    uint32 revokedAt;
+}
+
+/// @notice The whole drop in one read: the header, the money and one page of the table.
+/// @dev The field order is the ABI M02 decodes and is fixed by M01 criterion 3.
+struct Snapshot {
+    address token;
+    address owner;
+    string name;
+    uint32 deadline;
+    bool frozen;
+    bool strict;
+    uint256 balance;
+    uint256 unclaimed;
+    uint256 count;
+    Entry[] page;
+}
+```
+
+## DropFactory
+
+| member | caller | effect |
+|:--|:--|:--|
+| `create(string name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)` | anyone | deploys and initialises a drop at `predict(salt)`; payable, and the seed rides `init` rather than the CREATE2, so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent deposit. The salt's top 20 bytes must equal the sender |
+| `predict(bytes32 salt)` | view | the address `create` would reach, before it is deployed. No prefix check: the dapp predicts before it knows who will send |
+| `implementation()` | view | the `Drop` every clone delegates to, created inside this factory's constructor |
+| `Created(address indexed drop, address indexed owner, address indexed token)` | event | a drop was deployed |
+| `DeploymentFailed()` | error | the CREATE2 found code at that address — after burning the whole gas limit forwarded to it, so read `predict(salt)` with `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does |
+| `SaltDoesNotStartWith()` | error | the salt's top 20 bytes are not the sender |
+
+Three properties of that address the dapp has to know. It depends on this factory and `salt` only —
+not on the name, token, owner, deadline or `strict` — so the sender fixes the address and the owner
+does not enter it; because the token is not in it either, a token transfer to `predict(salt)`
+followed by an ETH `create` strands the tokens. A second `create` on a used salt burns the whole gas
+limit before `DeploymentFailed`. And same-address-everywhere is the factory's property, not a
+clone's claim on its own: the factory is placed by CREATE2 through the keyless proxy, so its address
+follows that proxy, `FACTORY_SALT` and its own bytes — never a deployer's nonce.
+
+## Gas
+
+Measured at `b75fa43` on 2026-11-15 with `forge test --match-contract DropGasTest`, forge 1.7.1 /
+solc 0.8.34. The figures are `snapshots/DropGasTest.json`, which `test/DropGas.t.sol` writes through
+`vm.snapshotGasLastCall` and CI re-checks with `FORGE_SNAPSHOT_CHECK=true`, so this table cannot
+drift from the contract.
+
+| new entries in one `add` | gas |
+|:--|--:|
+| 1 | 114,461 |
+| 10 | 735,741 |
+| 100 | 6,948,612 |
+
+The marginal cost of one more entry, `(add_100 − add_10) / 90` under integer division, is
+**69,031 gas**. `(add_10 − add_1) / 9` agrees at 69,031, so the curve is linear to within a gas per
+entry across that range.
+
+Each figure is *execution* gas of the call through the clone: it excludes the transaction's 21,000
+base cost and its calldata, which is an estimate of about 600 gas per entry — an address and a wei
+amount at 16 gas a non-zero byte, varying with the bytes. A transaction listing `n` fresh entries
+therefore costs roughly `21,000 + 45,000 + 69,000 × n`, a figure *derived* from the three
+measurements rather than measured as a transaction. At 200 recipients that is about 13.9M gas: under
+a 30M-gas block but close to half of it, so a list that size is sent as two `add` transactions in
+practice rather than one. This replaces the project overview's per-entry estimate and its 5M-gas
+figure for 200 recipients: that estimate counted only the three cold slots a new row writes — the
+`Account`, the `_listed` element and the `_index` entry, at 22,100 gas each — and not the rest of
+the call, which is why it came to about a third of what is measured here. M02 picks its batch cap
+per chain from this number.
+
+One further measurement: on a drop that is not `strict`, a `claim` costs about 2,176 gas more than it
+did before the flag existed, of which 2,000 is the cold `SLOAD` of the flag's slot-0 word — a word
+`_claim` did not read before. A flag in any slot `claim` did not already read would cost the same.
+
+## Verifying a deployment
+
+The first call is the factory's own implementation; the second is a clone's runtime code, which is
+solady's PUSH0 minimal proxy with that implementation's address inside it.
+
+```
+cast call <factory> "implementation()(address)" --rpc-url $RPC
+cast code <drop> --rpc-url $RPC
+# 0x5f5f365f5f37365f73<implementation>5af43d5f5f3e6029573d5ffd5b3d5ff3
+```
+
+The clone is 45 bytes whatever it points at. The implementation is 7,107 bytes at `b75fa43` by
+`forge build --sizes`; t02's 6,881 is historical, from before the `strict` flag. A drop's own
+settings are read from the clone, not the implementation — `cast call <drop> "strict()(bool)"` and
+`"deadline()(uint32)"` are the two that decide whether claims ever close.
