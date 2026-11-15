@@ -183,6 +183,14 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     Rejected: a `bytes32 memo` on `credit`, emitted not stored (cheap, but a second ABI surface for
     a question the join already answers; reopenable from the dapp side).
 
+26. **The `receive()` token guard stays: a token drop refuses ETH, and a cold bare `.transfer()` into
+    any drop is the caller's problem.** [#16](https://github.com/dnznlabs/drop/issues/16). Ruled by
+    Denizen on 2026-11-15 (GitHub, #16 comments 10:31 and 16:08 CST): "Option 1, drop#11 was merged
+    as-is." and "Option 1 as recommended." As built in #11; closes m01-t01's open question 6 (dropping
+    `emit Seeded` buys nothing, measured by the engineer). M02's seeding copy says so
+    ([#13](https://github.com/dnznlabs/drop/issues/13)). Rejected: dropping the guard so an ETH drop
+    fits a cold `.transfer()` — a token drop would then hold ETH nothing can sweep before its deadline.
+
 ## Findings carried forward
 
 Measurements made during a task that amend the spec but are not rulings, each with a `carried` issue
