@@ -79,4 +79,18 @@ jobs:
           fi
 
       - name: gas snapshot
-        run: devbox run -- forge snapshot --check
+        # The two `testFuzz_` tests are excluded: their gas is a mean over 256 seed-drawn inputs and
+        # the repo pins no `[fuzz] seed`, so their rows are reproducible only on the machine that
+        # wrote them — green locally, red here, on identical code. Ordinary fuzz tests are unaffected;
+        # these two draw a variable number of operations, so the drawn input moves the gas.
+        # `--check` silently ignores tests absent from the file, so it cannot prove the rows exist:
+        # the row count below is what does that.
+        run: |
+          devbox run -- forge snapshot --check --no-match-test 'testFuzz_'
+          rows=$(grep -c '' .gas-snapshot)
+          fuzz=$(grep -c testFuzz .gas-snapshot || true)
+          echo "rows=$rows fuzz=$fuzz"
+          if [ "$rows" -ne 48 ] || [ "$fuzz" -ne 0 ]; then
+            echo "::error::.gas-snapshot must hold 48 rows and no testFuzz row (got $rows / $fuzz)"
+            exit 1
+          fi

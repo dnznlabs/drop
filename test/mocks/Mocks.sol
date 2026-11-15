@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.28;
+
+interface IDrop {
+    function claim() external;
+}
+
+/// @notice ERC-20 with the three return shapes a real token can have, and an allowance.
+/// @dev `None` is mainnet USDT: it moves the balance and returns no data at all. `False` reports
+/// failure, so it must not move the balance either. A shortfall of balance or allowance is answered
+/// through the mode rather than by reverting, which is what lets one contract cover both the
+/// return-convention tests and the underfunded-`credit` tests.
+contract MockERC20 {
+    enum Ret {
+        True,
+        None,
+        False
+    }
+
+    Ret public immutable ret;
+
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+
+    constructor(Ret ret_) {
+        ret = ret_;
+    }
+
+    function mint(address to, uint256 amount) external {
+        balanceOf[to] += amount;
+    }
+
+    function approve(address spender, uint256 amount) external returns (bool) {
+        allowance[msg.sender][spender] = amount;
+        return true;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        if (ret == Ret.False || balanceOf[msg.sender] < amount) return _fail();
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
+        return _ok();
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        if (ret == Ret.False || balanceOf[from] < amount || allowance[from][msg.sender] < amount) return _fail();
+        allowance[from][msg.sender] -= amount;
+        balanceOf[from] -= amount;
+        balanceOf[to] += amount;
+        return _ok();
+    }
+
+    /// @dev `Ret.False` never reaches here: it is refused before the balance moves.
+    function _ok() private view returns (bool) {
+        if (ret == Ret.None) {
+            assembly ("memory-safe") {
+                return(0, 0)
+            }
+        }
+        return true;
+    }
+
+    /// @dev `None` has no way to say "no", so it says nothing — and the USDT convention reads that
+    /// as success. No test drives a `None` token into a shortfall, for exactly that reason.
+    function _fail() private view returns (bool) {
+        if (ret == Ret.None) {
+            assembly ("memory-safe") {
+                return(0, 0)
+            }
+        }
+        return false;
+    }
+}
+
+/// @notice A token whose `balanceOf` reverts, so `Drop._balance` has something to bubble.
+/// @dev Its own contract rather than a flag on `MockERC20`: a mapping getter cannot be made to
+/// revert, and growing the shared mock moves the gas of every row that deploys one — which cost
+/// Rake a 260,510-gas shift on an unrelated M01 row.
+contract RevertingBalanceToken {
+    error BalanceUnavailable();
+
+    function balanceOf(address) external pure returns (uint256) {
+        revert BalanceUnavailable();
+    }
+}
+
+/// @notice A recipient whose `receive` writes storage, so it needs far more than the 2,300-gas
+/// stipend and proves the ETH push forwarded the rest (decision 21).
+contract WritingRecipient {
+    uint256 public received;
+    uint256 public total;
+
+    receive() external payable {
+        received += 1;
+        total += msg.value;
+    }
+}
+
+/// @notice A recipient that refuses ETH until it is told not to.
+/// @dev Its own contract, so the flag cannot move the gas of a row that deploys a different shape.
+contract RejectingRecipient {
+    error Refused();
+
+    bool public accept;
+
+    function setAccept(bool on) external {
+        accept = on;
+    }
+
+    receive() external payable {
+        if (!accept) revert Refused();
+    }
+}
+
+/// @notice A recipient whose `receive` re-enters `claim()`, and propagates the `Locked` revert so
+/// the outer push fails.
+contract ReentrantRecipient {
+    IDrop public immutable drop;
+
+    constructor(address drop_) {
+        drop = IDrop(drop_);
+    }
+
+    receive() external payable {
+        drop.claim();
+    }
+}
