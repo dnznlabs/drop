@@ -1,6 +1,6 @@
 # M01 — The contract
 
-Status: in progress · updated 2026-11-15 (decision 1 ruled; 2–4 proceeded on their defaults; m01-t01 merged (#11) and m01-t02 merged (#18), so criteria 1–3, 6 and 7 hold on `main`; m01-t03 plan next)
+Status: in progress · updated 2026-11-15 (decisions 1 and 3 ruled, 3 superseding its proceeded default; 2 and 4 proceeded on their defaults; m01-t01 merged (#11) and m01-t02 merged (#18), so criteria 1, 2, 6 and 7 hold on `main` and 3 holds as it read before the amendment; m01-t03 plan merged (#21) and amended for decision 3)
 
 `Drop` and `DropFactory` built from `brainstorming/PROJECT_OVERVIEW.md` § 5 under the rulings in
 [`ROADMAP.md`](../../ROADMAP.md) § Decisions, every test in the overview's definition of done (§ 10)
@@ -55,11 +55,14 @@ gates here; 2, 3, 5 and 7 fail today, which is what makes them criteria. Re-run 
 
 3. **The struct is what the rulings say it is.** `forge inspect Drop abi --json | jq -c
    '.[]|select(.name=="snapshot")|.outputs[0].components|map(.name)'` prints
-   `["token","owner","name","deadline","frozen","balance","unclaimed","count","page"]`, and the
+   `["token","owner","name","deadline","frozen","strict","balance","unclaimed","count","page"]`, and the
    `page` component's members are `to, allocated, claimed, revokedAt` (decision 1, ruled 2026-11-11:
    cumulative).
    `allocationOf(address)` returns the same per-entry tuple. No `pendingOwner` in the struct (its own
-   getter, decision 2). After t01 merges, the struct is fixed.
+   getter, decision 2). After t01 merges, the struct is fixed, with one amendment: `strict`, directly
+   after `frozen`, added by decision 3 as ruled on 2026-11-15
+   ([#3](https://github.com/dnznlabs/drop/issues/3)) and built in m01-t03 step 2 — before M02 starts,
+   so the door in § One-way doors is still open when it is used.
 4. **Gas is tracked and the per-entry cost of `add` is a number.** `.gas-snapshot` is tracked,
    `forge snapshot --check --no-match-test 'testFuzz_'` exits 0, `.github/workflows/ci.yml` runs that
    exact command (the two fuzz tests spend gas in proportion to the seed-drawn input, so their rows
@@ -152,7 +155,7 @@ The milestone's remaining checks become machine-enforced.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m01-t03](tasks/m01-t03/TASK.md) | `.gas-snapshot` regenerated and the `add` cost test; `docs/REFERENCE.md` with `test/docs.test.mjs`; `tools/abi-vectors.sh` and `test/abi.test.mjs` ported from Rake against `Drop`'s selectors; `AGENTS.md` § Contracts updated for the two contracts; criteria 4, 5 and 8 demonstrated on a clean clone; closes #15 | plan proposed 2026-11-15; last task, PR to the Product Owner (line 5) |
+| [m01-t03](tasks/m01-t03/TASK.md) | decision 3 as ruled: `strict` chosen once at `create` (default off), `Expired()` on `claim`/`claimFor`/`credit`/`add`/`set` after a strict deadline, `Snapshot.strict`, with its own test contract; then `.gas-snapshot` regenerated and the `add` cost test; `docs/REFERENCE.md` with `test/docs.test.mjs`; `tools/abi-vectors.sh` and `test/abi.test.mjs` ported from Rake against `Drop`'s selectors; `AGENTS.md` § Contracts updated for the two contracts; criteria 3 (amended), 4, 5 and 8 demonstrated on a clean clone; closes #15 | plan merged 2026-11-15 (#21), amended the same day for decision 3's ruling; last task, PR to the Product Owner (line 5) |
 
 ## One-way doors
 
