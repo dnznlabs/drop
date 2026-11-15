@@ -1,6 +1,6 @@
 # M01 — The contract
 
-Status: not started · updated 2026-11-12 (decision 1 ruled; 2–4 proceed on their defaults, their deadline being the m01-t01 plan; m01-t01 plan proposed)
+Status: in progress · updated 2026-11-12 (decision 1 ruled; 2–4 proceed on their defaults, their deadline being the m01-t01 plan; m01-t01 plan merged (#8) and in build (#9); m01-t02 plan proposed)
 
 `Drop` and `DropFactory` built from `brainstorming/PROJECT_OVERVIEW.md` § 5 under the rulings in
 [`ROADMAP.md`](../../ROADMAP.md) § Decisions, every test in the overview's definition of done (§ 10)
@@ -90,8 +90,11 @@ gates here; 2, 3, 5 and 7 fail today, which is what makes them criteria. Re-run 
 - The dapp, and any change under `app/` or to `App.sol` beyond compiling it — M02. One exception,
   the same Rake and Runner made: `app/build.mjs` refuses a bundle with an unresolved token and the
   scaffold's placeholder page reads `__COUNTER__`, so the task that removes `Counter` swaps that
-  page's rows for the factory, or `make deploy` and with it `make serve` stops working. Nothing else
-  under `app/` moves before M02. The roster ruling (#5) is M02's.
+  page's rows for the factory, or `make deploy` and with it `make serve` stops working. The same
+  exception covers one line of `app/build.mjs`: its address lookup takes only `CREATE` entries from
+  the broadcast log, and a factory placed through the deterministic deployer is recorded as `CREATE2`
+  (as `App` already is), so without that line the build refuses the bundle (measured 2026-11-12,
+  m01-t02 step 4). Nothing else under `app/` moves before M02. The roster ruling (#5) is M02's.
 - Measuring the gas a smart-wallet recipient needs to receive an ETH claim against real wallet
   bytecode — M03, reusing Rake's `test/fixtures/bytecode/` and `PushGas.t.sol` method. M01 ships no
   cap: `claim` forwards all remaining gas (decision 21) and says so where it can be changed.
@@ -130,7 +133,7 @@ the events and the errors of overview § 5 under decisions 1–4.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m01-t01](tasks/m01-t01/TASK.md) | `src/Drop.sol` (`Drop`) with the fourteen t01 tests of criterion 2 plus the guards those paths are not safe without (init once and factory-only, the implementation rejects ETH, no `receive` on the factory, `name` set once, `BadEntry` on a zero address or zero amount, operators are owner-set and revocable, the deadline is immutable from create); criteria 1 and 3; `.gas-snapshot` regenerated so CI stays green | plan proposed 2026-11-12 |
+| [m01-t01](tasks/m01-t01/TASK.md) | `src/Drop.sol` (`Drop`) with the fourteen t01 tests of criterion 2 plus the guards those paths are not safe without (init once and factory-only, the implementation rejects ETH, no `receive` on the factory, `name` set once, `BadEntry` on a zero address or zero amount, operators are owner-set and revocable, the deadline is immutable from create); criteria 1 and 3; `.gas-snapshot` regenerated so CI stays green | plan merged (#8); in build (#9) |
 
 ### Phase 2 — Factory and the dev chain
 
@@ -138,7 +141,7 @@ A drop reaches an address the same way on every chain, and `make serve` brings o
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m01-t02 | `DropFactory` in the same file: CREATE2, PUSH0 clones, sender-bound salt (decision 11), `implementation` deployed in the constructor, `create(name, token, owner, deadline, salt)` payable for the ETH seed, `predict`; the three t02 tests of criterion 2 and the t01 suite re-pointed at `create`; `scripts/forge/Deploy.s.sol` deploys the factory through the deterministic deployer; `Seed.s.sol` and `mk/15-seed.mk` on Rake's model; `Counter.sol`, its test and its page rows go; criteria 6 and 7 | not started |
+| [m01-t02](tasks/m01-t02/TASK.md) | `DropFactory` in the same file: CREATE2, PUSH0 clones, sender-bound salt (decision 11), `implementation` deployed in the constructor, `create(name, token, owner, deadline, salt)` payable with the ETH seed riding `init`, `predict`; the three t02 tests of criterion 2 plus the guards (the factory and the implementation refuse ETH, `init` once through the factory, a token drop refuses value out of `create`) and the t01 suite re-pointed at `create`; `scripts/forge/Deploy.s.sol` deploys the factory through the deterministic deployer; `Seed.s.sol` and `mk/15-seed.mk` on Rake's model; `Counter.sol`, its test and its page rows go; criteria 6 and 7; `.gas-snapshot` regenerated | plan proposed 2026-11-12 |
 
 ### Phase 3 — Definition of done
 
