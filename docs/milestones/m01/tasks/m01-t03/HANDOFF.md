@@ -1,6 +1,6 @@
 # m01-t03 — handoff
 
-PR: #_pending_ · Branch: `m01/t03-definition-of-done` · 2026-11-15
+PR: [#25](https://github.com/dnznlabs/drop/pull/25) · Branch: `m01/t03-definition-of-done` · 2026-11-15
 
 Decision 3's ruling went in first, as the plan ordered it: `bool public strict`, set once in
 `init`/`create` with no setter, gating `claim`, `claimFor`, `credit`, `add` and `set` with a new
