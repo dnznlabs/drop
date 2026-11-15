@@ -83,7 +83,10 @@ gates here; 2, 3, 5 and 7 fail today, which is what makes them criteria. Re-run 
    small table of which one entry is claimed and one revoked, so M02's first screen has data. A salt
    that already has code is left alone (`rake` #22). Today: nothing.
 8. **Clean tree.** `git status --porcelain` is empty after `forge build --force`, `forge test`,
-   `forge snapshot` and `make deploy`.
+   `forge snapshot --no-match-test 'testFuzz_'` and `make deploy`, on a clone whose `lib/` started
+   empty. Amended 2026-11-15 (m01-t03 plan): the unfiltered `forge snapshot` this read as before
+   writes the two `testFuzz_` rows back and leaves ` M .gas-snapshot` — measured on a clean clone of
+   `main` at `6a112b9` — so the command named is the one criterion 4, CI and `AGENTS.md` use.
 
 ## Out of scope
 
@@ -149,7 +152,7 @@ The milestone's remaining checks become machine-enforced.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m01-t03 | `.gas-snapshot` regenerated and the `add` cost test; `docs/REFERENCE.md` with `test/docs.test.mjs`; `tools/abi-vectors.sh` and `test/abi.test.mjs` ported from Rake against `Drop`'s selectors; `AGENTS.md` § Contracts updated for the two contracts; criteria 4, 5 and 8 demonstrated on a clean clone | not started |
+| [m01-t03](tasks/m01-t03/TASK.md) | `.gas-snapshot` regenerated and the `add` cost test; `docs/REFERENCE.md` with `test/docs.test.mjs`; `tools/abi-vectors.sh` and `test/abi.test.mjs` ported from Rake against `Drop`'s selectors; `AGENTS.md` § Contracts updated for the two contracts; criteria 4, 5 and 8 demonstrated on a clean clone; closes #15 | plan proposed 2026-11-15; last task, PR to the Product Owner (line 5) |
 
 ## One-way doors
 
