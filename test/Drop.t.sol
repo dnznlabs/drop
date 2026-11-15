@@ -60,11 +60,11 @@ contract DropTest is Test {
     }
 
     function _ethDrop(uint256 seed, uint32 deadline) private returns (Drop d) {
-        d = Drop(payable(factory.create{value: seed}("a drop", address(0), owner, deadline, _salt())));
+        d = Drop(payable(factory.create{value: seed}("a drop", address(0), owner, deadline, false, _salt())));
     }
 
     function _tokenDrop(address token, uint256 seed, uint32 deadline) private returns (Drop d) {
-        d = Drop(payable(factory.create("a drop", token, owner, deadline, _salt())));
+        d = Drop(payable(factory.create("a drop", token, owner, deadline, false, _salt())));
         if (seed != 0) MockERC20(token).mint(address(d), seed);
     }
 
@@ -736,25 +736,25 @@ contract DropTest is Test {
 
         vm.prank(stranger);
         vm.expectRevert(Drop.Unauthorized.selector);
-        d.init(address(0), owner, "renamed", 0);
+        d.init(address(0), owner, "renamed", 0, false);
 
         // The once-guard, exercised now that the caller really is the factory.
         vm.prank(address(factory));
         vm.expectRevert(Drop.Unauthorized.selector);
-        d.init(address(0), owner, "renamed", 0);
+        d.init(address(0), owner, "renamed", 0, false);
 
         // The implementation refuses it even from the factory that deployed it.
         vm.prank(address(factory));
         vm.expectRevert(Drop.Unauthorized.selector);
-        impl.init(address(0), owner, "a drop", deadline);
+        impl.init(address(0), owner, "a drop", deadline, false);
 
         vm.expectRevert(Drop.BadEntry.selector);
-        factory.create("a drop", address(0), address(0), 0, _salt());
+        factory.create("a drop", address(0), address(0), 0, false, _salt());
 
         // ETH into a token drop has no way out.
         MockERC20 token = new MockERC20(MockERC20.Ret.True);
         vm.expectRevert(Drop.BadEntry.selector);
-        factory.create{value: 1}("a drop", address(token), owner, 0, _salt());
+        factory.create{value: 1}("a drop", address(token), owner, 0, false, _salt());
 
         // A renounced drop stays initialised: the flag, not the owner, is the once-guard.
         vm.prank(owner);
@@ -762,7 +762,7 @@ contract DropTest is Test {
         assertEq(d.owner(), address(0));
         vm.prank(address(factory));
         vm.expectRevert(Drop.Unauthorized.selector);
-        d.init(address(0), owner, "a drop", 0);
+        d.init(address(0), owner, "a drop", 0, false);
     }
 
     function test_implementationRejectsEthCloneSeedsUnderStipend() public {

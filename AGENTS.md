@@ -66,9 +66,11 @@ idiom. Runner's queues are Drop's first operator.
   fuzz rows that hold under a changed seed — only of tests whose gas tracks the drawn input, and
   these two draw a variable number of operations. Rejected: a `[fuzz] seed`, which would freeze every
   fuzz test in the repo to one input set, M03's invariant suite included; and `--tolerance`, which
-  blunts every row to keep two. **`--check` silently ignores tests missing from the file**, so it
-  cannot prove a row exists — CI therefore also asserts `grep -c '' .gas-snapshot` is 48 and
-  `grep -c testFuzz` is 0, and that count is the only guard against a row quietly disappearing.
+  blunts every row to keep two. **`--check` fails a row that is missing from the file** (measured,
+  #15): it exits 1 naming the test, so the count is not what proves a row exists. CI's extra
+  assertion guards the two things the check cannot see — a `testFuzz` row that crept back in while
+  filtered out of the run, and the file drifting from the suite — and its row count is derived from
+  `forge test --list --no-match-test 'testFuzz_'`, not hard-coded, since t03.
 - CI greps the build log for both `warning[` (forge lint) and `Warning (` (solc); the second was
   missing from the fragment and is what lets a solc deprecation through. Keep both.
 - Run `forge build --force` immediately before any test count or `forge snapshot --check`, and never
@@ -88,6 +90,25 @@ idiom. Runner's queues are Drop's first operator.
 ## Contracts and the dev chain
 
 - `src/` contracts, `test/*.t.sol` their tests, `scripts/forge/` forge scripts (`script` in `foundry.toml`).
+- `src/Drop.sol` holds both contracts: `Drop`, the primitive, and `DropFactory`, which deploys the
+  implementation in its constructor and creates PUSH0 clones through CREATE2. `snapshot()`,
+  `allocationOf()` and `credit(address,uint256)` are fixed (M01 criterion 3, `docs/ROADMAP.md`
+  decisions 1 and 25); a rename is a roadmap change (decision 6), not an edit. `strict` is chosen
+  once at `create` and has no setter (decision 3).
+- `make addresses` lists `App` and `DropFactory`. The implementation is created inside the factory's
+  constructor and is not a transaction in the broadcast log; read it with
+  `cast call <factory> "implementation()(address)"`.
+- `docs/REFERENCE.md` is the contract surface and `test/docs.test.mjs` fails when it drifts from
+  `src/Drop.sol`; `tools/abi-vectors.sh` regenerates `test/fixtures/abi/` from `cast`, and the
+  fixtures are never hand-edited.
+- `test/DropGas.t.sol` measures `add`; `snapshots/DropGasTest.json` is its record, checked by
+  `FORGE_SNAPSHOT_CHECK=true` in CI. A change to `Drop` that moves a figure re-measures, commits the
+  file and updates `docs/REFERENCE.md` § Gas in the same PR.
+- The placeholder page under `app/` reads the factory's `implementation()` until M02 replaces it.
+- `forge script` prints `Warning: Detected artifacts built from source files that no longer exist`
+  when `out/` holds artifacts for a deleted source. It is neither solc's `Warning (` nor lint's
+  `warning[`, no CI grep sees it, and one `forge build --force` clears it; do not widen the CI
+  assertion for it.
 - `mk/*.mk` hold the make targets, included in name order; `procs/*.yml` the `make serve` processes,
   merged in name order. `build`, `test`, `fmt`, `clean` and `deploy` are double-colon targets, so
   extend one by adding a recipe in a new numbered file rather than editing an existing one.
@@ -96,7 +117,7 @@ idiom. Runner's queues are Drop's first operator.
   prints them and flags any with no code on the chain.
 - `lib/` are submodules pinned to a tag. `forge install` would move them.
 - The toolchain is pinned in `devbox.json`; run forge through devbox. `forge build` must print no
-  `warning[` line, and lint findings differ across foundry versions.
+  `warning[` and no `Warning (` line, and lint findings differ across foundry versions.
 
 <!-- fragment: dapp -->
 ## The dapp
