@@ -96,7 +96,10 @@ unanswered when `m01-t01`'s plan is written.
 5. **The roster.** [#5](https://github.com/dnznlabs/drop/issues/5), labelled `design`. The brief's
    grid of boxes on the landing and the drop page is replaced; three variants are rendered in
    `docs/design/roster-variants/`. Recommended and default: one solvency bar (funded ⊃ allocated ⊃
-   claimed), the mark following it. Deadline is M02's first dapp task. *Open.*
+   claimed), the mark following it. Deadline is M02's first dapp task. **Ruled by Denizen on
+   2026-11-15 (GitHub, #5 comment 15:50 CST): "Option 2 - but the 'solvency bar' should be 1.5x or 2x
+   the height so it is a bit more prominent." Applied by M02 criterion 6 and m02-t01; the height inside
+   that range is his to pick at M02's bar-height check. Issue #5 closed 2026-11-15.**
 
 Inherited from Rake and Runner, or adopted from the overview, recorded here so nothing is re-ruled;
 approving this roadmap is the ruling on each.
