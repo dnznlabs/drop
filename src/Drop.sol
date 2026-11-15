@@ -27,6 +27,7 @@ contract Drop {
         string name;
         uint32 deadline;
         bool frozen;
+        bool strict;
         uint256 balance;
         uint256 unclaimed;
         uint256 count;
@@ -72,6 +73,7 @@ contract Drop {
     error NothingToClaim();
     error Underfunded(uint256 shortfall);
     error PayFailed();
+    error Expired();
 
     bytes4 private constant TRANSFER = 0xa9059cbb;
     bytes4 private constant TRANSFER_FROM = 0x23b872dd;
@@ -79,10 +81,16 @@ contract Drop {
 
     address public owner;
     /// @notice After it, `sweep` reaches the whole balance rather than the free balance. 0 means never.
-    /// @dev Claims stay open either way (decision 3): there is no `Expired` error.
+    /// @dev Claims stay open after it unless `strict` (decision 3 as ruled).
     uint32 public deadline;
     bool public frozen;
     bool private initialized;
+    /// @notice A strict deadline: after it, `claim`, `claimFor`, `credit`, `add` and `set` revert
+    /// `Expired`. The owner's exits — `revoke`, `sweep`, `freeze`, `setOperator` and ownership — stay
+    /// open, so an expired strict drop is recoverable by `sweep` rather than locked.
+    /// @dev Chosen once at `create` and never after: there is no setter, because strictness is part
+    /// of what the recipient was promised, like the deadline itself. Implies a non-zero `deadline`.
+    bool public strict;
 
     address public pendingOwner;
     /// @notice The one asset, `address(0)` for ETH. Set once in `init`; a plain clone carries no
@@ -131,16 +139,22 @@ contract Drop {
     /// @notice Initialise a clone. Callable once, by whoever deployed the implementation.
     /// @dev Payable because the factory's `create` forwards the ETH seed through it. A renounced
     /// drop stays initialised: the flag, not the owner, is the once-guard.
-    function init(address token_, address owner_, string calldata name_, uint32 deadline_) external payable {
+    function init(address token_, address owner_, string calldata name_, uint32 deadline_, bool strict_)
+        external
+        payable
+    {
         if (msg.sender != factory || initialized || address(this) == self) revert Unauthorized();
         if (owner_ == address(0)) revert BadEntry();
         // ETH into a token drop has no way out.
         if (token_ != address(0) && msg.value != 0) revert BadEntry();
+        // A strict deadline that never comes is a contradiction, not a drop.
+        if (strict_ && deadline_ == 0) revert BadEntry();
 
         token = token_;
         owner = owner_;
         name = name_;
         deadline = deadline_;
+        strict = strict_;
         initialized = true;
 
         if (msg.value != 0) emit Seeded(msg.sender, msg.value);
@@ -155,6 +169,7 @@ contract Drop {
 
     /// @notice List new recipients. One balance read per batch, so the shortfall named is the batch's.
     function add(address[] calldata to, uint256[] calldata amount) external onlyOwner notFrozen {
+        _live();
         if (to.length != amount.length) revert BadEntry();
 
         uint256 sum;
@@ -177,6 +192,7 @@ contract Drop {
 
     /// @notice Overwrite one row's allocation, and re-open it if it was revoked.
     function set(address to, uint256 amount) external onlyOwner notFrozen {
+        _live();
         uint128 a = _amount(amount);
         if (_index[to] == 0) revert NotListed();
 
@@ -233,6 +249,9 @@ contract Drop {
         if (!isOperator[msg.sender]) revert NotOperator();
         // Second, so a frozen drop refuses the funds rather than stranding them (decision 4).
         if (frozen) revert TableFrozen();
+        // Third (decision 4's order, extended): a frozen-and-expired strict drop reports the
+        // condition the owner chose, and the one with no remedy.
+        _live();
 
         uint128 a = _amount(amount);
         if (to == address(0)) revert BadEntry();
@@ -326,6 +345,7 @@ contract Drop {
         s.name = name;
         s.deadline = deadline;
         s.frozen = frozen;
+        s.strict = strict;
         s.balance = _balance();
         s.unclaimed = unclaimed;
 
@@ -354,6 +374,7 @@ contract Drop {
     /// (decision 21). After a post-deadline `sweep` emptied the balance this reverts `PayFailed`
     /// with no extra balance read; a re-seed makes it claimable again.
     function _claim(address to) private {
+        _live();
         Account storage acc = _accounts[to];
         // Double claim, revoked, or not listed — one error; `allocationOf` tells the three apart.
         uint128 due = acc.allocated - acc.claimed;
@@ -364,6 +385,14 @@ contract Drop {
 
         if (!_push(to, due)) revert PayFailed();
         emit Claimed(to, due);
+    }
+
+    /// @dev The strict deadline. The comparison is `sweep`'s, so the block in which `sweep` first
+    /// reaches the whole balance is the first block a strict drop refuses in. `strict` implies a
+    /// non-zero deadline (`init`), so no zero check is needed here.
+    function _live() private view {
+        // forge-lint: disable-next-line(block-timestamp)
+        if (strict && block.timestamp > deadline) revert Expired();
     }
 
     /// @dev The one place a `uint256` amount off the ABI becomes the stored `uint128`.
@@ -440,7 +469,8 @@ contract DropFactory {
     /// so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent
     /// deposit.
     /// @dev Three properties the dapp has to know about this address:
-    /// 1. It depends on this factory and `salt` only — not on the name, token, owner or deadline. So
+    /// 1. It depends on this factory and `salt` only — not on the name, token, owner, deadline or
+    ///    `strict`. So
     ///    the sender fixes the address; the owner does not enter it. One creator EOA calls `create`
     ///    with the same salt on every chain and passes the real owner (decision 11's operating rule;
     ///    decision 13 for DNZN's drop, whose owner is the Ops multisig). Because the token is not in
@@ -455,7 +485,7 @@ contract DropFactory {
     ///    (`scripts/forge/Deploy.s.sol`, decision 12), so its address follows that proxy,
     ///    `FACTORY_SALT` and this contract's bytes — never a deployer's nonce. The byte-identical
     ///    deploy on public chains, with its real salt, is M03's runbook and M05's door.
-    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bytes32 salt)
+    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
         external
         payable
         returns (address drop)
@@ -483,7 +513,7 @@ contract DropFactory {
         // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
         // value into a token drop. In either case nothing is created — the CREATE2 is inside the
         // reverted frame, so `predict(salt)` has no code afterwards.
-        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_);
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
         emit Created(drop, owner_, token_);
     }
 

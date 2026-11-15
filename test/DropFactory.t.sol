@@ -81,7 +81,7 @@ contract DropFactoryTest is Test {
 
         vm.chainId(1);
         vm.prank(alice);
-        address first = factory.create{value: 1 ether}("mainnet drop", address(0), owner, T0 + 1 days, salt);
+        address first = factory.create{value: 1 ether}("mainnet drop", address(0), owner, T0 + 1 days, false, salt);
         assertEq(first, predicted, "chain 1 lands on the prediction");
         assertEq(first.balance, 1 ether, "the seed arrived");
         assertEq(Drop(payable(first)).owner(), owner);
@@ -91,7 +91,7 @@ contract DropFactoryTest is Test {
         // The same salt and the same factory, a different chain and a different everything else.
         vm.chainId(8453);
         vm.prank(alice);
-        address second = factory.create("base drop", address(0), carol, T0 + 9 days, salt);
+        address second = factory.create("base drop", address(0), carol, T0 + 9 days, false, salt);
         assertEq(second, predicted, "chain 8453 lands on the same prediction");
         assertEq(Drop(payable(second)).owner(), carol, "the owner does not enter the address");
         assertEq(Drop(payable(second)).name(), "base drop");
@@ -104,22 +104,22 @@ contract DropFactoryTest is Test {
         // Alice's salt is not bob's to spend.
         vm.prank(bob);
         vm.expectRevert(DropFactory.SaltDoesNotStartWith.selector);
-        factory.create("stolen", address(0), bob, T0 + 1 days, aliceSalt);
+        factory.create("stolen", address(0), bob, T0 + 1 days, false, aliceSalt);
 
         // An open salt is refused too, not merely unowned: the prefix has to be the sender.
         vm.prank(bob);
         vm.expectRevert(DropFactory.SaltDoesNotStartWith.selector);
-        factory.create("open", address(0), bob, T0 + 1 days, bytes32(uint256(2)));
+        factory.create("open", address(0), bob, T0 + 1 days, false, bytes32(uint256(2)));
 
         vm.prank(alice);
-        address drop = factory.create("alice's drop", address(0), owner, T0 + 1 days, aliceSalt);
+        address drop = factory.create("alice's drop", address(0), owner, T0 + 1 days, false, aliceSalt);
         assertEq(Drop(payable(drop)).owner(), owner, "the owner is the one given, not the sender");
 
         // A CREATE2 collision consumes every unit forwarded to it, so the gas is capped here or the
         // second create eats the whole test's limit before `DeploymentFailed` surfaces.
         vm.prank(alice);
         vm.expectRevert(DropFactory.DeploymentFailed.selector);
-        factory.create{gas: 500_000}("again", address(0), owner, T0 + 1 days, aliceSalt);
+        factory.create{gas: 500_000}("again", address(0), owner, T0 + 1 days, false, aliceSalt);
     }
 
     function test_prefundedAddressCountsAtInit() public {
@@ -132,7 +132,8 @@ contract DropFactoryTest is Test {
         assertEq(predicted.code.length, 0, "and it still has no code");
 
         vm.prank(alice);
-        Drop d = Drop(payable(factory.create{value: 1 ether}("pre-funded", address(0), owner, T0 + 1 days, salt)));
+        Drop d =
+            Drop(payable(factory.create{value: 1 ether}("pre-funded", address(0), owner, T0 + 1 days, false, salt)));
         assertEq(address(d), predicted, "the drop is at the prediction");
         assertEq(d.snapshot(0, 0).balance, 4 ether, "the pre-funding counts at init");
 
@@ -146,7 +147,7 @@ contract DropFactoryTest is Test {
         token.mint(factory.predict(salt2), 5e18);
 
         vm.prank(alice);
-        Drop td = Drop(payable(factory.create("pre-funded token", address(token), owner, T0 + 1 days, salt2)));
+        Drop td = Drop(payable(factory.create("pre-funded token", address(token), owner, T0 + 1 days, false, salt2)));
         assertEq(td.snapshot(0, 0).balance, 5e18, "the token balance counts at init");
 
         _add(td, bob, 5e18);
@@ -166,7 +167,7 @@ contract DropFactoryTest is Test {
 
         vm.recordLogs();
         vm.prank(alice);
-        Drop d = Drop(payable(factory.create{value: 2 ether}("seeded", address(0), owner, T0 + 1 days, salt)));
+        Drop d = Drop(payable(factory.create{value: 2 ether}("seeded", address(0), owner, T0 + 1 days, false, salt)));
 
         // Exactly two: the seed rides `init`, so it logs on the drop, and the factory logs the
         // creation. A `callvalue()` CREATE2 would leave the first of these out (rake #42).
@@ -193,12 +194,12 @@ contract DropFactoryTest is Test {
         bytes32 salt2 = _salt(alice, 2);
         vm.prank(alice);
         vm.expectRevert(Drop.BadEntry.selector);
-        factory.create{value: 1}("ether into a token drop", address(token), owner, T0 + 1 days, salt2);
+        factory.create{value: 1}("ether into a token drop", address(token), owner, T0 + 1 days, false, salt2);
         assertEq(factory.predict(salt2).code.length, 0, "the reverted create left no clone");
 
         vm.prank(alice);
         vm.expectRevert(Drop.BadEntry.selector);
-        factory.create("ownerless", address(0), address(0), T0 + 1 days, _salt(alice, 3));
+        factory.create("ownerless", address(0), address(0), T0 + 1 days, false, _salt(alice, 3));
     }
 
     function test_factoryAndImplementationRejectEth() public {
@@ -212,22 +213,24 @@ contract DropFactoryTest is Test {
 
     function test_initOnceThroughFactory() public {
         vm.prank(alice);
-        Drop d = Drop(payable(factory.create{value: 1 ether}("once", address(0), owner, T0 + 1 days, _salt(alice, 1))));
+        Drop d = Drop(
+            payable(factory.create{value: 1 ether}("once", address(0), owner, T0 + 1 days, false, _salt(alice, 1)))
+        );
 
         vm.prank(stranger);
         vm.expectRevert(Drop.Unauthorized.selector);
-        d.init(address(0), owner, "renamed", 0);
+        d.init(address(0), owner, "renamed", 0, false);
 
         // The once-guard exercised for its own reason, now that the caller really is the factory.
         vm.prank(address(factory));
         vm.expectRevert(Drop.Unauthorized.selector);
-        d.init(address(0), owner, "renamed", 0);
+        d.init(address(0), owner, "renamed", 0, false);
 
         // Read the implementation into a local first: a call in an argument spends the prank, and
         // `vm.prank(...); Drop(payable(factory.implementation())).init(...)` pranks the read.
         Drop impl = Drop(payable(factory.implementation()));
         vm.prank(address(factory));
         vm.expectRevert(Drop.Unauthorized.selector);
-        impl.init(address(0), owner, "a drop", 0);
+        impl.init(address(0), owner, "a drop", 0, false);
     }
 }

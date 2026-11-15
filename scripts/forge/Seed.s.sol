@@ -46,7 +46,9 @@ contract Seed is Script {
         // (decision 11) — so a sender that does not own this salt reverts rather than seeding a drop
         // owned by the wrong key. The seed rides `init`, so it leaves a `Seeded` log: the thing
         // Rake's seed had to send in a second transaction (`rake` #42).
-        Drop drop = Drop(payable(factory.create{value: SEED}(NAME, address(0), msg.sender, deadline, salt)));
+        // Not strict: the first screen is for the "deadline passed, still claimable" state, and
+        // M02's strict state is its own fixture later.
+        Drop drop = Drop(payable(factory.create{value: SEED}(NAME, address(0), msg.sender, deadline, false, salt)));
 
         address[] memory to = new address[](3);
         uint256[] memory amount = new uint256[](3);
