@@ -418,3 +418,88 @@ contract Drop {
         }
     }
 }
+
+/// @title DropFactory
+/// @notice Creates drops. Every drop is a PUSH0 minimal proxy of one implementation, placed with
+/// CREATE2 under a salt whose top 20 bytes are the sender's address, so the same creator reaches the
+/// same drop address on every chain.
+/// @dev No `receive` and no `fallback`, so ETH sent to the factory itself reverts; the implementation
+/// rejects it too. Clones are PUSH0 minimal proxies placed with CREATE2, so the same factory reaches
+/// the same drop address on every chain.
+contract DropFactory {
+    event Created(address indexed drop, address indexed owner, address indexed token);
+
+    error DeploymentFailed();
+    error SaltDoesNotStartWith();
+
+    /// @dev Deployed here, so `Drop.factory` is this contract on every clone it creates.
+    address public immutable implementation = address(new Drop{salt: bytes32(0)}());
+
+    /// @notice Deploy and initialise a drop at `predict(salt)`, seeding it with the ETH sent.
+    /// @param salt Its top 20 bytes must equal `msg.sender`. The seed rides `init`, not the CREATE2,
+    /// so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent
+    /// deposit.
+    /// @dev Three properties the dapp has to know about this address:
+    /// 1. It depends on this factory and `salt` only — not on the name, token, owner or deadline. So
+    ///    the sender fixes the address; the owner does not enter it. One creator EOA calls `create`
+    ///    with the same salt on every chain and passes the real owner (decision 11's operating rule;
+    ///    decision 13 for DNZN's drop, whose owner is the Ops multisig). Because the token is not in
+    ///    the address either, a pre-funded address is funded before anyone knows its asset: a token
+    ///    transfer to `predict(salt)` followed by an ETH `create` strands the tokens. M02's create
+    ///    flow shows the predicted address only after the asset is chosen.
+    /// 2. A second `create` with a used salt burns the whole gas limit before `DeploymentFailed`: a
+    ///    CREATE2 collision consumes every unit forwarded to it. Read `predict(salt)` with
+    ///    `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does.
+    /// 3. Same-address-everywhere is this factory's address, not a clone's claim on its own. The
+    ///    factory is placed by CREATE2 through the keyless proxy at `0x4e59b448…0B4956C`
+    ///    (`scripts/forge/Deploy.s.sol`, decision 12), so its address follows that proxy,
+    ///    `FACTORY_SALT` and this contract's bytes — never a deployer's nonce. The byte-identical
+    ///    deploy on public chains, with its real salt, is M03's runbook and M05's door.
+    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bytes32 salt)
+        external
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_);
+        emit Created(drop, owner_, token_);
+    }
+
+    /// @notice The address `create(..., salt)` would reach.
+    /// @dev No prefix check: the dapp predicts before it knows who will send, and `Seed.s.sol`
+    /// predicts to read code before creating.
+    function predict(bytes32 salt) external view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }
+}

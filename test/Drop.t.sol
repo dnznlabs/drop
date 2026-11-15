@@ -2,8 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {Test} from "forge-std/Test.sol";
-import {LibClone} from "solady/utils/LibClone.sol";
-import {Drop} from "../src/Drop.sol";
+import {Drop, DropFactory} from "../src/Drop.sol";
 import {
     MockERC20,
     RejectingRecipient,
@@ -18,7 +17,10 @@ contract DropTest is Test {
     /// `uint32` so that no deadline expression needs a cast, which `forge lint` would flag.
     uint32 private constant T0 = 1_800_000_000;
 
+    DropFactory private factory;
     Drop private impl;
+    /// @dev The low 12 bytes of each drop's salt, so one test can create several.
+    uint96 private nonce;
 
     address private owner;
     address private alice;
@@ -31,8 +33,10 @@ contract DropTest is Test {
 
     function setUp() public {
         vm.warp(T0);
-        // The test contract is the implementation's deployer, so it is the `factory` `init` demands.
-        impl = new Drop();
+        // Every drop below is created through the factory, so the `factory` `init` demands is the
+        // real one and the implementation is the factory's.
+        factory = new DropFactory();
+        impl = Drop(payable(factory.implementation()));
 
         owner = makeAddr("owner");
         alice = makeAddr("alice");
@@ -50,15 +54,17 @@ contract DropTest is Test {
 
     // ---------------------------------------------------------------- harness
 
-    /// @dev t02 replaces the two helpers below with `factory.create(...)`; nothing else moves.
+    /// @dev Decision 11: the top 20 bytes of a salt are its sender, the low 12 are free.
+    function _salt() private returns (bytes32) {
+        return bytes32((uint256(uint160(address(this))) << 96) | ++nonce);
+    }
+
     function _ethDrop(uint256 seed, uint32 deadline) private returns (Drop d) {
-        d = Drop(payable(LibClone.clone_PUSH0(address(impl))));
-        d.init{value: seed}(address(0), owner, "a drop", deadline);
+        d = Drop(payable(factory.create{value: seed}("a drop", address(0), owner, deadline, _salt())));
     }
 
     function _tokenDrop(address token, uint256 seed, uint32 deadline) private returns (Drop d) {
-        d = Drop(payable(LibClone.clone_PUSH0(address(impl))));
-        d.init(token, owner, "a drop", deadline);
+        d = Drop(payable(factory.create("a drop", token, owner, deadline, _salt())));
         if (seed != 0) MockERC20(token).mint(address(d), seed);
     }
 
@@ -722,39 +728,39 @@ contract DropTest is Test {
 
     function test_initOnceFactoryOnlyAndNameSetOnce() public {
         uint32 deadline = T0 + 1 days;
-        Drop d = Drop(payable(LibClone.clone_PUSH0(address(impl))));
-
-        vm.prank(stranger);
-        vm.expectRevert(Drop.Unauthorized.selector);
-        d.init(address(0), owner, "a drop", deadline);
-
-        d.init{value: 1 ether}(address(0), owner, "a drop", deadline);
+        Drop d = _ethDrop(1 ether, deadline);
         assertEq(d.name(), "a drop");
         assertEq(d.token(), address(0));
         assertEq(d.deadline(), deadline);
         assertEq(d.owner(), owner);
 
+        vm.prank(stranger);
         vm.expectRevert(Drop.Unauthorized.selector);
         d.init(address(0), owner, "renamed", 0);
 
-        // The implementation refuses it even from its own deployer.
+        // The once-guard, exercised now that the caller really is the factory.
+        vm.prank(address(factory));
+        vm.expectRevert(Drop.Unauthorized.selector);
+        d.init(address(0), owner, "renamed", 0);
+
+        // The implementation refuses it even from the factory that deployed it.
+        vm.prank(address(factory));
         vm.expectRevert(Drop.Unauthorized.selector);
         impl.init(address(0), owner, "a drop", deadline);
 
-        Drop ownerless = Drop(payable(LibClone.clone_PUSH0(address(impl))));
         vm.expectRevert(Drop.BadEntry.selector);
-        ownerless.init(address(0), address(0), "a drop", 0);
+        factory.create("a drop", address(0), address(0), 0, _salt());
 
         // ETH into a token drop has no way out.
         MockERC20 token = new MockERC20(MockERC20.Ret.True);
-        Drop seeded = Drop(payable(LibClone.clone_PUSH0(address(impl))));
         vm.expectRevert(Drop.BadEntry.selector);
-        seeded.init{value: 1}(address(token), owner, "a drop", 0);
+        factory.create{value: 1}("a drop", address(token), owner, 0, _salt());
 
         // A renounced drop stays initialised: the flag, not the owner, is the once-guard.
         vm.prank(owner);
         d.transferOwnership(address(0));
         assertEq(d.owner(), address(0));
+        vm.prank(address(factory));
         vm.expectRevert(Drop.Unauthorized.selector);
         d.init(address(0), owner, "a drop", 0);
     }
@@ -899,8 +905,9 @@ contract DropTest is Test {
 
         // A token whose `balanceOf` reverts: `_balance` bubbles its bytes byte for byte.
         RevertingBalanceToken broken = new RevertingBalanceToken();
-        Drop bd = Drop(payable(LibClone.clone_PUSH0(address(impl))));
-        bd.init(address(broken), owner, "a drop", 0);
+        // Through the helper: `init` is the factory's to call, and a zero seed skips the mint this
+        // token has no way to serve.
+        Drop bd = _tokenDrop(address(broken), 0, 0);
         address[] memory tos = _one(alice);
         uint256[] memory amounts = _one(1e18);
         vm.prank(owner);

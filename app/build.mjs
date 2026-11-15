@@ -28,7 +28,7 @@ function deployed() {
     if (!existsSync(file)) continue;
     for (const t of JSON.parse(readFileSync(file, 'utf8')).transactions) {
       /* Checksummed: the log is lowercase, and the same address two ways gzips to two sizes. */
-      if (t.transactionType === 'CREATE' && t.contractName) out[t.contractName.toUpperCase()] = Eth.checksum(t.contractAddress);
+      if ((t.transactionType === 'CREATE' || t.transactionType === 'CREATE2') && t.contractName) out[t.contractName.toUpperCase()] = Eth.checksum(t.contractAddress);
     }
   }
   return out;
