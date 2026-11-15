@@ -14,7 +14,7 @@ demonstrably met — a command someone else can run and watch pass, not a judgem
 
 | Milestone | Goal | Status |
 |:----------|:-----|:-------|
-| [M01 — The contract](milestones/m01/MILESTONE.md) | `Drop` + `DropFactory` built from the overview under the rulings, every test in the definition of done (§ 10) passing, gas snapshot committed with the per-entry cost of `add` measured, deployed into `make serve` | not started |
+| [M01 — The contract](milestones/m01/MILESTONE.md) | `Drop` + `DropFactory` built from the overview under the rulings, every test in the definition of done (§ 10) passing, gas snapshot committed with the per-entry cost of `add` measured, deployed into `make serve` | in progress — t01 (#11) and t02 (#18) merged, t03 plan next · 2026-11-15 |
 | M02 — Dapp and widget on anvil | The mockup rebuilt on DNZN Base with Rake's idiom ported: `snapshot()` and `allocationOf()` read, the writes sent through `tx()`, the claim panel in every state of the brief § 4.4, the roster ruling ([#5](https://github.com/dnznlabs/drop/issues/5)) applied, the paste editor refusing what the contract refuses, `#/docs` with Rake's § Economics, the read-only widget as `App`'s second document; end to end from a local chain; ends on Denizen's signoff | not started |
 | M03 — Hardening and deploy readiness | The two-model review dispositioned in `SECURITY.md`; Slither as a gate; the solvency invariant as a stateful suite; the open measurements closed in code (ETH claim gas, batch cap, page size); a rehearsed runbook for a same-address deploy through the keyless proxy, predicting DNZN's first drop offline | not started |
 | M04 — Testnets | The runbook executed on Sepolia and Base Sepolia at one address, the dapp read through a 5219 gateway, a GRIT-style test drop claimed from a stranger's wallet, Denizen accepts from a browser wallet | not started |
@@ -73,13 +73,13 @@ unanswered when `m01-t01`'s plan is written.
    with the funds attached; `revoke` sets `allocated = claimed`, so a claimed amount is never taken
    back; rows never leave the set. Supersedes overview § 5's one-shot `amount`/`claimedAt`/`revoked`.
 2. **Ownership transfer.** [#2](https://github.com/dnznlabs/drop/issues/2). Immediate (overview § 5)
-   or two-step (`rake` 21, `runner` 4). Recommended and default: two-step. *Open.*
+   or two-step (`rake` 21, `runner` 4). Recommended and default: two-step. **Proceeded on the default (two-step) 2026-11-12, when the `m01-t01` plan merged (#8); built so in #11. Issue #2 closed 2026-11-15 as proceeded; a contrary ruling reopens it, cost one function and one test.**
 3. **`claim()` after the deadline.** [#3](https://github.com/dnznlabs/drop/issues/3). Claims stay open
    until the owner sweeps (overview's lean), or `Expired()`. Recommended and default: stay open;
-   the deadline is immutable from create. *Open.*
+   the deadline is immutable from create. **Proceeded on the default (claims stay open; the deadline unlocks `sweep`) 2026-11-12, when the `m01-t01` plan merged (#8); built so in #11. Issue #3 closed 2026-11-15 as proceeded; a contrary ruling reopens it and costs M02's claim-panel copy plus one revert path.**
 4. **Credited funds under the owner's powers.** [#4](https://github.com/dnznlabs/drop/issues/4). The
    owner stays sovereign (overview § 5) and the Runner trust condition is written down on both sides;
-   the Runner-side fallback is carried to Runner. Recommended and default: that. *Open.*
+   the Runner-side fallback is carried to Runner. Recommended and default: that. **Proceeded on the default (credited funds sit under the owner's ordinary powers) 2026-11-12, when the `m01-t01` plan merged (#8); built so in #11. Issue #4 closed 2026-11-15 as proceeded; the Runner-side note is carried to Runner's roadmap when its reward-sink task is scoped.**
 5. **The roster.** [#5](https://github.com/dnznlabs/drop/issues/5), labelled `design`. The brief's
    grid of boxes on the landing and the drop page is replaced; three variants are rendered in
    `docs/design/roster-variants/`. Recommended and default: one solvency bar (funded ⊃ allocated ⊃
