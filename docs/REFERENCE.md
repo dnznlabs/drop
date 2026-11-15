@@ -146,13 +146,14 @@ Each figure is *execution* gas of the call through the clone: it excludes the tr
 base cost and its calldata, which is an estimate of about 600 gas per entry — an address and a wei
 amount at 16 gas a non-zero byte, varying with the bytes. A transaction listing `n` fresh entries
 therefore costs roughly `21,000 + 45,000 + 69,000 × n`, a figure *derived* from the three
-measurements rather than measured as a transaction. At 200 recipients that is about 13.9M gas: under
-a 30M-gas block but close to half of it, so a list that size is sent as two `add` transactions in
-practice rather than one. This replaces the project overview's per-entry estimate and its 5M-gas
-figure for 200 recipients: that estimate counted only the three cold slots a new row writes — the
-`Account`, the `_listed` element and the `_index` entry, at 22,100 gas each — and not the rest of
-the call, which is why it came to about a third of what is measured here. M02 picks its batch cap
-per chain from this number.
+measurements rather than measured as a transaction. At 200 recipients that is about 13.9M gas, which
+fits one 30M-gas block; how many entries one `add` should carry is a per-chain choice against that
+chain's block gas limit and its public RPC's gas caps, and the dapp makes it in M02 from this figure
+([#27](https://github.com/dnznlabs/drop/issues/27)), not here. This replaces the project overview's
+per-entry estimate and its 5M-gas figure for 200 recipients: that estimate counted only the three
+cold slots a new row writes — the `Account`, the `_listed` element and the `_index` entry, at 22,100
+gas each — and not the rest of the call, which is why it came to about a third of what is measured
+here.
 
 One further measurement: on a drop that is not `strict`, a `claim` costs about 2,176 gas more than it
 did before the flag existed, of which 2,000 is the cold `SLOAD` of the flag's slot-0 word — a word
