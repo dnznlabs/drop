@@ -90,7 +90,7 @@ jobs:
           rows=$(grep -c '' .gas-snapshot)
           fuzz=$(grep -c testFuzz .gas-snapshot || true)
           echo "rows=$rows fuzz=$fuzz"
-          if [ "$rows" -ne 48 ] || [ "$fuzz" -ne 0 ]; then
-            echo "::error::.gas-snapshot must hold 48 rows and no testFuzz row (got $rows / $fuzz)"
+          if [ "$rows" -ne 52 ] || [ "$fuzz" -ne 0 ]; then
+            echo "::error::.gas-snapshot must hold 52 rows and no testFuzz row (got $rows / $fuzz)"
             exit 1
           fi
