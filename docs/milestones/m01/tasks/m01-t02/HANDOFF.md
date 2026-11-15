@@ -58,10 +58,16 @@ Every command through `devbox run --` from the repo root; pipelines as script fi
    One line, no assertion touched. The swap measured 30 insertions / 23 deletions across seven
    regions: the import, the two new fields, `setUp`, the two helpers,
    `test_initOnceFactoryOnlyAndNameSetOnce`, and this one line at the old `:902`.
-4. **No closing keyword on the PR.** There is no t02 issue on GitHub — the architect files those and
-   is currently locked out of GitHub auth — so `Closes #<N>` has nothing to name. The PR body omits a
-   closing keyword rather than guessing a number, and no issue was opened from here. Left to the
-   orchestrating session to resolve.
+4. **The task issue was opened by the engineer, not the architect — and the PR closes it normally.**
+   When the work started there was no t02 issue: the architect files those and both agents' managed
+   GitHub credentials went stale on 2026-11-12 08:27 CST (`Bad credentials`, HTTP 401), so @lakkoss
+   is locked out of GitHub writes while this side's host login still answers. Denizen instructed the
+   orchestrating session to open it and record why, which is
+   [#17](https://github.com/dnznlabs/drop/issues/17); its body carries that reason. So `Closes #17`
+   is in the PR body and the usual criterion holds — the earlier form of this entry, written before
+   #17 existed, said the PR would carry no closing keyword. Nothing about the architect's judgement
+   was substituted: scope, output and gate are read from the merged `TASK.md` and from
+   [#10](https://github.com/dnznlabs/drop/pull/10), and the review is unchanged.
 5. **`make serve` was not run end to end.** No TTY, as the plan anticipated; a bare anvil on port
    8599 stood in, which is the plan's own fallback. The `process-compose` path itself is unexercised.
 
