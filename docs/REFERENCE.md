@@ -38,7 +38,7 @@ transfer and logs `Seeded`, a token drop and the implementation itself refuse on
 | `pendingOwner()` | view | who has been named as the next owner; the zero address means no transfer is pending |
 | `token()` | view | the one asset, `address(0)` for ETH. Set once in `init` |
 | `name()` | view | the label the drop carries for itself. Set once in `init` |
-| `deadline()` | view | after it, `sweep` reaches the whole balance rather than the free balance; 0 means never. Set once in `init` |
+| `deadline()` | view | after it, `sweep` reaches the whole balance rather than the surplus; 0 means never. Set once in `init` |
 | `frozen()` | view | whether edit rights have been renounced |
 | `strict()` | view | whether claims close at the deadline. Chosen once at `create` and never after — there is no setter, because strictness is part of what the recipient was promised, like the deadline itself (decision 3) |
 | `unclaimed()` | view | Σ (allocated − claimed) over the table: the solvency term |

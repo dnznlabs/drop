@@ -50,7 +50,7 @@ quote.
    | enumerable-set consistency through add/revoke interleavings | `testFuzz_setConsistentThroughAddRevoke` | t01 |
    | `add` on an existing address reverts | `test_addExistingReverts` | t01 |
    | `set` on a missing entry reverts; `set` below `claimed` reverts (decision 1) | `test_setMissingOrBelowClaimedReverts` | t01 |
-   | `add`/`set` past the free balance revert with the shortfall | `test_addSetPastFreeRevertsWithShortfall` | t01 |
+   | `add`/`set` past the surplus revert with the shortfall | `test_addSetPastSurplusRevertsWithShortfall` | t01 |
    | `claim` vs `claimFor`, double claim, revoked, not listed | `test_claimPathsAndRefusals` | t01 |
    | `sweep` bounded by free before the deadline and unbounded after (decision 3) | `test_sweepBoundedBeforeDeadlineUnboundedAfter` | t01 |
    | reentrancy from an ETH recipient's `receive` | `test_reentrantClaimReverts` | t01 |

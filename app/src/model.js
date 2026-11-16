@@ -114,7 +114,7 @@ const Model = (() => {
      `funded` is `balance + claimed`: what the drop holds plus what it has already paid out.
      `balance` alone shrinks with every claim, so a rail measured on it would shrink under a fill
      that did not, and `allocated` would cross outside the rail the moment a further row was
-     listed. `free` is the contract's own free balance, which is what `sweep` may take.
+     listed. `surplus` is what the drop holds beyond what it owes, which is what `sweep` may take.
 
      `claimed` is summed over the page, so on a drop longer than one page this is the page's figure
      and the tick that prints it has to say so. */
@@ -128,7 +128,7 @@ const Model = (() => {
       funded,
       allocated,
       claimed,
-      free: balance > unclaimed ? balance - unclaimed : 0n,
+      surplus: balance > unclaimed ? balance - unclaimed : 0n,
       allocatedPct: pctOf(allocated, funded),
       claimedPct: pctOf(claimed, funded),
     };

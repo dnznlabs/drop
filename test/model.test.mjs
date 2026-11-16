@@ -161,7 +161,7 @@ test('solvency: funded ⊃ allocated ⊃ claimed from one snapshot', () => {
   assert.equal(s.funded, ETH);
   assert.equal(s.allocated, 750000000000000000n);
   assert.equal(s.claimed, 250000000000000000n);
-  assert.equal(s.free, 250000000000000000n);
+  assert.equal(s.surplus, 250000000000000000n);
   assert.equal(s.allocatedPct, 75);
   assert.equal(s.claimedPct, 25);
 });

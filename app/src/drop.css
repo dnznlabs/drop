@@ -48,7 +48,7 @@
 .claim .acts{padding:12px 0 0}
 .cannot{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px;font:12px/1.7 var(--sans);color:var(--muted)}
 .cannot b{display:block;font:700 12px var(--mono);color:var(--ink);margin-bottom:2px}
-/* Solvency, as a strip: funded = allocated + free. A shortfall is the one thing that can be amber here,
+/* Solvency, as a strip: funded = allocated + surplus. A shortfall is the one thing that can be amber here,
    and only in the editor, because the contract refuses the write that would make it true. */
 .solv{display:flex;gap:40px;flex-wrap:wrap;padding:16px 0 4px;margin:8px 0 10px;font-size:12.5px}
 .solv .k{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drop</title>
-<!-- The mark's three bars, frozen: a data: URI has no page to inherit currentColor from. #1C8580 is
+<!-- The mark's nine cells, frozen: a data: URI has no page to inherit currentColor from. #1C8580 is
      oklch(.56 .09 190) to the nearest sRGB hex, the lightness that clears 4.5:1 on white and black. -->
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='2' width='14' height='3' fill='none' stroke='%231C8580'/><rect x='1' y='6.5' width='10' height='3' fill='%231C8580'/><rect x='1' y='11' width='6' height='3' fill='%231C8580'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='1' width='4' height='4' fill='%231C8580'/><rect x='6' y='1' width='4' height='4' fill='%231C8580'/><rect x='11.5' y='1.5' width='3' height='3' fill='none' stroke='%231C8580'/><rect x='1' y='6' width='4' height='4' fill='%231C8580'/><rect x='6.5' y='6.5' width='3' height='3' fill='none' stroke='%231C8580'/><rect x='11.5' y='6.5' width='3' height='3' fill='none' stroke='%231C8580'/><rect x='1.5' y='11.5' width='3' height='3' fill='none' stroke='%231C8580'/><rect x='6.5' y='11.5' width='3' height='3' fill='none' stroke='%231C8580'/><rect x='11.5' y='11.5' width='3' height='3' fill='none' stroke='%231C8580'/></svg>">
 <script>(function(){var t=localStorage.getItem('theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.className=d?'dark':'';})();</script>
 <style>
 /*@inline theme.css@*/
@@ -292,7 +292,7 @@ function meta(d) {
     + `<div><div class="k">table</div><div class="v${d.snap.frozen ? ' frozen' : ''}">${d.snap.frozen ? 'frozen — no further changes' : 'open — the owner may add, set and revoke'}</div></div>`
     + `<div><div class="k">deadline</div><div class="v${passed ? ' amber' : ''}">${esc(dlText)}</div></div>`
     + `<div><div class="k">unclaimed</div><div class="v">${esc(amt(d, d.snap.unclaimed))}</div></div>`
-    + `<div><div class="k">free</div><div class="v">${esc(amt(d, s.free))}</div></div>`
+    + `<div><div class="k">surplus</div><div class="v">${esc(amt(d, s.surplus))}</div></div>`
     + (ops.length ? `<div><div class="k">operators</div><div class="v">${ops.map(o => ext('address', o, esc(short(o)))).join(', ')} · may credit, nothing else</div></div>` : '')
     + '</div>';
 }
@@ -520,12 +520,12 @@ function landing() {
   ${verb('01', 'seed', 'Send ETH or the token to the drop. Funds have to be there before anyone can be listed against them.', 'anyone may send · the owner decides what it is for')}
   ${verb('02', 'add', 'The owner lists addresses with amounts. Each add is refused unless the drop holds enough to cover every unclaimed entry including the new one.', 'owner · or an operator, with the funds attached')}
   ${verb('03', 'claim', 'A recipient calls claim(). The drop sends exactly their amount to their address. Anyone may send the claim on a recipient\'s behalf; it still pays the recipient.', 'anyone · pays the gas')}
-  ${verb('04', 'revoke', 'The owner removes an entry that has not been claimed. Its amount returns to the free balance. A claimed entry cannot be revoked.', 'owner only · before the claim')}
+  ${verb('04', 'revoke', 'The owner removes an entry that has not been claimed. Its amount returns to the surplus. A claimed entry cannot be revoked.', 'owner only · before the claim')}
   </div>
   <div class="sechead"><b>what a drop cannot do</b><span>enforced by the contract, not by this page</span></div>
   <div class="uses">
   <div><b>take anything from a recipient</b><span><code>claim()</code> carries no value and needs no approval. It moves one amount, to one listed address, and that is all the function can do. A page that asks for more is not this contract.</span></div>
-  <div><b>promise more than it holds</b><span>Every add and set is checked against the balance less what is already owed. The owner can sweep only what is free. Funded, allocated and claimed are read from the same contract and always add up.</span></div>
+  <div><b>promise more than it holds</b><span>Every add and set is checked against the balance less what is already owed. The owner can sweep only the surplus. Funded, allocated and claimed are read from the same contract and always add up.</span></div>
   <div><b>change after it is frozen</b><span>The owner may freeze the table once. After that no entry is added, changed or revoked, operators are cut off, and the only writes left are claims and, past the deadline, a sweep of what was never collected.</span></div>
   </div>
   <p class="help" style="margin-top:14px">One thing an unfrozen drop can do: the owner may revoke any unclaimed entry at any time. The table says whether it is frozen; read it before you rely on it.</p>
