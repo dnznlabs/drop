@@ -122,7 +122,10 @@ that token.
   *needs an amount above zero* / *more decimals than this drop's unit allows*; `dup` *listed twice in
   this paste* on a second occurrence of one address (case-insensitive); `exists` when `listed` (a
   `Set` of lowercase addresses from `snapshot().page`, revoked rows included — the contract's
-  `AlreadyListed` counts them, `docs/REFERENCE.md` `add` row) has it. `need` is Σ amount over clean
+  `AlreadyListed` counts them, `docs/REFERENCE.md` `add` row) has it. A revoked row is recognised by
+  `revokedAt`, never by its amount: `revoke` sets `allocated` to `claimed` (`src/Drop.sol` line 224),
+  so the struct no longer carries what was revoked and the figure a row shows is the `Revoked` log's
+  (t01's `revokedAmount()`; added 2026-11-16 from the t01 review, #37). `need` is Σ amount over clean
   rows; `ok` is false with `why` in this order: *paste addresses and amounts, one pair per line* ·
   *N line(s) cannot be read* · *an address is listed twice — the contract refuses it* · *an address is
   already listed — add() refuses it; set changes an amount* · *<unit(need − free)> short — seed the drop
@@ -198,8 +201,13 @@ Keep the scaffold's `waitReceipt` and `POLL_MS` (lines 77–85 on `main`) and de
   account. Each `w` is `{ to, sig, args: () => […] | null, value?: () => wei, label, hold?, locked?,
   confirm? }`; an `args` thunk that throws reports the field's problem through `txSay` and sends
   nothing. After a write lands, `reload` re-reads the drop from the chain (`loadDrop`, then repaint) —
-  the page's claim about the contract comes from the contract, never from the receipt. `holdToFire`
-  fires after 3,000 ms of pointer or Enter/Space held, cancels on release; the fill is
+  the page's claim about the contract comes from the contract, never from the receipt. A landed write
+  that changes an entry (`revoke`, `set`, `claim`, `add`) also re-runs t01's logs read (`loadActs`)
+  before the repaint settles: a revoked row's figure is the `Revoked` log's, because `revoke` sets
+  `allocated` back to `claimed` (`src/Drop.sol` line 224 — zero for a never-claimed row), so a
+  repaint from `snapshot()` alone shows `—` on the ledger and panel until the logs land (added
+  2026-11-16 from the t01 review, #37, whose finding 1 was a list row printing `Ξ0.0000 revoked` from
+  that field). `holdToFire` fires after 3,000 ms of pointer or Enter/Space held, cancels on release; the fill is
   `theme.css`'s `.btn.hold.on::before` 3 s transition (mockup `theme.css` lines 133–134, already in
   t01's byte-equal copy).
 - The view, decided once per detail load (`signsFor`, `ownerView`, 1103–1123): `ACC` equals
@@ -371,7 +379,10 @@ featured drop with `?from=` key 0 and the button stays locked: a bad line, a rep
 (already listed), a batch of 0.5 ETH past the free 0.24; a paste of 215 generated lines at 0.000001
 each on a fresh drop seeded with 0.001 ETH reads *215 entries in 2 batches* and sends two `add`
 transactions, both `status 0x1`, `snapshot().count` reading 215 after. `set` of key 3 to 0.4 lands and
-the ledger repaints; `revoke` of key 3 lands and the row reads `revoked`. On the vault drop (step 7)
+the ledger repaints; `revoke` of key 3 lands and the row reads `revoked` with the figure, Ξ0.4000
+after the `set` — the `Revoked` log's amount, read because `reload` re-ran `loadActs` (step 2), never
+`Ξ0.0000` from the zeroed field and not left at `—` once the logs are in; the check reads the figure,
+not only the word (added 2026-11-16 from the t01 review, #37). On the vault drop (step 7)
 with `?from=` key 4 every owner button copies, and `cast calldata-decode "sweep(address,uint256)"
 <pasted>` prints the owner and the amount; `cast send <vault> "exec(address,bytes)" <drop> <pasted>
 --unlocked --from <key 4>` lands with a `Swept` log (measured). `freeze` on a drop created for it:
@@ -466,10 +477,11 @@ whole page is two chunks; Rake's reading-plus-writing page was 23,036 gzipped at
 bytes under one chunk — **expect this task to cross into a second chunk, and that is a measurement,
 not a failure** (criterion 10; t03 and t04 re-measure). Then, each immediately after `forge build
 --force`: `forge test` (64 passed in 5 suites — nothing under `src/` or `test/*.t.sol` moves), `forge
-snapshot --check --no-match-test 'testFuzz_'` exit 0 with no `Diff in`, `forge lint` and `forge fmt
---check` silent (lint reads `src/` only — `Mocks.sol` and the seed are held by `fmt` and by the
-build's warning greps), `node --test test/*.test.mjs`, `make deploy`, and `git status --porcelain`
-empty after every one. `git diff --stat origin/main -- src/` empty.
+snapshot --check --no-match-test 'testFuzz_'` exit 0 with no `Diff in`, `forge lint` with no finding
+(the build-cache line it prints after a build is not one — criterion 9, amended 2026-11-16) and
+`forge fmt --check` printing nothing (lint reads `src/` only — `Mocks.sol` and the seed are held by
+`fmt` and by the build's warning greps), `node --test test/*.test.mjs`, `make deploy`, and `git status
+--porcelain` empty after every one. `git diff --stat origin/main -- src/` empty.
 
 ### Step 10 — Docs
 
@@ -505,7 +517,7 @@ files, `forge build --force` immediately before each count. Baseline: `main` at 
 | 6 | **The fixtures.** After `make deploy`: `predict($VAULT_SALT)` has code and its `owner()` is the `MockVault` in `make addresses`; `isOwner(key 4)` → `true`, `isOwner(key 0)` → `false`; `grep -c MockVault test/mocks/Mocks.sol` ≥ 2; `grep -c VAULT_SALT mk/15-seed.mk` → 2 | red: 0, 0 |
 | 7 | **One path.** `grep -c 'const send' app/src/index.html` → 0; `grep -ci eth_sendTransaction` → 1 and that line is inside `tx()`; `grep -c 'async function tx('` → 1 | red: `const send` → 1 (the scaffold's), `tx(` → 0 |
 | 8 | **Names ported, not exercised.** `grep -c 'async function nameSweep' app/src/index.html` → 1; on anvil every name field shows *names resolve on mainnet and Sepolia* and the network log shows no request for it | red: 0 |
-| 9 | **Clean.** `forge build --force` prints `Compiler run successful!` with `grep -c 'Warning ('` and `grep -c 'warning\['` both 0 over the log; `forge test` 64 passed in 5 suites; `forge snapshot --check --no-match-test 'testFuzz_'` exit 0, no `Diff in`; `forge lint` and `forge fmt --check` print nothing (lint reads `src/` only); `git status --porcelain` empty after build, test, snapshot, `node --test`, `make deploy`; `git diff --stat origin/main -- src/` empty | green (a regression gate): 38 files, 0, 0; 64/5; exit 0 |
+| 9 | **Clean.** `forge build --force` prints `Compiler run successful!` with `grep -c 'Warning ('` and `grep -c 'warning\['` both 0 over the log; `forge test` 64 passed in 5 suites; `forge snapshot --check --no-match-test 'testFuzz_'` exit 0, no `Diff in`; `forge fmt --check` prints nothing and `forge lint` reports no finding — `grep -c 'warning\['` → `0` over its output, never an empty output: after `forge build --force` it prints one build-cache line, `No files changed, compilation skipped` (38 bytes), on `main` too (amended 2026-11-16 from the t01 review, #37, where "print nothing" was found never to have held; lint reads `src/` only); `git status --porcelain` empty after build, test, snapshot, `node --test`, `make deploy`; `git diff --stat origin/main -- src/` empty | green (a regression gate): 38 files, 0, 0; 64/5; exit 0 |
 | 10 | **Size.** `make dapp-nodev` prints raw and gzip bytes, recorded against `main`'s 20,457 / 7,250 / 1 chunk and t01's figures, with `ceil(gzip / 24000)`; a second chunk is recorded, not fixed | 20,457 / 7,250 / 1 (measured) |
 | 11 | `git diff --stat origin/main` names only the files step 10 lists; `AGENTS.md` § The dapp carries the four bullets (`grep -c 'tx()' AGENTS.md` ≥ 1, `grep -ci 'cap' AGENTS.md` ≥ 1, `grep -c 'isOwner' AGENTS.md` ≥ 1, `grep -c 'alpha' AGENTS.md` ≥ 1) | red: 0, 0, 0, 0 |
 

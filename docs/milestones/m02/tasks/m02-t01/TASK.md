@@ -46,6 +46,15 @@ process-compose -f procs/10-chain.yml -f procs/20-dapp.yml up -t=false`); the Pl
 under `~/.cache/ms-playwright/` is the route the sibling projects used for page evidence, from a
 directory outside the repo.
 
+**Amendments, 2026-11-16 (after the fact, from the review of the task's PR #37 at `ae37a6b`).** Two
+criterion wordings in this plan were wrong against the plan's own numbers, and the engineer's
+deviations 1 and 4 were sound: criterion 2 and step 7's check now give the activity order as the
+chain can produce it (`seeded`, three `added`, `claimed`, `revoked`, the fourth `added` — the 0.01 row
+is `Underfunded` on a fully allocated 1.0 ether seed until the revoke), and criterion 9 with steps 8
+and 10 ask `forge lint` for no finding rather than no output (it prints a 38-byte build-cache line
+after `forge build --force`, on `main` as well). `MILESTONE.md` criteria 2 and 11 carry the same
+corrections. Each site is marked where it changed; nothing else in the plan moved.
+
 ## Plan
 
 Step 1 first: everything that paints reads through the model, and the model is what the tests pin.
@@ -363,8 +372,13 @@ a `create{value}` seeds — say so in the row: *from the factory, at create*) ·
 `.notice.err` under the heading and nothing else changes — the table is already painted.
 
 **Check.** The featured drop's activity after step 8 lists exactly seven lines in this order: `seeded`
-(Ξ1.0000 from the factory), four `added`, `claimed` (Ξ0.2500 → key 1),
-`revoked` (Ξ0.2500 ← key 2), each with a tx link (today: six logs on the chain and no page reads them);
+(Ξ1.0000 from the factory), three `added`, `claimed` (Ξ0.2500 → key 1), `revoked` (Ξ0.2500 ← key 2),
+then the fourth `added` (Ξ0.0100, the rejecting recipient), each with a tx link (today: six logs on
+the chain and no page reads them). Amended 2026-11-16 (t01 review, #37): this listed the four `added`
+together before `claimed`; that order cannot be seeded — `add` checks `unclaimed + sum` against the
+balance, the 1.0 ether seed is fully allocated after three adds, and the fourth 0.01 reverts
+`Underfunded` until the revoke frees 0.25 (open question 4 rejected seeding more). The chain's logs
+read `Seeded, Added, Added, Added, Claimed, Revoked, Added`; the engineer's deviation 1 was sound;
 the strict drop's lists `seeded` and one `added`. Throttle `eth_getLogs` by 2,500 ms through the
 `?rpc=` provider (intercept the method) and show the bar and ledger in the document before the logs
 answer — the time of each in the handoff; abort it and show *history unavailable* with the table
@@ -429,7 +443,8 @@ The fixtures criterion 3's states need, in `scripts/forge/Seed.s.sol`, `mk/15-se
 timestamp, `"claim()" --from <key 3>` reverts `0x203d82d8`; `cast balance <rejecting>` → 1 ETH;
 `grep -c 'auto-impersonate' procs/10-chain.yml` → `1`; `grep -c RejectingRecipient
 scripts/forge/Seed.s.sol` ≥ 2; `grep -c ', true, ' scripts/forge/Seed.s.sol` → `1` (all 0 today);
-`grep -c 31338 .gitignore` → `1` (0 today). `forge fmt --check` and `forge lint` silent — lint reads
+`grep -c 31338 .gitignore` → `1` (0 today). `forge fmt --check` prints nothing and `forge lint` no
+finding (its one build-cache line is expected — criterion 9, as amended 2026-11-16) — lint reads
 `src/` only, so the script is held by `fmt` and by the build's warning greps, not by lint.
 
 ### Step 9 — Drift, 31338
@@ -452,8 +467,9 @@ are the estimate for the whole page, a third is a measurement, and the reading h
 44,355 raw / 14,254 gzipped at its t02 — an estimate of where this lands. Then, each immediately after
 `forge build --force`: `forge test` (64 passed, 5 suites — nothing under `src/` or `test/*.t.sol`
 moves), `forge snapshot --check --no-match-test 'testFuzz_'` exit 0 with no `Diff in`, `forge lint`
-and `forge fmt --check` silent, `node --test test/*.test.mjs`, `make deploy`, the 31338 deploy, and
-`git status --porcelain` empty after every one. `git diff --stat main -- src/` empty.
+with no finding (the build-cache line it prints after a build is not one — criterion 9, amended
+2026-11-16) and `forge fmt --check` printing nothing, `node --test test/*.test.mjs`, `make deploy`,
+the 31338 deploy, and `git status --porcelain` empty after every one. `git diff --stat main -- src/` empty.
 
 ### Step 11 — Docs
 
@@ -479,14 +495,14 @@ each count. Baseline: `main` at `3db3577`, 2026-11-16 — each row says what it 
 | # | Criterion | On `main` today |
 |:--|:--|:--|
 | 1 | **Criterion 1, model half.** `node --test test/*.test.mjs` passes and names `test/model.test.mjs`; its `grep -c "^test("` ≥ 15 and the total count is 27 plus that number; the tests cover the verdict in every state step 6's table lists including both deadline-passed states by `strict`, amounts with the dust floor (`< Ξ0.0001` for `1n`, `Ξ0.0000` for `0n`), the token form, and `batchCap(30000000) === 214`; `grep -c 'function ' app/src/model.js` → `5` and `Object.keys(Model)` is the seven names of step 1 | red: 27 tests in three files; no `model.js` (`ls` fails) |
-| 2 | **Criterion 2.** With the dev build up, `#/` shows the featured drop's bar, its first three rows and a status line linking to the drop; `#/drops/<featured>` shows the name, the bar with four ticks, the claim panel, the ledger with one row each claimed / revoked / claimable, the meta, and the activity list from logs — `seeded`, four `added`, `claimed`, `revoked`, in block order with tx links; `#/drops` lists `recent` and `mine` (key 0: the featured and the strict drop; key 1: empty with the copy) and `for you` shows its by-address empty state; every value equals `cast call … snapshot(0, 10)` and `allocationOf(<viewer>)`, both pasted; the 31338 chain shows the same addresses, its own `deadline`, and `anvil-b` | red: `grep -ci -F '#/drops' app/src/index.html` → 0, `snapshot` 0, `allocationOf` 0; the page reads only `implementation()` |
+| 2 | **Criterion 2.** With the dev build up, `#/` shows the featured drop's bar, its first three rows and a status line linking to the drop; `#/drops/<featured>` shows the name, the bar with four ticks, the claim panel, the ledger with one row each claimed / revoked / claimable, the meta, and the activity list from logs — seven rows in block order with tx links: `seeded`, three `added`, `claimed`, `revoked`, then the fourth `added` (amended 2026-11-16 at the t01 review, #37: the fourth add is `Underfunded` until the revoke frees 0.25 of the 1.0 ether seed, so it cannot precede `claimed`; step 7's check says why); `#/drops` lists `recent` and `mine` (key 0: the featured and the strict drop; key 1: empty with the copy) and `for you` shows its by-address empty state; every value equals `cast call … snapshot(0, 10)` and `allocationOf(<viewer>)`, both pasted; the 31338 chain shows the same addresses, its own `deadline`, and `anvil-b` | red: `grep -ci -F '#/drops' app/src/index.html` → 0, `snapshot` 0, `allocationOf` 0; the page reads only `implementation()` |
 | 3 | **Criterion 3, read states.** On `#/drops/<addr>` the panel is under the bar on every load and has no close control; each of step 6's eight states is reached on the dev chain with the `?from=` listed there and reads its sentence, the not-strict expired state amber with the claim still open, the strict one *expired* with no button, the `.cannot` clause present in all (`grep -c 'what a claim cannot do' app/src/index.html` ≥ 1), and `?rpc=http://127.0.0.1:1` paints the read failure, never *nothing is listed* | red: `grep -ci claim app/src/index.html` → 0 |
 | 4 | **Criterion 6.** One solvency bar — funded the rail, allocated hatched, claimed the accent fill — on `#/`, `#/drops/<addr>` and the list rows, with the four ticks; `grep -cE 'grid-template\|\.roster' app/src/drop.css` → `0` with `grep -c '' app/src/drop.css` ≥ 30; `grep -o '<rect' app/src/layout.html \| wc -l` → `3`; `grep -c 'bar-h' app/src/drop.css` ≥ 1 and the computed height is `16px`; the recipient rows keep a 10 px `glyph.c` (`grep -c 'glyph.c' app/src/drop.css` ≥ 1) | red: no `drop.css` (`ls` fails); 9 `<rect>` |
 | 5 | **The fixtures.** After `make deploy`: `snapshot(0, 10)` on the featured drop reads `count 4`, the fourth row `RejectingRecipient` at 0.01 ETH; the strict drop at `predict(STRICT_SALT)` reads `strict() true` and `claim()` from key 3 reverts `0x203d82d8`; `cast balance <rejecting>` is `1000000000000000000`; `grep -c 'auto-impersonate' procs/10-chain.yml` → `1`; `grep -c ', true, ' scripts/forge/Seed.s.sol` → `1`; `grep -ci RejectingRecipient scripts/forge/Seed.s.sol` ≥ 2; `grep -c 31338 .gitignore` → `1` | red: `count 3`; no strict drop; 0, 0, 0, 0 |
 | 6 | **Shell.** `diff app/src/theme.css docs/brainstorming/design/src/theme.css` empty; `grep -c 'oklch(.47 .09 190)\|oklch(.58 .09 190)' app/src/theme.css` → `2`; `grep -c 'a public work' app/src/layout.html` → `0`; `grep -c 'the create flow arrives' app/src/index.html` → `1`; `git diff main -- app/src/index.html` has no changed line inside `docs()`; `grep -c "^test(" test/inline-scripts.test.mjs` unchanged and the file passes | red: `diff \| wc -l` → 225 (the scaffold's 51 lines against the mockup's 248); 2 (gate); 1; 0; — |
 | 7 | **Boot tokens.** `grep -c FEATURED_SALT app/dist/index.html` → `0`, `grep -c f39fd6e51aad88f6 app/dist/index.html` ≥ 1, `grep -c "factoryBlock: '0x" app/dist/index.html` → `1`, on both `make dapp` and `make dapp-nodev`; `grep -c _BLOCK app/build.mjs` ≥ 2 | red: 0, 0, 0; `_BLOCK` 0 |
 | 8 | **Paint order.** The bar and ledger are in the document before a 2,500 ms-delayed `eth_getLogs` answers (both times in the handoff); an aborted logs call leaves the table intact under *history unavailable*; no request is issued before `discover()` resolves | — (no logs read today) |
-| 9 | **Clean.** `forge build --force` prints `Compiler run successful!` with `grep -c 'Warning ('` and `grep -c 'warning\['` both `0` over the log; `forge test` 64 passed in 5 suites; `forge snapshot --check --no-match-test 'testFuzz_'` exit 0, no `Diff in`; `forge lint` and `forge fmt --check` print nothing (lint reads `src/` only — the script is held by `fmt`); `git status --porcelain` empty after each of build, test, snapshot, `make deploy`, and `make deploy ANVIL_PORT=… CHAIN_ID=31338`; `git diff --stat main -- src/` empty | green except the last deploy: the 31338 deploy leaves `?? broadcast/` (measured) |
+| 9 | **Clean.** `forge build --force` prints `Compiler run successful!` with `grep -c 'Warning ('` and `grep -c 'warning\['` both `0` over the log; `forge test` 64 passed in 5 suites; `forge snapshot --check --no-match-test 'testFuzz_'` exit 0, no `Diff in`; `forge fmt --check` prints nothing and `forge lint` reports no finding — `grep -c 'warning\['` → `0` over its output, never an empty output: after `forge build --force` it prints one build-cache line, `No files changed, compilation skipped` (38 bytes), on `main` too (amended 2026-11-16 at the t01 review, #37: "print nothing" never held; lint reads `src/` only — the script is held by `fmt`); `git status --porcelain` empty after each of build, test, snapshot, `make deploy`, and `make deploy ANVIL_PORT=… CHAIN_ID=31338`; `git diff --stat main -- src/` empty | green except the last deploy: the 31338 deploy leaves `?? broadcast/` (measured) |
 | 10 | **Size.** `make dapp-nodev` prints raw and gzip bytes, recorded in the handoff with `ceil(gzip / 24000)` against `main`'s 20,457 / 7,250 / 1 | 20,457 / 7,250 / 1 (measured) |
 | 11 | `git diff --stat main` names only the files step 11 lists; `AGENTS.md` § The dapp carries the four bullets (`grep -c 'model.js' AGENTS.md` ≥ 1, `grep -c 'bar-h' AGENTS.md` ≥ 1, `grep -c '_BLOCK' AGENTS.md` ≥ 1, `grep -c 'EXPIRE_SECS' AGENTS.md` ≥ 1) | red: 0, 0, 0, 0 |
 
@@ -511,8 +527,9 @@ each count. Baseline: `main` at `3db3577`, 2026-11-16 — each row says what it 
   past 50 rows, an operators fixture, a page size measurement (M04).
 - The bar's final height and the accent hue — the Product Owner's at the signoff pass (`MILESTONE.md`
   § Phase 4, *bar height*); this task picks 16 px inside the ruled range and makes it one number.
-- Amending `MILESTONE.md`'s wording (criterion 2 says three `Added`; with the fourth row it is four) —
-  the architect's bookkeeping at review, not this PR.
+- Amending `MILESTONE.md`'s wording (criterion 2 said three `Added`; with the fourth row it is four) —
+  the architect's bookkeeping at review, not this PR. Done 2026-11-16, with the order and the lint
+  wording (the amendments paragraph before § Plan).
 
 ## Open questions
 
