@@ -29,7 +29,7 @@ transfer and logs `Seeded`, a token drop and the implementation itself refuse on
 | `credit(address to, uint256 amount)` | operators, not frozen, not expired | adds to a row with the funds attached, appending the address if it was not listed and clearing any revocation; the one additive path (decision 23). `NotOperator` first, `TableFrozen` second so a frozen drop refuses the funds rather than stranding them, `Expired` third (decision 4's order, extended). Solvency holds by construction: the funds arrived with the call |
 | `setOperator(address operator, bool allowed)` | owner, not frozen | sets or clears an operator; `BadEntry` on the zero address. Operators are revocable, and `freeze` cuts them off through `credit`'s guard rather than by clearing the map. Open after a strict deadline |
 | `freeze()` | owner, not frozen | renounces edit rights permanently; irreversible, and claims continue (decision 10). Open after a strict deadline |
-| `sweep(address to, uint256 amount)` | owner | takes out the free balance, or the whole balance once the deadline has passed; `Underfunded` names the shortfall against that cap. `unclaimed` is untouched, so `snapshot().balance < unclaimed` is how a page reads "swept". Not gated by `frozen`, and open after a strict deadline — which is what makes an expired strict drop recoverable rather than locked |
+| `sweep(address to, uint256 amount)` | owner | takes out the surplus, or the whole balance once the deadline has passed; `Underfunded` names the shortfall against that cap. `unclaimed` is untouched, so `snapshot().balance < unclaimed` is how a page reads "swept". Not gated by `frozen`, and open after a strict deadline — which is what makes an expired strict drop recoverable rather than locked |
 | `transferOwnership(address to)` | owner | names the next owner, who must call `acceptOwnership()` before anything changes; the zero address renounces in one step, and naming the current owner withdraws a pending transfer. Not gated by `frozen`, and open after a strict deadline |
 | `acceptOwnership()` | pending owner | takes ownership after `transferOwnership` named the caller, and clears the pending transfer; `Unauthorized` for anyone else |
 | `snapshot(uint256 offset, uint256 limit)` | view | the whole drop and one page of the table in listing order: the header, the money, the count and the page. An `offset` past the end or a zero `limit` is an empty page, never a revert |
@@ -38,7 +38,7 @@ transfer and logs `Seeded`, a token drop and the implementation itself refuse on
 | `pendingOwner()` | view | who has been named as the next owner; the zero address means no transfer is pending |
 | `token()` | view | the one asset, `address(0)` for ETH. Set once in `init` |
 | `name()` | view | the label the drop carries for itself. Set once in `init` |
-| `deadline()` | view | after it, `sweep` reaches the whole balance rather than the free balance; 0 means never. Set once in `init` |
+| `deadline()` | view | after it, `sweep` reaches the whole balance rather than the surplus; 0 means never. Set once in `init` |
 | `frozen()` | view | whether edit rights have been renounced |
 | `strict()` | view | whether claims close at the deadline. Chosen once at `create` and never after — there is no setter, because strictness is part of what the recipient was promised, like the deadline itself (decision 3) |
 | `unclaimed()` | view | Σ (allocated − claimed) over the table: the solvency term |

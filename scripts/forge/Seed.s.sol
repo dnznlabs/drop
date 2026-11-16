@@ -3,14 +3,17 @@ pragma solidity ^0.8.28;
 
 import {Script, console} from "forge-std/Script.sol";
 import {Drop, DropFactory} from "../../src/Drop.sol";
+import {RejectingRecipient} from "../../test/mocks/Mocks.sol";
 
-/// @notice Creates the dev chain's *featured* drop: an ETH drop seeded with 1 ether and a table of
-/// three, one entry claimed and one revoked, so every dev chain has something worth rendering before
-/// a wallet is connected.
+/// @notice Creates the dev chain's fixtures: the *featured* drop — an ETH drop seeded with 1 ether and
+/// a table of four, one entry claimed, one revoked and one held by a recipient that refuses ETH — and a
+/// *strict* drop whose deadline `mk/15-seed.mk` then moves the chain's clock past. So every dev chain
+/// has something worth rendering before a wallet is connected, and the claim panel's states are
+/// reachable with no write.
 /// @dev Not a `Deploy*.s.sol`: the deploy loop in `mk/10-forge.mk` runs those with no environment, and
 /// this one needs the factory's address. `mk/15-seed.mk` runs it between the deploy and the dapp build.
 ///
-///   FACTORY=<factory> FEATURED_SALT=<salt> \
+///   FACTORY=<factory> FEATURED_SALT=<salt> STRICT_SALT=<salt> \
 ///     forge script scripts/forge/Seed.s.sol --rpc-url $RPC --broadcast --unlocked --sender $SENDER
 contract Seed is Script {
     /// @dev anvil accounts 1, 2 and 3. Account 0 is the sender and the owner, so it is not a
@@ -23,16 +26,30 @@ contract Seed is Script {
     uint32 constant WINDOW = 30 days;
     string constant NAME = "featured drop";
 
+    /// @dev One hour, not 30 days: `mk/15-seed.mk` moves the chain's clock `EXPIRE_SECS` past it after
+    /// the broadcast, and the featured drop's deadline has to survive the same move.
+    uint256 constant STRICT_SEED = 0.1 ether;
+    uint32 constant STRICT_WINDOW = 1 hours;
+    string constant STRICT_NAME = "strict drop";
+
     function run() external {
         DropFactory factory = DropFactory(vm.envAddress("FACTORY"));
+        _featured(factory);
+        _strict(factory);
+        console.log("chain", block.chainid);
+    }
+
+    /// @dev The drop the first screen shows: not strict, so it is for the "deadline passed, still
+    /// claimable" state, which is what makes the strict fixture below its own drop.
+    function _featured(DropFactory factory) private {
         bytes32 salt = vm.envBytes32("FEATURED_SALT");
-        address featured = factory.predict(salt);
+        address at = factory.predict(salt);
 
         // A second `create` on a used salt burns the whole gas limit before `DeploymentFailed`
         // (`rake` #22), so the salt is read with `eth_getCode` first and a non-empty answer is
         // refused. anvil restarts empty; this fires when the seed runs twice against one chain.
-        if (featured.code.length != 0) {
-            console.log("featured (already seeded, left alone)", featured);
+        if (at.code.length != 0) {
+            console.log("featured (already seeded, left alone)", at);
             return;
         }
 
@@ -42,12 +59,14 @@ contract Seed is Script {
         uint32 deadline = uint32(block.timestamp) + WINDOW;
 
         vm.startBroadcast();
+        // Deployed before the drop so it can be listed in the same broadcast. `make addresses` gains a
+        // third line for it, and `app/build.mjs` reads it into an unused token — both harmless.
+        RejectingRecipient rejecting = new RejectingRecipient();
+
         // `msg.sender` is `--sender`, which `create` also requires to be the salt's top 20 bytes
         // (decision 11) — so a sender that does not own this salt reverts rather than seeding a drop
         // owned by the wrong key. The seed rides `init`, so it leaves a `Seeded` log: the thing
         // Rake's seed had to send in a second transaction (`rake` #42).
-        // Not strict: the first screen is for the "deadline passed, still claimable" state, and
-        // M02's strict state is its own fixture later.
         Drop drop = Drop(payable(factory.create{value: SEED}(NAME, address(0), msg.sender, deadline, false, salt)));
 
         address[] memory to = new address[](3);
@@ -66,10 +85,52 @@ contract Seed is Script {
         address[] memory take = new address[](1);
         take[0] = REVOKED;
         drop.revoke(take);
+
+        // The fourth row, after the revoke and not in the batch above: `add` checks the whole table's
+        // solvency against the balance, and 0.25 + 0.25 + 0.5 + 0.01 against a 1 ether seed is
+        // `Underfunded(0.01 ether)`. Revoking first frees the 0.25 this row is listed against, which
+        // is why the drop is not seeded by 0.01 more (open question 4) and why the activity list reads
+        // seeded, three added, claimed, revoked, added.
+        address[] memory last = new address[](1);
+        uint256[] memory lastAmount = new uint256[](1);
+        last[0] = address(rejecting);
+        lastAmount[0] = 0.01 ether;
+        drop.add(last, lastAmount);
         vm.stopBroadcast();
 
         console.log("featured", address(drop));
-        console.log("chain", block.chainid);
+        console.log("rejecting", address(rejecting));
         console.log("unclaimed", drop.unclaimed());
+    }
+
+    /// @dev A strict drop whose deadline the makefile then moves the clock past, so the panel's
+    /// *expired* state is reachable with no write. The row cannot be added after the move: `add`
+    /// reverts `Expired` once `block.timestamp > deadline`, so it is listed while the drop is live.
+    function _strict(DropFactory factory) private {
+        bytes32 salt = vm.envBytes32("STRICT_SALT");
+        address at = factory.predict(salt);
+
+        if (at.code.length != 0) {
+            console.log("strict (already seeded, left alone)", at);
+            return;
+        }
+
+        // forge-lint: disable-next-line(unsafe-typecast)
+        uint32 deadline = uint32(block.timestamp) + STRICT_WINDOW;
+
+        vm.startBroadcast();
+        Drop drop = Drop(
+            payable(factory.create{value: STRICT_SEED}(STRICT_NAME, address(0), msg.sender, deadline, true, salt))
+        );
+
+        address[] memory to = new address[](1);
+        uint256[] memory amount = new uint256[](1);
+        to[0] = OPEN;
+        amount[0] = 0.05 ether;
+        drop.add(to, amount);
+        vm.stopBroadcast();
+
+        console.log("strict", address(drop));
+        console.log("strict deadline", deadline);
     }
 }

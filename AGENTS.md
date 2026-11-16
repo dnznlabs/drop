@@ -77,8 +77,11 @@ idiom. Runner's queues are Drop's first operator.
   script `forge lint` ahead of either: after `forge lint` compiles an edited file the cache records it
   as built without writing its artifact, and the next `forge test` silently drops that file's suite
   (`rake` #17).
-- A `git worktree add` checks out without `lib/`; run `git submodule update --init --recursive` in
-  the worktree before the first `forge` command (`rake` #41).
+- A `git worktree add` checks out without `lib/`; run **`make setup`** in the worktree before the
+  first `forge` command (`rake` #41). `build`, `test`, `serve` and `deploy` take `libs` as a
+  prerequisite, which only *checks* that each path in `LIBS` is non-empty and stops with that
+  instruction — it never updates a submodule, because they are pinned to a tag and a target that
+  moved them under you is the failure this check exists to make loud.
 - `DeployApp.s.sol` requires `OWNER` and places `App` through the deterministic deployer, so the
   broadcast log records it as `CREATE2`; `mk/10-forge.mk` defaults `OWNER` to the dev sender and
   `addresses` reads both creation types. A real deploy exports `OWNER` and `APP_SALT`.
@@ -124,8 +127,29 @@ idiom. Runner's queues are Drop's first operator.
 
 - `app/src/index.html` is the dapp: no dependencies, no network but the wallet's EIP-1193 provider.
   The build inlines `eth.js` (keccak and the ABI subset), `theme.css` and `layout.html` into it.
-- `theme.css` and `layout.html` are the whole look. The script styles nothing: it emits classes and
-  looks up ids, and state is a class (`warn`, `bad`, `err`, `on`), never an inline style.
+- `theme.css`, `drop.css` and `layout.html` are the whole look. The script styles nothing: it emits
+  classes and looks up ids, and state is a class (`warn`, `bad`, `err`, `on`), never an inline style.
+  **One exception, and only this one:** the solvency bar's two span widths are inline percentages,
+  because they are a value read from the chain rather than a state. Anything that *is* a state — the
+  claimable dot's accent included — is a class.
+- `app/src/drop.css` is what Drop adds to the base, inlined after `theme.css`: the solvency bar, the
+  recipient glyph, the ticks, the claim panel and the drop page's own rules. The bar's height is
+  `--bar-h` on `:root`, declared once so the look can change it in one place. The base already owns
+  `.bar` for a taller segmented element, which is why the solvency bar sets `display` and `overflow`
+  explicitly rather than inheriting them by accident.
+- `app/src/model.js` holds every helper that touches neither the DOM nor a provider — amounts, an
+  entry's verdict, solvency, the batch cap, ages — so `test/model.test.mjs` runs it under node and
+  the build inlines it unchanged after `eth.js`. `Eth` is ambient in it, exactly as it is for
+  index.html's own script: nothing reads `Eth` at module scope, and the test puts it on `globalThis`
+  after importing. Anything the page concludes from what it read belongs here, not in a view; the
+  decoded snapshot's and entry's field positions are named once, at the top of `index.html`, and the
+  model takes named fields so there is no second place for them to drift.
+- `app/build.mjs` offers `<NAME>_BLOCK` beside `<NAME>` for every contract a broadcast log created,
+  so a `Created` scan has a `fromBlock` and genesis is not it. The block is joined to its contract by
+  transaction hash and that join is not always sound, so a log with more than one creation — or with
+  fewer receipts than transactions — yields its addresses and **no** block, and a bundle that needs
+  one refuses by name with the reason rather than substituting a figure. Keep one creation per
+  deploy script.
 - `app/build.mjs` inlines `/*@inline file@*/`, substitutes every `__NAME__` token, strips the
   `/*DEV*/` fences unless `--dev`, minifies, and writes `app/dist/` (gitignored). It refuses to emit a
   bundle with an unresolved token, comments included. A deployed contract's token is its name,
@@ -136,6 +160,14 @@ idiom. Runner's queues are Drop's first operator.
   refused by the build (`app/inline-scripts.mjs`), because contract hosting breaks on them silently.
 - The build minifier strips leading whitespace on every line, template literals included.
 - gzip output depends on the node build's zlib. Build through devbox when the bytes matter.
+- **The dev chain's clock moves, once per `make deploy`.** `mk/15-seed.mk` runs `evm_increaseTime
+  $(EXPIRE_SECS)` (7,200 s) and `evm_mine` after the seed, guarded to chain ids 31337 and 31338, so
+  the strict drop is past its deadline and the claim panel's *expired* state is reachable without a
+  write; the featured drop's deadline is 30 days out and survives it. A second `make deploy` against
+  the same chain moves it again. A public RPC has no such method, which is why the guard exists. The
+  consequence for the page: `now` is the **max** of the latest block's timestamp and the wall clock,
+  because an idle anvil is behind the clock and a moved one is ahead of it, and the contract judges
+  by `block.timestamp`.
 - Node tests are `test/*.test.mjs`.
 
 <!-- fragment: onchain-dapp -->

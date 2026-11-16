@@ -38,6 +38,7 @@ Alpha software. The contracts will be reviewed before mainnet by the shared two-
 
 ```bash
 make init           # Initialize the development environment (devbox, git hooks)
+make setup          # Fetch the pinned submodules: forge-std and solady
 make serve          # Start anvil, deploy, and serve the dapp on :3000
 make test           # Run the contract and node tests
 make addresses      # Print deployed addresses
@@ -50,7 +51,7 @@ make help           # List every command
 Tools come from devbox, loaded by direnv; run forge through devbox, since the pinned version is the one the gas snapshot matches. See [Contracts and the dev chain](AGENTS.md#contracts-and-the-dev-chain).
 
 ```bash
-git submodule update --init --recursive   # forge-std and solady
+make setup                                # forge-std and solady, pinned to a tag
 devbox run -- forge build                 # Build, with no warnings expected
 devbox run -- forge snapshot --check      # Gas snapshot, as CI runs it
 node --test test/*.test.mjs               # Dapp tests

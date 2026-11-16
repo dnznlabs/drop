@@ -321,7 +321,7 @@ contract DropTest is Test {
         assertEq(e.claimed, 2 ether);
     }
 
-    function test_addSetPastFreeRevertsWithShortfall() public {
+    function test_addSetPastSurplusRevertsWithShortfall() public {
         Drop d = _ethDrop(1 ether, 0);
         _add(d, alice, 0.6 ether);
 
@@ -398,7 +398,7 @@ contract DropTest is Test {
         Drop d = _ethDrop(10 ether, deadline);
         _add(d, alice, 4 ether);
 
-        // Before the deadline the cap is the free balance: 10 − 4.
+        // Before the deadline the cap is the surplus: 10 − 4.
         vm.prank(owner);
         vm.expectRevert(abi.encodeWithSelector(Drop.Underfunded.selector, 1 ether));
         d.sweep(owner, 7 ether);
@@ -427,7 +427,7 @@ contract DropTest is Test {
         d.claim();
         assertEq(alice.balance, 4 ether);
 
-        // A drop with no deadline is bounded by the free balance at any time.
+        // A drop with no deadline is bounded by the surplus at any time.
         Drop nd = _ethDrop(10 ether, 0);
         _add(nd, alice, 4 ether);
         vm.warp(T0 + 365 days);
@@ -527,7 +527,7 @@ contract DropTest is Test {
 
         vm.prank(owner);
         d.sweep(owner, 8 ether);
-        assertEq(owner.balance, 8 ether, "the free balance is still the owner's (open question 1a)");
+        assertEq(owner.balance, 8 ether, "the surplus is still the owner's (open question 1a)");
 
         vm.prank(owner);
         d.transferOwnership(alice);
@@ -701,7 +701,7 @@ contract DropTest is Test {
         assertEq(e.revokedAt, T0);
         assertEq(d.unclaimed(), 0);
 
-        // The operator's ether is free balance now, before any deadline.
+        // The operator's ether is surplus now, before any deadline.
         vm.prank(owner);
         d.sweep(owner, 1 ether);
         assertEq(owner.balance, 1 ether);

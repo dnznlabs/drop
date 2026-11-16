@@ -80,7 +80,7 @@ contract Drop {
     bytes4 private constant BALANCE_OF = 0x70a08231;
 
     address public owner;
-    /// @notice After it, `sweep` reaches the whole balance rather than the free balance. 0 means never.
+    /// @notice After it, `sweep` reaches the whole balance rather than the surplus. 0 means never.
     /// @dev Claims stay open after it unless `strict` (decision 3 as ruled).
     uint32 public deadline;
     bool public frozen;
@@ -294,7 +294,7 @@ contract Drop {
         emit Frozen();
     }
 
-    /// @notice Take out the free balance, or the whole balance once the deadline has passed.
+    /// @notice Take out the surplus, or the whole balance once the deadline has passed.
     /// @dev `unclaimed` is untouched: after the deadline the drop may owe more than it holds, and
     /// `snapshot().balance < unclaimed` is how the page reads "swept". Not gated by `frozen`.
     function sweep(address to, uint256 amount) external onlyOwner nonReentrant {

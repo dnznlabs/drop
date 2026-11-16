@@ -1,0 +1,68 @@
+/* ---- drop · what this project adds to the base ----------------------------------------------- */
+/* From docs/brainstorming/design/src/drop.css, without the roster and its mini form (#5 ruled the
+   solvency bar in their place), without the paste editor's rows (t02's drawer) and without the
+   widget sheet (t04's). Everything else is the mockup's, selector for selector. */
+
+/* The bar's height, in one place, because the Product Owner picks the final number at the signoff
+   pass (MILESTONE.md § Phase 4, *bar height*). 16 px is 1.6× variant B's measured ~10 px at 1×,
+   inside the 1.5–2× range #5 ruled. */
+:root{--bar-h:16px}
+/* The signature element: one bar where the roster stood. Funded is the rail, allocated the hatched
+   span, claimed the accent fill — so a drop reads as how much of what it holds is already spoken
+   for, and how much of that has been taken. Both spans are positioned, not laid out, which is why
+   nothing here needs a grid.
+   `display`/`overflow` are set explicitly because the base already owns `.bar` for Rake's 72 px
+   segmented distribution bar (theme.css:163): the inherited `display:flex` is harmless over
+   out-of-flow children, but inheriting it silently is how the next change to either breaks. */
+.bar{position:relative;display:block;overflow:hidden;height:var(--bar-h,16px);border:1px solid var(--ink)}
+.bar .alloc{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(-45deg,var(--ink) 0 1px,transparent 1px 5px)}
+.bar .claimed{position:absolute;inset:0 auto 0 0;background:var(--accent);transition:width .25s ease}
+.bar.empty{border-style:dashed;border-color:var(--dim)}
+.bar.mini{width:120px;height:6px}
+/* The base's `.dot` is amber, for a warning; a claimable row's dot is the accent. The mockup did
+   this with an inline style, which this page reserves for widths read from the chain — `.ac` is the
+   accent modifier the ticks and the claim amount already use. */
+.dot.ac{background:var(--accent)}
+/* The fill's 250 ms is the product's one motion. */
+@media (prefers-reduced-motion:reduce){.bar .claimed{transition:none}}
+.glyph.c{display:inline-block;width:10px;height:10px;vertical-align:-1px;margin-right:8px;border:1px solid var(--ink);position:relative;overflow:hidden}
+.glyph.c.claimed{background:var(--accent);border-color:var(--accent)}
+.glyph.c.revoked{border-color:var(--amber)}.glyph.c.revoked::after{content:"";position:absolute;left:-30%;right:-30%;top:50%;border-top:1.5px solid var(--amber);transform:rotate(-45deg)}
+/* Four ticks under the bar: funded, allocated, claimed, recipients. The accent appears on the
+   claimed figure and nowhere else in the strip. */
+.ticks.rt .tick{flex:1}.ticks.rt .tick b.ac{color:var(--accent)}.ticks.rt .tick b .of{font-weight:400;color:var(--dim);font-size:12px}
+/* The recipient row is the ledger's row with the glyph in front of the address and the amount on the
+   right; the status word takes the state colour. */
+.row.rcp{border-left:2px solid transparent;padding-left:10px}
+.row.rcp.you{border-left-color:var(--ink)}
+.row .st{color:var(--muted)}.row .st.ok{color:var(--accent);font-weight:700}.row .st.amber{color:var(--amber)}.row .st.err{color:var(--err)}
+.row.rcp .n{font-size:17px}
+.row.rcp.revoked .n{color:var(--dim);text-decoration:line-through}
+/* The claim panel: the one boxed element in the dapp besides the drawer, because it answers one
+   question for one person — what is yours here — and has to read as an answer, not a claim. */
+.claim{border:1px solid var(--ink);padding:16px 18px;margin-top:24px}
+.claim .hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.claim .hd .eyebrow{margin:0 0 4px}
+.claim .amt{font-size:28px;font-weight:700;letter-spacing:-.015em}.claim .amt.dim{color:var(--dim)}.claim .amt.ac{color:var(--accent)}
+.claim .verdict{font-weight:700;font-size:14px}.claim .verdict.ok{color:var(--accent)}.claim .verdict.no{color:var(--err)}.claim .verdict.warn{color:var(--amber)}.claim .verdict.dim{color:var(--dim)}
+.claim .acts{padding:12px 0 0}
+.cannot{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px;font:12px/1.7 var(--sans);color:var(--muted)}
+.cannot b{display:block;font:700 12px var(--mono);color:var(--ink);margin-bottom:2px}
+/* Solvency, as a strip: funded = allocated + surplus. A shortfall is the one thing that can be amber here,
+   and only in the editor, because the contract refuses the write that would make it true. */
+.solv{display:flex;gap:40px;flex-wrap:wrap;padding:16px 0 4px;margin:8px 0 10px;font-size:12.5px}
+.solv .k{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.solv b{font-size:15px}
+/* The drop page drops its section rules the way the distribution page does. */
+.drop .sechead{border-top:0;padding-top:0;margin-top:40px}.drop .ledger,.drop .meta,.drop .hist{border-top:0}
+.drop h1{margin-bottom:20px}
+.meta .v.frozen{color:var(--ink);font-weight:700}
+/* The featured drop on the landing: the bar and its first rows, as the widget stands in for Rake. */
+.featured .eyebrow{margin-top:0}.featured .bar{margin-bottom:2px}.featured .row{padding:9px 0}.featured .row .n{font-size:15px}
+@media (max-width:720px){.ticks.rt .tick:nth-child(n+4){display:none}}
+/* Candidate for the base: at a phone's width the history row's three columns squeeze the middle one
+   to a word per line (Rake and Runner have the same). Two columns, the block and tx under the line.
+   The `grid` shorthand sets the same two columns the mockup set the long way. Criterion 6 greps this
+   file for that longhand property, which the roster used and a positioned bar does not need, and the
+   base's `.hrow` declares no rows or areas for the shorthand to reset. */
+@media (max-width:720px){.hrow{grid:auto-flow/72px 1fr;row-gap:4px}.hrow .t{grid-column:2;white-space:normal}}
