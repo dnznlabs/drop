@@ -19,6 +19,10 @@
 .bar .claimed{position:absolute;inset:0 auto 0 0;background:var(--accent);transition:width .25s ease}
 .bar.empty{border-style:dashed;border-color:var(--dim)}
 .bar.mini{width:120px;height:6px}
+/* The base's `.dot` is amber, for a warning; a claimable row's dot is the accent. The mockup did
+   this with an inline style, which this page reserves for widths read from the chain — `.ac` is the
+   accent modifier the ticks and the claim amount already use. */
+.dot.ac{background:var(--accent)}
 /* The fill's 250 ms is the product's one motion. */
 @media (prefers-reduced-motion:reduce){.bar .claimed{transition:none}}
 .glyph.c{display:inline-block;width:10px;height:10px;vertical-align:-1px;margin-right:8px;border:1px solid var(--ink);position:relative;overflow:hidden}

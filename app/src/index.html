@@ -241,17 +241,29 @@ const stCls = k => k === 'open' ? 'ok' : k === 'revoked' ? 'amber' : k === 'expi
 const cellCls = e => BigInt(e.revokedAt) !== 0n ? 'revoked' : BigInt(e.claimed) > 0n ? 'claimed' : '';
 const glyph = e => `<span class="glyph c ${cellCls(e)}"></span>`;
 const isYou = a => ACC && String(a).toLowerCase() === String(ACC).toLowerCase();
+/* One kind of log, for one address, from step 7's read — null until it has landed. */
+const logFor = (kind, who) => (S.acts || []).find(a => a.kind === kind && String(a.who).toLowerCase() === String(who).toLowerCase()) || null;
+/* `· Nd ago · tx`, but only once the block's own timestamp is in hand: an age is the chain's or it
+   is not printed. */
+const since = log => (log && typeof log.when === 'number' ? ` · ${Model.ago(log.when, now())}` : '') + (log ? ` · ${ext('tx', log.tx, 'tx')}` : '');
+/* `revoke` zeroes the entry's `allocated`, so what was revoked is not in the struct — only the
+   `Revoked` log still carries it. Until that log is read the row has no figure to show, which is
+   why this is `null` and not `0`. */
+const revokedAmount = who => { const l = logFor('revoked', who); return l && l.amount != null ? l.amount : null; };
 /* A row's status word is the entry's own state, read as the contract would answer it for whoever is
    looking. The claim log, when step 7's read has landed, adds the age and the transaction. */
 function rcpRow(d, e) {
   const v = Model.verdict(e, d.snap, now(), e.addr), you = isYou(e.addr);
-  const log = (S.acts || []).find(a => a.kind === 'claimed' && String(a.who).toLowerCase() === String(e.addr).toLowerCase());
+  const revoked = BigInt(e.revokedAt) !== 0n;
+  const log = revoked ? logFor('revoked', e.addr) : logFor('claimed', e.addr);
   const strictPast = d.snap.strict && BigInt(d.snap.deadline) !== 0n && BigInt(now()) > BigInt(d.snap.deadline);
   const word = v.k === 'open' && strictPast ? 'deadline passed' : v.k === 'claimed' ? 'claimed' : v.k === 'revoked' ? 'revoked' : v.k === 'open' ? 'claimable' : v.k === 'none' ? 'nothing listed' : v.text;
   const cls = v.k === 'open' && strictPast ? 'err' : stCls(v.k);
+  const was = revoked ? revokedAmount(e.addr) : null;
   return row(`${glyph(e)}${ext('address', e.addr, short(e.addr))}${cp(e.addr)}${you ? '<span class="nt"> — you</span>' : ''}`,
-    `<span class="st ${cls}">${esc(word)}</span>${log ? ` · ${Model.ago(log.when, now())} · ${ext('tx', log.tx, 'tx')}` : ''}`,
-    esc(amt(d, e.allocated)), 'rcp' + (you ? ' you' : '') + (BigInt(e.revokedAt) !== 0n ? ' revoked' : ''));
+    `<span class="st ${cls}">${esc(word)}</span>${since(log)}`,
+    revoked ? (was == null ? '—' : esc(amt(d, was))) : esc(amt(d, e.allocated)),
+    'rcp' + (you ? ' you' : '') + (revoked ? ' revoked' : ''));
 }
 function ledger(d) {
   const page = d.snap.page;
@@ -289,13 +301,19 @@ const CANNOT = '<div class="cannot"><b>what a claim cannot do</b>take anything f
 function claimHTML(d) {
   const v = verdictOf(d, d.mine);
   const e = d.mine, due = e ? BigInt(e.allocated) - BigInt(e.claimed) : 0n;
-  const log = e && (S.acts || []).find(a => a.kind === 'claimed' && isYou(a.who));
-  const amount = !ACC || !e || (BigInt(e.allocated) === 0n && BigInt(e.revokedAt) === 0n) ? '—'
-    : esc(amt(d, v.k === 'claimed' || v.k === 'revoked' ? e.allocated : due));
+  const log = !ACC || !e ? null : v.k === 'revoked' ? logFor('revoked', ACC) : logFor('claimed', ACC);
+  /* A revoked entry's `allocated` is zero in the struct, so its figure comes from the `Revoked`
+     log or not at all — a struck-through `Ξ0.0000` would be a true reading of the wrong thing. */
+  const was = v.k === 'revoked' ? revokedAmount(ACC) : null;
+  const amount = !ACC || !e ? '—'
+    : v.k === 'revoked' ? (was == null ? '—' : esc(amt(d, was)))
+    : v.k === 'claimed' ? esc(amt(d, e.claimed))
+    : BigInt(e.allocated) === 0n ? '—'
+    : esc(amt(d, due));
   const amtCls = v.k === 'open' ? ' ac' : v.k === 'none' || v.k === 'disconnected' ? ' dim' : '';
   const label = ACC ? `your allocation · allocationOf(${short(ACC)})` : 'your allocation';
   let h = `<div class="claim"><div class="hd"><div>${eyebrow(label)}`
-    + `<span class="verdict${v.cls ? ' ' + v.cls : ''}">${esc(v.text)}${log ? ` · ${Model.ago(log.when, now())} · ${ext('tx', log.tx, 'tx')}` : ''}</span>`
+    + `<span class="verdict${v.cls ? ' ' + v.cls : ''}">${esc(v.text)}${since(log)}</span>`
     + `</div><div class="amt${amtCls}">${amount}</div></div>`;
   if (v.warn) h += `<div class="status warn">${esc(v.warn)}</div>`;
   if (v.k === 'open') {
@@ -399,12 +417,19 @@ async function loadActs(d) {
     method: 'eth_getLogs',
     params: [{ address: d.addr, topics: [EVENTS.map(([sig]) => topic(sig))], fromBlock: from, toBlock: 'latest' }],
   });
+  /* A log carries no timestamp, so the blocks it names are read once each, in parallel: an age the
+     page prints has to be the chain's, and `ago` fed an absent `when` would read the whole unix
+     epoch as an age. */
+  const at = new Map();
+  await Promise.all([...new Set(logs.map(l => l.blockNumber))].map(async n => {
+    try { const b = await P.request({ method: 'eth_getBlockByNumber', params: [n, false] }); at.set(n, parseInt(b.timestamp, 16)); } catch (e) {}
+  }));
   return logs
     .map(l => ({ l, block: parseInt(l.blockNumber, 16), idx: parseInt(l.logIndex, 16) }))
     .sort((a, b) => a.block - b.block || a.idx - b.idx)
     .map(({ l, block }) => {
       const kind = KIND.get(String(l.topics[0]).toLowerCase()) || KIND.get(l.topics[0]) || 'event';
-      const a = { kind, block, tx: l.transactionHash, who: l.topics[1] ? topicAddr(l.topics[1]) : null, when: null };
+      const a = { kind, block, tx: l.transactionHash, who: l.topics[1] ? topicAddr(l.topics[1]) : null, when: at.has(l.blockNumber) ? at.get(l.blockNumber) : null };
       if (kind === 'credited') { a.who = topicAddr(l.topics[2]); a.by = topicAddr(l.topics[1]); }
       if (kind === 'operator') a.on = /1$/.test(String(l.data));
       if (kind === 'ownership' && l.topics[2]) a.to = topicAddr(l.topics[2]);
@@ -530,7 +555,7 @@ const listRow = d => {
   const word = v && v.k !== 'disconnected' && v.k !== 'none' ? ` · <span class="st ${stCls(v.k)}">${esc(amt(d, v.k === 'open' ? due : d.mine.allocated))} ${esc(v.k === 'open' ? 'claimable' : v.k)}</span>` : '';
   return `<a class="list-row" href="#/drops/${d.addr}"><span><b>${esc(d.snap.name)}</b>`
     + `<span class="sub">${cname(CFG.chainId)} · ${ext('address', d.addr, short(d.addr))} · ${n} recipient${n === 1 ? '' : 's'} · ${esc(amt(d, d.snap.unclaimed))} unclaimed${d.snap.frozen ? ' · frozen' : ''}${word}</span></span>`
-    + (v && v.k === 'open' ? '<span class="dot" title="claimable now"></span>' : '<span></span>')
+    + (v && v.k === 'open' ? '<span class="dot ac" title="claimable now"></span>' : '<span></span>')
     + bar(d, 'mini') + '</a>';
 };
 
