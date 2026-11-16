@@ -77,8 +77,11 @@ idiom. Runner's queues are Drop's first operator.
   script `forge lint` ahead of either: after `forge lint` compiles an edited file the cache records it
   as built without writing its artifact, and the next `forge test` silently drops that file's suite
   (`rake` #17).
-- A `git worktree add` checks out without `lib/`; run `git submodule update --init --recursive` in
-  the worktree before the first `forge` command (`rake` #41).
+- A `git worktree add` checks out without `lib/`; run **`make setup`** in the worktree before the
+  first `forge` command (`rake` #41). `build`, `test`, `serve` and `deploy` take `libs` as a
+  prerequisite, which only *checks* that each path in `LIBS` is non-empty and stops with that
+  instruction — it never updates a submodule, because they are pinned to a tag and a target that
+  moved them under you is the failure this check exists to make loud.
 - `DeployApp.s.sol` requires `OWNER` and places `App` through the deterministic deployer, so the
   broadcast log records it as `CREATE2`; `mk/10-forge.mk` defaults `OWNER` to the dev sender and
   `addresses` reads both creation types. A real deploy exports `OWNER` and `APP_SALT`.
