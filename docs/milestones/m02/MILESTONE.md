@@ -1,6 +1,6 @@
 # M02 — Dapp and widget on anvil
 
-Status: not started · updated 2026-11-16 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 2026-11-15; #26 ruled option 1 on 2026-11-16; no decision open; m02-t01 issued as #34)
+Status: not started · updated 2026-11-16 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 2026-11-15; #26 ruled option 1 on 2026-11-16; no decision open; m02-t01 issued as #34, in review (#37); m02-t02 plan merged)
 
 The design mockup (`docs/brainstorming/design/drop-dapp.html`, its parts under
 `docs/brainstorming/design/src/`) rebuilt as the real dapp on DNZN Base v1 with Rake's idiom ported:
@@ -234,7 +234,7 @@ panel in its read-side states, the bar, and a dev chain with every fixture the p
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m02-t02](tasks/m02-t02/TASK.md) | `tx()`, `ext()`, `wctl`, `sctl`, `holdToFire`, `revertMessage` and `nameSweep` ported from `rake` at a named commit (`app/src/index.html`, `app/src/model.js` at `bce6b0f`); `claim` with its three lines and `PayFailed`; `#/create` with the `strict` toggle, predict and the `eth_getCode` guard; the add/set/revoke drawer with the paste editor and the batch cap; seed, `sweep`, `setOperator`, `freeze` and ownership behind acknowledgements and the hold; the vault view's copy-calldata; the alpha marker across the page (criterion 7); criteria 3 (the rest), 4, 5 | not started |
+| [m02-t02](tasks/m02-t02/TASK.md) | `tx()`, `ext()`, `wctl`, `sctl`, `holdToFire`, `revertMessage` and `nameSweep` ported from `rake` at a named commit (`app/src/index.html`, `app/src/model.js` at `bce6b0f`); `claim` with its three lines and `PayFailed`; `#/create` with the `strict` toggle, predict and the `eth_getCode` guard; the add/set/revoke drawer with the paste editor and the batch cap; seed, `sweep`, `setOperator`, `freeze` and ownership behind acknowledgements and the hold; the vault view's copy-calldata; the alpha marker across the page (criterion 7); criteria 3 (the rest), 4, 5 | plan merged 2026-11-16 (#36, `ffe8fcb`); gated on t01's merge |
 
 ### Phase 3 — Docs and the widget
 
