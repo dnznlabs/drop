@@ -1,6 +1,6 @@
 # M02 — Dapp and widget on anvil
 
-Status: not started · updated 2026-11-16 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 2026-11-15; #26 ruled option 1 on 2026-11-16; no decision open; m02-t01 plan proposed)
+Status: not started · updated 2026-11-16 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 2026-11-15; #26 ruled option 1 on 2026-11-16; no decision open; m02-t01 issued as #34)
 
 The design mockup (`docs/brainstorming/design/drop-dapp.html`, its parts under
 `docs/brainstorming/design/src/`) rebuilt as the real dapp on DNZN Base v1 with Rake's idiom ported:
@@ -228,7 +228,7 @@ panel in its read-side states, the bar, and a dev chain with every fixture the p
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m02-t01](tasks/m02-t01/TASK.md) | `app/src/model.js` (verdict with both `strict` states, amounts with the dust floor, the batch-cap formula) with `test/model.test.mjs`; the mockup's shell and `drop.css` on the scaffold's provider code, accent `oklch(.47 .09 190)`, the roster replaced by the solvency bar and the mark redrawn (#5); `#/`, `#/drops`, `#/drops/<addr>` reading `snapshot()`/`allocationOf()` with activity from logs; the claim panel's read-side states; the seed amended (a strict drop past its deadline, a `RejectingRecipient` row, `--auto-impersonate`); the 31338 drift check; criteria 1 (model half), 2, 3 (read states), 6 | not started |
+| [m02-t01](tasks/m02-t01/TASK.md) | `app/src/model.js` (verdict with both `strict` states, amounts with the dust floor, the batch-cap formula) with `test/model.test.mjs`; the mockup's shell and `drop.css` on the scaffold's provider code, accent `oklch(.47 .09 190)`, the roster replaced by the solvency bar and the mark redrawn (#5); `#/`, `#/drops`, `#/drops/<addr>` reading `snapshot()`/`allocationOf()` with activity from logs; the claim panel's read-side states; the seed amended (a strict drop past its deadline, a `RejectingRecipient` row, `--auto-impersonate`); the 31338 drift check; criteria 1 (model half), 2, 3 (read states), 6 | plan merged 2026-11-16 (#32, `f5fafb6`); issued as [#34](https://github.com/dnznlabs/drop/issues/34) to the engineer |
 
 ### Phase 2 — Writing
 
