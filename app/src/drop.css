@@ -58,7 +58,7 @@
 .drop h1{margin-bottom:20px}
 .meta .v.frozen{color:var(--ink);font-weight:700}
 /* The featured drop on the landing: the bar and its first rows, as the widget stands in for Rake. */
-.featured .bar{margin-bottom:2px}.featured .row{padding:9px 0}.featured .row .n{font-size:15px}
+.featured .eyebrow{margin-top:0}.featured .bar{margin-bottom:2px}.featured .row{padding:9px 0}.featured .row .n{font-size:15px}
 @media (max-width:720px){.ticks.rt .tick:nth-child(n+4){display:none}}
 /* Candidate for the base: at a phone's width the history row's three columns squeeze the middle one
    to a word per line (Rake and Runner have the same). Two columns, the block and tx under the line.

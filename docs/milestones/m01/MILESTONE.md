@@ -52,7 +52,7 @@ quote.
    | `set` on a missing entry reverts; `set` below `claimed` reverts (decision 1) | `test_setMissingOrBelowClaimedReverts` | t01 |
    | `add`/`set` past the surplus revert with the shortfall | `test_addSetPastSurplusRevertsWithShortfall` | t01 |
    | `claim` vs `claimFor`, double claim, revoked, not listed | `test_claimPathsAndRefusals` | t01 |
-   | `sweep` bounded by free before the deadline and unbounded after (decision 3) | `test_sweepBoundedBeforeDeadlineUnboundedAfter` | t01 |
+   | `sweep` bounded by the surplus before the deadline and unbounded after (decision 3) | `test_sweepBoundedBeforeDeadlineUnboundedAfter` | t01 |
    | reentrancy from an ETH recipient's `receive` | `test_reentrantClaimReverts` | t01 |
    | recipient that rejects ETH → `PayFailed`, entry still claimable (decision 21) | `test_rejectingRecipientPayFailedStaysClaimable` | t01 |
    | `freeze` makes every owner and operator mutation revert, claims still succeed | `test_freezeStopsMutationsNotClaims` | t01 |
