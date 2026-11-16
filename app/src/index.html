@@ -4,9 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drop</title>
+<!-- The mark's three bars, frozen: a data: URI has no page to inherit currentColor from. #1C8580 is
+     oklch(.56 .09 190) to the nearest sRGB hex, the lightness that clears 4.5:1 on white and black. -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='2' width='14' height='3' fill='none' stroke='%231C8580'/><rect x='1' y='6.5' width='10' height='3' fill='%231C8580'/><rect x='1' y='11' width='6' height='3' fill='%231C8580'/></svg>">
 <script>(function(){var t=localStorage.getItem('theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.className=d?'dark':'';})();</script>
 <style>
 /*@inline theme.css@*/
+</style>
+<style>
+/*@inline drop.css@*/
 </style>
 </head>
 <body>
@@ -14,20 +20,37 @@
 
 <script>
 /*@inline eth.js@*/
+/*@inline model.js@*/
 </script>
 <script>
 /* Everything this script draws is styled by class alone: theme.css and layout.html are the design,
    and replacing those two files reskins the app without touching this one.
    Addresses and the chain are substituted by app/build.mjs; a deployed contract's token is its name,
    uppercased, between double underscores. DEV-fenced blocks are stripped unless the build is --dev. */
-const CFG = { chainId: '__CHAIN_ID__', version: '__VERSION__', factory: '__DROPFACTORY__' };
+const CFG = { chainId: '__CHAIN_ID__', version: '__VERSION__', factory: '__DROPFACTORY__', featuredSalt: '__FEATURED_SALT__', factoryBlock: '__DROPFACTORY_BLOCK__' };
 const CONTRACTS = [['DropFactory', CFG.factory]];
-const CHAINS = { 1: 'mainnet', 11155111: 'sepolia', 31337: 'anvil' };
-const EXPLORER = { 1: 'https://etherscan.io', 11155111: 'https://sepolia.etherscan.io' };
+const CHAINS = { 1: 'mainnet', 10: 'op mainnet', 8453: 'base', 6342: 'mega', 46: 'robinhood', 11155111: 'sepolia', 84532: 'base sepolia', 31337: 'anvil', 31338: 'anvil-b' };
+const EXPLORER = { 1: 'https://etherscan.io', 10: 'https://optimistic.etherscan.io', 8453: 'https://basescan.org', 11155111: 'https://sepolia.etherscan.io', 84532: 'https://sepolia.basescan.org' };
+const ZERO = '0x' + '0'.repeat(40);
+const REPO = 'https://github.com/dnznlabs/drop', SITE = 'https://dnzn.dev';
+/* The decoded shapes, named once. `Eth.dec` answers positional arrays — a snapshot is a 10-array
+   whose [9] is an array of 4-arrays — and these are the only place those positions are written
+   down, which is why the model takes named fields and never an index. */
+const SNAP_AT = ['token', 'owner', 'name', 'deadline', 'frozen', 'strict', 'balance', 'unclaimed', 'count', 'page'];
+const ENTRY_AT = ['addr', 'allocated', 'claimed', 'revokedAt'];
+const named = (keys, tuple) => keys.reduce((o, k, i) => (o[k] = tuple[i], o), {});
+const asEntry = t => named(ENTRY_AT, t);
+const asSnap = t => { const s = named(SNAP_AT, t); s.page = s.page.map(asEntry); return s; };
+const ICON = {
+  github: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>',
+  robot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8l2 4H6L8 2z"/><rect x="4" y="6" width="16" height="10" rx="2"/><circle cx="9" cy="11" r="2" fill="currentColor"/><circle cx="15" cy="11" r="2" fill="currentColor"/><path d="M6 16l-2 6h4l1-3h6l1 3h4l-2-6"/></svg>',
+};
+const iconLink = (href, icon, label, text) => `<a class="ico" href="${href}" target="_blank" rel="noopener" aria-label="${label}">${ICON[icon]}${text ? `<span>${text}</span>` : ''}</a>`;
 /*DEV*/
 const Q = new URLSearchParams(location.search);
 /*DEV*/
 document.getElementById('ver').textContent = CFG.version;
+document.getElementById('flinks').innerHTML = iconLink(REPO, 'github', 'source on GitHub') + iconLink(SITE, 'robot', 'dnzn.dev');
 
 /* ---- provider ------------------------------------------------------------------------------ */
 let P = null, ACC = null, CHAIN = null;
@@ -140,7 +163,7 @@ function docs() {
 /* ---- routing · theme ------------------------------------------------------------------------ */
 function route() {
   const h = location.hash || '#/';
-  document.getElementById('nav-home').className = h === '#/' ? 'on' : '';
+  document.getElementById('nav-drops').className = h.startsWith('#/drops') ? 'on' : '';
   document.getElementById('nav-docs').className = h === '#/docs' ? 'on' : '';
   if (h === '#/docs') { docs(); scrollTo(0, 0); return; }
   if (!P) { V.innerHTML = `<div class="notice">No wallet found. Open this page in a browser with a wallet.</div>`; return; }
