@@ -13,8 +13,8 @@ against `cast` on `Drop`'s own selectors and shapes through `tools/abi-vectors.s
 from the suite instead of edited by hand ([#15](https://github.com/dnznlabs/drop/issues/15));
 `AGENTS.md` § Contracts and the dev chain describes the repo as it is after t02; and criteria 4, 5 and
 8 are demonstrated on a clone whose `lib/` started empty. M01 criteria 3 (amended), 4, 5 and 8, and the
-last task of the milestone — **so this task's PR routes to the Product Owner under
-`roles/product-owner.md` § What the Product Owner merges line 5 (the close-out is theirs), whatever the
+last task of the milestone — **so this task's PR routes to the Product Owner
+(a milestone's close-out is theirs to merge), whatever the
 review finds.** Its body carries `Closes #15`.
 
 **Amended 2026-11-15, after this plan merged (#21, `a802b6c`):** steps 2 and 3 and the figures that
@@ -654,7 +654,7 @@ seed`.
 ## Open questions
 
 Each with the default you take if no answer arrives before it matters; none needs the Product Owner,
-and the Product Owner sees them at review because this PR is theirs (line 5). Say in `HANDOFF.md` which
+and the Product Owner sees them at review because this PR is theirs. Say in `HANDOFF.md` which
 default you took.
 
 1. **Where `FORGE_SNAPSHOT_CHECK` lives.** Default: `env` on CI's `test` step only; locally

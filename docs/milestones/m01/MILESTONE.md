@@ -205,7 +205,7 @@ The milestone's remaining checks become machine-enforced.
 ## Findings carried forward
 
 Each item of t03's `HANDOFF.md` § Discoveries, with an issue number or the reason it is dropped,
-under `roles/architect.md` § Carrying forward. No `carried` issue is labelled `m01`, so none holds
+under the loop's carrying rule. No `carried` issue is labelled `m01`, so none holds
 the close.
 
 - **`.gas-snapshot` has no trailing newline** (`wc -l` 61 where `grep -c ''` 62) — dropped: t01's

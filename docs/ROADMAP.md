@@ -156,8 +156,8 @@ approving this roadmap is the ruling on each.
     overwrites explicitly, a pasted line twice is refused. Under decision 1's default this is the rule
     for `allocated`; `credit` adds because the funds arrive with it.
 
-Ruled by Denizen on 2026-11-11 over Telegram, for rake, runner and drop alike; the org convention is
-the handbook README § Conventions.
+Ruled by Denizen on 2026-11-11 over Telegram, for rake, runner and drop alike, as an org
+convention.
 
 24. **Alpha marker: `0.1alpha`, the tag line, the Disclaimer; removed by a test.** "Alpha" is a
     marker, not a version in the contract: `App.version` is a constructor argument that feeds `App`'s

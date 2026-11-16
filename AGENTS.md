@@ -32,7 +32,7 @@ idiom. Runner's queues are Drop's first operator.
 
 ## Conventions
 
-- **The roles loop**, not GSD: `dnznlabs/handbook` `roles/README.md`. Product Owner Denizen rules and
+- **The roles loop**, not GSD. Product Owner Denizen rules and
   merges; the architect (Lakos) writes `ROADMAP.md`, `MILESTONE.md` and `TASK.md` and reviews first;
   the engineer (Elanik) builds from `TASK.md` and writes `HANDOFF.md`. There is no `.planning/`; never
   run `init.sh --gsd` here.
