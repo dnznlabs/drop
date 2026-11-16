@@ -56,7 +56,7 @@ Tree-wide secret scan: the repo's own `betterleaks-tree` hook, `scanned ~3906659
 1. **The PR body carries `Closes #24`, not `Closes #15`.** The plan says `#15` twice (its opening
    paragraph and § Context), but #15 was closed on 2026-11-15 at 21:52 UTC as `COMPLETED`, before
    this branch started; `Closes #15` would be a no-op. #24 is the issue that assigns this task and
-   asks for exactly that keyword, and `roles/engineer.md` § Output says the PR closes the task's
+   asks for exactly that keyword, and the loop has the PR close the task's
    issue. The task still does #15's work — step 5 and step 8 — and the commits say so.
 2. **Diff checks read `origin/main`, never bare `main`.** Local `main` in this worktree's repository
    is stale at `2ea4f5e` (the m01-t01 docs merge), an ancestor of `origin/main` and 3,637 lines
