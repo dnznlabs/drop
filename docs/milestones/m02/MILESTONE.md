@@ -1,6 +1,6 @@
 # M02 — Dapp and widget on anvil
 
-Status: not started · updated 2026-11-15 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 the same day; one decision open, #26)
+Status: not started · updated 2026-11-16 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 2026-11-15; #26 ruled option 1 on 2026-11-16; no decision open; m02-t01 plan proposed)
 
 The design mockup (`docs/brainstorming/design/drop-dapp.html`, its parts under
 `docs/brainstorming/design/src/`) rebuilt as the real dapp on DNZN Base v1 with Rake's idiom ported:
@@ -191,7 +191,7 @@ gate, and 12 is not a measurement. Re-run rather than quote.
   a bit more prominent."* Applied in `m02-t01` (criterion 6); the plan picks the height inside his
   range and the signoff pass adjusts it. The record in `ROADMAP.md` § Decisions, entry 5, is the
   architect's bookkeeping PR and closes the issue.
-- **Who writes the final `#/docs` text.** [#26](https://github.com/dnznlabs/drop/issues/26), open.
+- **Who writes the final `#/docs` text.** [#26](https://github.com/dnznlabs/drop/issues/26), **ruled option 1 by Denizen on 2026-11-16 ("Option 1."); recorded under `ROADMAP.md` decision 18.** As asked:
   Question: the engineer's text final at review, or a draft he rewrites himself in the signoff phase.
   Options: Rake's shape (`rake` decision 17; costs him the writing and one re-chunk) or engineer-final
   (costs nothing up front; Rake's was rewritten anyway). Recommendation and default: Rake's shape.
@@ -263,7 +263,7 @@ first.
 
 | Item | Goal | Status |
 |:-----|:-----|:-------|
-| docs text | `#/docs` rewritten in his register, if #26 rules or defaults to option 1; criterion 8's checks re-run; criterion 10 re-chunked | waits on #26 |
+| docs text | `#/docs` rewritten in his register (#26 ruled option 1, 2026-11-16); criterion 8's checks re-run; criterion 10 re-chunked | not started — his, in the signoff phase |
 | bar height | the solvency bar's height inside the 1.5–2× range he gave on #5, and the accent hue if slate 190 reads too close to Rake (the brief's fallback is 200, never warmer) | not started |
 
 ## One-way doors
