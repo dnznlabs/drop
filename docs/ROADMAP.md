@@ -14,7 +14,7 @@ demonstrably met — a command someone else can run and watch pass, not a judgem
 
 | Milestone | Goal | Status |
 |:----------|:-----|:-------|
-| [M01 — The contract](milestones/m01/MILESTONE.md) | `Drop` + `DropFactory` built from the overview under the rulings, every test in the definition of done (§ 10) passing, gas snapshot committed with the per-entry cost of `add` measured, deployed into `make serve` | in progress — t01 (#11) and t02 (#18) merged, t03 plan merged (#21) and amended for decision 3's ruling · 2026-11-15 |
+| [M01 — The contract](milestones/m01/MILESTONE.md) | `Drop` + `DropFactory` built from the overview under the rulings, every test in the definition of done (§ 10) passing, gas snapshot committed with the per-entry cost of `add` measured, deployed into `make serve` | **done 2026-11-15** — t01 ([#11](https://github.com/dnznlabs/drop/pull/11)), t02 ([#18](https://github.com/dnznlabs/drop/pull/18)), t03 ([#25](https://github.com/dnznlabs/drop/pull/25)) merged; every criterion re-run and passing on `main` at `c226c52` ([MILESTONE.md](milestones/m01/MILESTONE.md), the *holds at* lines); `add` measured at **69,031 gas** per entry; carried #13, #27 → M02, #14 → M03 |
 | M02 — Dapp and widget on anvil | The mockup rebuilt on DNZN Base with Rake's idiom ported: `snapshot()` and `allocationOf()` read, the writes sent through `tx()`, the claim panel in every state of the brief § 4.4, the roster ruling ([#5](https://github.com/dnznlabs/drop/issues/5)) applied, the paste editor refusing what the contract refuses, `#/docs` with Rake's § Economics, the read-only widget as `App`'s second document; end to end from a local chain; ends on Denizen's signoff | not started |
 | M03 — Hardening and deploy readiness | The two-model review dispositioned in `SECURITY.md`; Slither as a gate; the solvency invariant as a stateful suite; the open measurements closed in code (ETH claim gas, batch cap, page size); a rehearsed runbook for a same-address deploy through the keyless proxy, predicting DNZN's first drop offline | not started |
 | M04 — Testnets | The runbook executed on Sepolia and Base Sepolia at one address, the dapp read through a 5219 gateway, a GRIT-style test drop claimed from a stranger's wallet, Denizen accepts from a browser wallet | not started |
@@ -197,10 +197,21 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
 ## Findings carried forward
 
 Measurements made during a task that amend the spec but are not rulings, each with a `carried` issue
-labelled with the milestone that first acts on it. None yet. Two are expected: the per-entry gas of
-`add` (M01 measures; M02 picks the paste editor's chunk size per chain from it) and the
-`snapshot(offset, limit)` page size against RPC gas caps (M02 measures against anvil, M04 against a
-public endpoint).
+labelled with the milestone that first acts on it. One still expected: the `snapshot(offset, limit)`
+page size against RPC gas caps (M02 measures against anvil, M04 against a public endpoint).
+
+1. **The per-entry cost of `add` is 69,031 gas, not the overview's ~22k.** Measured in m01-t03
+   ([#25](https://github.com/dnznlabs/drop/pull/25)) at `b75fa43`, re-run at the M01 close-out on
+   `c226c52`: `add` of 1 / 10 / 100 new entries costs 114,461 / 735,741 / 6,948,612 gas of execution
+   through the clone (`snapshots/DropGasTest.json`, CI-checked), a marginal `(add_100 − add_10) / 90`
+   of **69,031**, linear to within a gas across the range; a transaction listing `n` fresh entries
+   is roughly `21,000 + 45,000 + 69,000 × n` plus calldata (derived, not measured). The overview § 5's
+   "~22k per new entry, 200 recipients ≈ 5M gas" counted the three cold slots a row writes and not
+   the rest of the call; 200 recipients is about 13.9M gas. Spec amended by `docs/REFERENCE.md` § Gas;
+   M02 picks the batch cap per chain from it — carried as
+   [#27](https://github.com/dnznlabs/drop/issues/27), labelled `m02`. One further figure from the
+   same task, recorded with decision 3: `strict` costs a not-strict `claim` about 2,176 gas, the cold
+   read of the flag.
 
 ## Not on the roadmap
 

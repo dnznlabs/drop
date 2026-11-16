@@ -22,6 +22,43 @@ follow from them are the fold-in of decision 3's ruling; everything else is the 
 counts moved. The ruling and its record are in [`ROADMAP.md`](../../../../ROADMAP.md) § Decisions 3 and
 [`MILESTONE.md`](../../MILESTONE.md) criterion 3, in the same PR as this amendment.
 
+**Corrected 2026-11-15, at the M01 close-out, after the #25 review:** six figures in this plan were
+wrong and the engineer's [`HANDOFF.md`](HANDOFF.md) § Deviations caught every one; none changed what
+was built, and the steps below are left as they ran, with the defect marked here. Each old value was
+grepped across the whole repo (`lib/` excluded) on `main` at `c226c52`; the counts and line numbers
+are as that commit reads, before this block was inserted, and are stated so the next reader can tell
+this list is complete.
+
+1. **AC 5's exit code.** Step 5 says the planted `"add_1": "1"` gives "exit 1, through `devbox run
+   -- make test`". Measured: `forge test` exits 1 and `make test` exits 2 (make's own code for a
+   failed recipe). Both are non-zero and CI fails either way; the figure was wrong, the gate was not.
+   `exit 1, through` — 1 site in this file (line 253), 1 in the handoff quoting it.
+2. **"Sixteen" call sites in `test/DropFactory.t.sol` → fifteen.** Step 2 says "twelve `create` and
+   four `init`", step 10 "its sixteen call sites". Measured at `c226c52`: `.create` 12 (six with
+   `{value|gas: …}`, six bare), `.init(` 4 hits of which the one at line 230 is a comment, so 3 call
+   sites — 15. `sixteen` — 1 site in this file, 2 in the handoff; `four \`init\``/`four \`.init(…)\``
+   — 2 sites in this file (lines 154 and 156; line 154 is `test/Drop.t.sol`'s count, which is right:
+   that file has 4 `.init(` and 2 `factory.create`), 2 in the handoff.
+3. **`AGENTS.md` is three hunks, not two.** Step 8's check predicts two; § Contracts and the dev
+   chain needs two edits nine lines apart, so git emits three. AC 12's own wording ("confined to the
+   two sections") was the right test. `two hunks` — 1 site in this file (line 509), 0 elsewhere.
+4. **§ Gas's "two transactions on a 30M-gas chain" was false arithmetic.** Step 7 asks the section to
+   say 200 recipients is about 14M gas, "two transactions on a 30M-gas chain"; 13.9M fits one 30M
+   block. The engineer wrote a hedged sentence instead (deviation 6); the close-out rewrote it to say
+   M02 picks the cap per chain ([#27](https://github.com/dnznlabs/drop/issues/27)). The same step
+   also asked for the overview's "~22k" to be named while AC 11 forbids the literal; the engineer kept
+   the AC and named what the estimate counted, which stands. `two transactions on a 30M` — 1 site in
+   this file (line 428), 1 in the handoff.
+5. **`Closes #15` after #15 had closed.** Line 18 says the PR body carries `Closes #15`, and
+   § Context (line 648) lists #15 as "closed by this task". Denizen closed #15 by hand on 2026-11-15
+   at 15:52 CST, before the branch started, so the keyword would have been a no-op; the PR rightly
+   carried `Closes #24`, the task issue, and did #15's work in steps 5 and 8. `Closes #15` — 1 site
+   in this file (line 18), 2 in the handoff quoting it; `#15` — 9 mentions in this file, the other 7
+   describing the work, which are right.
+6. **`.init(` count in `test/DropFactory.t.sol`: four hits, three calls.** The fourth (line 230) is
+   a comment quoting the call. Already counted in item 2; listed on its own because the two numbers
+   were derived from one grep and the comment line is the kind of hit a count must read, not count.
+
 Every command and version below was run on this machine on 2026-11-15 against `main` — at `6a112b9`
 (t02 merged, #18) for the plan as merged, and at `a802b6c` for the amendment; `git diff 6a112b9
 a802b6c --stat -- src test scripts` is empty, so every source figure holds on both — through
