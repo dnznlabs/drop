@@ -190,6 +190,25 @@ item in criterion 9's baseline — `.gitignore` now carries `/broadcast/*/31338/
    convention and the code it describes would otherwise contradict each other. The amendment names
    the one exception and says why it is one — a value read from the chain, not a state — and says
    explicitly that anything that is a state, the claimable dot included, stays a class.
+6. **`make setup` and a `libs` check, in `d50dbc9` — outside the plan entirely, and in this PR on
+   Denizen's instruction.** He hit the empty-`lib/` failure while testing the PR: `solady/utils/
+   Base64.sol not found` from `src/App.sol:6`, three layers from its cause, and asked for a standard
+   target here rather than in a follow-up. Criterion 11's file list grows by two, `README.md` and
+   `mk/10-forge.mk`, on the same instruction. **The reason it is a check and not a prerequisite is
+   measured, in a clone of this branch at `d50dbc9` with an empty `lib/`:**
+
+   | command | what it does to the pins |
+   |:--|:--|
+   | `make build` (the `libs` check) | stops — `lib/forge-std is empty … Run 'make setup' first`, exit 2 |
+   | the same tree, immediately after | `lib/` still empty, `git submodule status` still `-bf647bd` / `-acd959a` — the pins untouched |
+   | bare `forge build` | `Missing dependencies found. Installing now...`, clones from the remotes, and `lib/forge-std` lands at **`15b2df9` (v1.17.0-11-g15b2df9)** against the pinned **`bf647bd` (v1.16.2)** — `+` in `git submodule status`, ` M lib/forge-std` in the worktree |
+
+   The middle row is the one that makes it a measurement: a guard that fired *and left the tree
+   alone* is what distinguishes stopping from installing, and without that reading the first row
+   alone cannot tell them apart. `forge`'s install moved the pin by a minor version and eleven
+   commits unasked — which is why `build`, `test`, `serve` and `deploy` take a check that only reads,
+   and `setup` is the one target that writes `lib/`. (The solady half of the third row is unmeasured:
+   its clone was still running when the capture closed the pipe. `forge-std` is the measured case.)
 
 ## Decisions
 
