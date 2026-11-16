@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drop</title>
-<!-- The mark's nine cells in black: a data: URI has no page to inherit currentColor from. -->
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='1' width='4' height='4' fill='%23000'/><rect x='6' y='1' width='4' height='4' fill='%23000'/><rect x='11.5' y='1.5' width='3' height='3' fill='none' stroke='%23000'/><rect x='1' y='6' width='4' height='4' fill='%23000'/><rect x='6.5' y='6.5' width='3' height='3' fill='none' stroke='%23000'/><rect x='11.5' y='6.5' width='3' height='3' fill='none' stroke='%23000'/><rect x='1.5' y='11.5' width='3' height='3' fill='none' stroke='%23000'/><rect x='6.5' y='11.5' width='3' height='3' fill='none' stroke='%23000'/><rect x='11.5' y='11.5' width='3' height='3' fill='none' stroke='%23000'/></svg>">
+<!-- As Rake's: a data: URI has no page to inherit currentColor from, so the mark carries its own
+     ink and switches to the lockup's light one on a dark tab strip. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' color='%23161616'%3E%3Cstyle%3E@media (prefers-color-scheme:dark)%7Bsvg%7Bcolor:%23ECECE6%7D%7D%3C/style%3E%3Crect x='1' y='1' width='4' height='4' fill='currentColor'/%3E%3Crect x='6' y='1' width='4' height='4' fill='currentColor'/%3E%3Crect x='11.5' y='1.5' width='3' height='3' fill='none' stroke='currentColor'/%3E%3Crect x='1' y='6' width='4' height='4' fill='currentColor'/%3E%3Crect x='6.5' y='6.5' width='3' height='3' fill='none' stroke='currentColor'/%3E%3Crect x='11.5' y='6.5' width='3' height='3' fill='none' stroke='currentColor'/%3E%3Crect x='1.5' y='11.5' width='3' height='3' fill='none' stroke='currentColor'/%3E%3Crect x='6.5' y='11.5' width='3' height='3' fill='none' stroke='currentColor'/%3E%3Crect x='11.5' y='11.5' width='3' height='3' fill='none' stroke='currentColor'/%3E%3C/svg%3E">
 <script>(function(){var t=localStorage.getItem('theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.className=d?'dark':'';})();</script>
 <style>
 /*@inline theme.css@*/
