@@ -1,6 +1,6 @@
 # M02 — Dapp and widget on anvil
 
-Status: not started · updated 2026-11-16 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 2026-11-15; #26 ruled option 1 on 2026-11-16; no decision open; m02-t01 issued as #34, in review (#37); m02-t02 plan merged)
+Status: not started · updated 2026-11-16 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 2026-11-15; #26 ruled option 1 on 2026-11-16; no decision open; m02-t01 issued as #34, in review (#37); m02-t02 plan merged; criteria 2 and 11 amended at t01's review)
 
 The design mockup (`docs/brainstorming/design/drop-dapp.html`, its parts under
 `docs/brainstorming/design/src/`) rebuilt as the real dapp on DNZN Base v1 with Rake's idiom ported:
@@ -62,7 +62,13 @@ gate, and 12 is not a measurement. Re-run rather than quote.
    (its bar, its first three recipient rows, a status line linking to the drop); `#/drops/<featured>`
    shows the name, the bar with its four ticks, the claim panel, the recipient ledger with one row in
    each of claimed / revoked / claimable, the meta, and an activity list loaded from logs after the
-   snapshot (`Seeded`, three `Added`, one `Claimed`, one `Revoked`, in block order with tx links);
+   snapshot — seven rows in block order with tx links: `Seeded`, three `Added`, `Claimed`, `Revoked`,
+   then the fourth `Added`. Amended 2026-11-16 (t01 review, #37, head `ae37a6b`): this read "three
+   `Added`" from the three-row seed; the `RejectingRecipient` row the task adds makes four, and the
+   fourth can only land after the `Revoked` — `add` checks `unclaimed + sum` against the balance, a
+   1.0 ether seed is fully allocated after three adds, and only the revoke frees 0.25 for the 0.01
+   row (t01 plan, open question 4: seeding 0.01 more was rejected). Measured on the chain's logs:
+   `Seeded, Added, Added, Added, Claimed, Revoked, Added`;
    `#/drops` lists `recent` (localStorage) and `mine` (`Created` logs filtered by owner, each confirmed
    against `snapshot().owner`), and its `for you` tab finds a drop by its address only, its empty state
    saying so (`ROADMAP.md` § Not on the roadmap). Every displayed value equals the matching field of
@@ -148,8 +154,12 @@ gate, and 12 is not a measurement. Re-run rather than quote.
     38,752 payload, two chunks at `f2234d2`) and this mockup's 110,702 bytes with comments; `App`
     takes chunks of at most 24,575 bytes and the brief sets no other html budget, so a third chunk is
     a measurement, not a failure, and the docs segment is the first thing split if it comes to that.
-11. **Clean.** `forge build --force` prints no `Warning (` or `warning[`; `forge fmt --check` is silent
-    and `forge lint` reports no finding; `forge snapshot --check --no-match-test 'testFuzz_'` exits 0
+11. **Clean.** `forge build --force` prints no `Warning (` or `warning[`; `forge fmt --check` prints
+    nothing and `forge lint` reports no finding — the test on lint is `grep -c 'warning\['` → `0` over
+    its output, never an empty output: run after `forge build --force`, `forge lint` on `main` prints
+    one build-cache line, `No files changed, compilation skipped` (38 bytes), and no finding (amended
+    2026-11-16, t01 review #37; the task plans had copied "print nothing", which never held on `main`);
+    `forge snapshot --check --no-match-test 'testFuzz_'` exits 0
     and `FORGE_SNAPSHOT_CHECK=true make test` passes; `git status --porcelain` is empty after
     `forge build --force`, `forge test`, `forge snapshot --no-match-test 'testFuzz_'`, `make deploy`
     and the 31338 deploy of criterion 2. `git diff --stat c226c52 -- src/Drop.sol` is empty: the
