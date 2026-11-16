@@ -134,7 +134,12 @@ quote.
    files, successful; `git status --porcelain` empty after it, after `forge test` (64/0), after
    `forge snapshot --no-match-test 'testFuzz_'` (exit 0) and after `make deploy` (exit 0) — so
    `.gas-snapshot` and `snapshots/DropGasTest.json` were rewritten byte-identically; `foundry.lock`
-   identical to the checkout's.
+   identical to the checkout's. *Note, 2026-11-16:* a clone whose `lib/` is empty now needs `make
+   setup` before the four commands — `build`, `test`, `snapshot` and `deploy` take a `libs`
+   prerequisite that stops with that instruction (guard added in #37 at `d50dbc9`, at the Product
+   Owner's instruction), because the `Missing dependencies found. Installing now...` path recorded
+   above is `forge install` behaviour that takes the submodules off the tags this repo pins. The
+   criterion's clean-tree claim stands; the re-run sequence gains the one step.
 
 ## Out of scope
 
