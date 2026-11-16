@@ -257,6 +257,49 @@ None for the Product Owner. The four defaults the plan names were all taken as w
 4. **The `RejectingRecipient` row's amount** — 0.01 ETH. Taken, giving `unclaimed` 0.51, the
    allocated span 76% and the claimed fill 25% of 1.0 funded, with `free` at Ξ0.2400.
 
+## The review round — 2026-11-16, at `ae37a6b`
+
+Three fixes in one commit, driven on a dev chain of this branch's own (anvil 8631, `make deploy`,
+the bundle served on 3031) with chromium through Playwright. **Every reading below is paired with a
+control taken the same way on a build with the two fixes backed out**, because a check that passes
+on an empty list or on a race that never happened looks exactly like a check that passes:
+
+| what | before (control build) | after |
+|:--|:--|:--|
+| `#/drops` row, `?from=` key 2 — the revoked viewer | `Ξ0.5100 unclaimed · Ξ0.0000 revoked` | `Ξ0.5100 unclaimed · revoked` |
+| `.list-row .st` for that row | `{"text":"Ξ0.0000 revoked","cls":"st amber"}` | `{"text":"revoked","cls":"st amber"}` |
+| `#/drops/<strict>` then `#/drops` 5 ms later | hash `#/drops`, `.drop` present, `.tabs` absent | hash `#/drops`, `.tabs` present, `.drop` absent |
+| the funded tick's `title` | `null` | `balance Ξ0.7500 + claimed Ξ0.2500` |
+
+**The blocker, and it is the third site of Discovery 3.** `listRow` took `d.mine.allocated`, which
+`revoke` zeroes, so the row read a figure that is not the revoked amount and is not a balance
+either. A list row reads no per-drop logs, so the real amount is not reachable there at all — the
+row prints the word alone, the way the ledger's amount cell reads `—` before its `Revoked` log
+lands. The ledger (`rcpRow`) and the claim panel already did this; the list row was missed because
+§ The list drove keys 0, 1 and 3.
+
+**The same run is the control for the two states that keep their figures:** key 1 still reads
+`Ξ0.2500 claimed`, key 3 `Ξ0.5000 claimable` on the featured drop and `Ξ0.0500 expired` on the
+strict one. So the change is scoped to `revoked` and did not quietly strip every figure.
+
+**The stale route.** `route()` awaited `loadDrop` and then painted, so a navigation during the read
+painted the drop over the view that had replaced it. Each await in the route now re-reads the hash
+through `moved(h)` and drops the paint if it moved — the error and `missing` branches too, which
+paint notices and had the same hole.
+
+**The funded tick's `title`.** `funded` is `balance + claimed` (step 1), the one tick figure that
+matches no single chain read, so the title names both terms.
+
+**Gates after the fix:** `make test` → forge 64 passed / 0 failed in 5 suites, `node --test` 43
+passed / 0 failed; `make fmt` → clean; `make dapp-nodev` → raw 70,135 bytes, gzip 21,990.
+
+**The fourth review item is not in this push.** AGENTS.md's "the one inline style the base allows"
+sentence against five mockup-copied inline declarations in `index.html` (334, 362, 496, 527, 605) is
+a convention question rather than a defect: four are spacing on a specific element in a specific
+place and the fifth is a tint inside a block this task copied from the mockup verbatim. Either the
+five move into `drop.css` or the sentence narrows, and which one is a ruling. Filed rather than
+guessed.
+
 ## For t02
 
 - The panel is painted by `claimHTML(d)` from `Model.verdict(entry, snap, now, viewer)`. The `open`
