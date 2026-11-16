@@ -139,7 +139,7 @@ approving this roadmap is the ruling on each.
     § 7 already agrees. Mainnet and Sepolia only.
 18. **`#/docs` is written for owners and recipients; the contract reference is `docs/REFERENCE.md`.**
     Design brief § 4.7 and `rake` decision 17; `test/docs.test.mjs` pins the struct block against
-    `src/`.
+    `src/`. **Who writes the final text — ruled by Denizen on 2026-11-16 ([#26](https://github.com/dnznlabs/drop/issues/26), GitHub, 08:15 CST): "Option 1."** The engineer drafts the page in M02; Denizen rewrites it in his own register in the signoff phase, with criterion 8's checks re-run and criterion 10 re-chunked. Rejected: engineer-final text (saves the rewrite; Rake's was rewritten anyway).
 19. **The widget is read-only and is served by `App` as a second on-chain document.** Design brief
     § 4.8 and `rake` decision 12; the build gates it at 10,240 bytes; `lock()` covers both and requires
     only the dapp.
