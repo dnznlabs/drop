@@ -2,9 +2,11 @@ version: "0.5"
 
 processes:
   # DEV ONLY. Every interface, so a wallet outside the VM can reach it; anvil's admin RPC is
-  # unauthenticated and its keys are public. Never run this on a shared network.
+  # unauthenticated and its keys are public. Never run this on a shared network. Impersonation is part
+  # of that: the flag below lets the dapp's `?from=<address>` send from any address, a contract
+  # included, with no key.
   anvil:
-    command: "anvil --host 0.0.0.0 --port $ANVIL_PORT"
+    command: "anvil --host 0.0.0.0 --port $ANVIL_PORT --auto-impersonate"
     availability:
       restart: "on_failure"
     readiness_probe:

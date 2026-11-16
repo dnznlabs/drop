@@ -11,6 +11,7 @@ out/
 # Dev-chain broadcast logs are throwaway; real-network ones are the deployment record.
 !/broadcast
 /broadcast/*/31337/
+/broadcast/*/31338/
 /broadcast/**/dry-run/
 .env
 .env.*
