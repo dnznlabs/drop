@@ -7,7 +7,33 @@ FACTORY_ADDR = $$($(DEPLOYED) | awk '$$1=="DropFactory"{print $$2}')
 FEATURED_SALT ?= 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000001
 export FEATURED_SALT
 
+# The strict fixture's salt: the same top 20 bytes, the low 12 are 2.
+STRICT_SALT ?= 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000002
+EXPIRE_SECS ?= 7200
+export STRICT_SALT
+
+# The rejecting recipient the seed lists as the featured drop's fourth row. Read from the broadcast
+# log like FACTORY_ADDR, never hard-coded.
+REJECTING_ADDR = $$($(DEPLOYED) | awk '$$1=="RejectingRecipient"{print $$2}')
+
 # No `##`: `make help` already lists deploy, and a second line for the same target reads as a
 # second target.
 deploy::
 	@FACTORY=$(FACTORY_ADDR) forge script scripts/forge/Seed.s.sol $(FORGE_SEND)
+
+# Dev chains only: the strict fixture expires by moving anvil's clock past its one-hour deadline,
+# and a public RPC has no such method. The featured drop's deadline is 30 days out and survives it.
+# The rejecting recipient is funded in the same guard: a contract address with a zero balance fails
+# estimation with "gas required exceeds allowance: 0" before any revert, so `?from=<it>` could not
+# send from the dev build.
+deploy::
+	@case "$(CHAIN_ID)" in 31337|31338) \
+	  r=$(REJECTING_ADDR); \
+	  if [ -n "$$r" ]; then \
+	    cast rpc anvil_setBalance $$r 0xde0b6b3a7640000 --rpc-url $(RPC) >/dev/null && \
+	    echo "seed: funded the rejecting recipient $$r with 1 ETH"; \
+	  fi && \
+	  cast rpc evm_increaseTime $(EXPIRE_SECS) --rpc-url $(RPC) >/dev/null && \
+	  cast rpc evm_mine --rpc-url $(RPC) >/dev/null && \
+	  echo "seed: clock moved $(EXPIRE_SECS)s, the strict drop is past its deadline";; \
+	esac
