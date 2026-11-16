@@ -227,8 +227,12 @@ function ticks(d) {
   const s = Model.solvency(d.snap), page = d.snap.page;
   const listed = Number(d.snap.count), done = page.filter(e => BigInt(e.claimed) > 0n).length;
   const partial = listed > page.length;
+  /* `funded` is a sum the chain does not hold — `balance + claimed`, what the drop still has plus
+     what it has already paid out — so the tick names both terms rather than leaving a figure that
+     matches no single read. */
+  const fundedTitle = `balance ${amt(d, d.snap.balance)} + claimed ${amt(d, s.claimed)}`;
   return '<div class="ticks rt">'
-    + `<div class="tick"><b>${esc(amt(d, s.funded))}</b> <span class="nm">funded</span></div>`
+    + `<div class="tick" title="${esc(fundedTitle)}"><b>${esc(amt(d, s.funded))}</b> <span class="nm">funded</span></div>`
     + `<div class="tick"><b>${esc(amt(d, s.allocated))}</b> <span class="nm">allocated</span></div>`
     + `<div class="tick"><b class="ac">${esc(amt(d, s.claimed))}</b> <span class="nm">claimed${partial ? ` <span class="of">of the first ${page.length}</span>` : ''}</span></div>`
     + `<div class="tick"><b>${done}<span class="of">/${listed}</span></b> <span class="nm">recipients claimed</span></div>`
@@ -552,7 +556,11 @@ async function minedrops() {
 const listRow = d => {
   const n = Number(d.snap.count), v = d.mine ? verdictOf(d, d.mine) : null;
   const due = d.mine ? BigInt(d.mine.allocated) - BigInt(d.mine.claimed) : 0n;
-  const word = v && v.k !== 'disconnected' && v.k !== 'none' ? ` · <span class="st ${stCls(v.k)}">${esc(amt(d, v.k === 'open' ? due : d.mine.allocated))} ${esc(v.k === 'open' ? 'claimable' : v.k)}</span>` : '';
+  /* `revoke` zeroes the entry's `allocated`, so a revoked row's figure lives only in the `Revoked`
+     log — and a list row reads no logs. It prints the word alone rather than the struct's zero,
+     the way the ledger's amount cell reads `—` until that log lands. */
+  const figure = v && v.k !== 'revoked' ? `${esc(amt(d, v.k === 'open' ? due : d.mine.allocated))} ` : '';
+  const word = v && v.k !== 'disconnected' && v.k !== 'none' ? ` · <span class="st ${stCls(v.k)}">${figure}${esc(v.k === 'open' ? 'claimable' : v.k)}</span>` : '';
   return `<a class="list-row" href="#/drops/${d.addr}"><span><b>${esc(d.snap.name)}</b>`
     + `<span class="sub">${cname(CFG.chainId)} · ${ext('address', d.addr, short(d.addr))} · ${n} recipient${n === 1 ? '' : 's'} · ${esc(amt(d, d.snap.unclaimed))} unclaimed${d.snap.frozen ? ' · frozen' : ''}${word}</span></span>`
     + (v && v.k === 'open' ? '<span class="dot ac" title="claimable now"></span>' : '<span></span>')
@@ -626,6 +634,11 @@ function docs() {
 
 /* ---- routing --------------------------------------------------------------------------------- */
 let AT = null;
+/* A read outlives its own route. `loadDrop` is several RPC round trips, and a navigation during one
+   leaves the resolved paint arriving after the view it belongs to is gone — `#/drops/<addr>` then
+   `#/drops` paints the drop under the list's hash. Every await in `route` re-reads the hash and
+   drops the paint if it has moved on. */
+const moved = h => (location.hash || '#/') !== h;
 async function route() {
   const h = location.hash || '#/';
   document.getElementById('nav-drops').className = h.startsWith('#/drops') ? 'on' : '';
@@ -636,7 +649,7 @@ async function route() {
   if (S.error) { V.innerHTML = notice(`could not read the factory at ${CFG.factory}: ${esc(S.error)}`, 'err'); return; }
   if (!S.loaded) return;
   if (h === '#/create') { V.innerHTML = eyebrow('create') + notice('the create flow arrives in the next task'); scrollTo(0, 0); return; }
-  if (h === '#/drops') { S.all = false; AT = null; await list(); scrollTo(0, 0); return; }
+  if (h === '#/drops') { S.all = false; AT = null; await list(); if (moved(h)) return; scrollTo(0, 0); return; }
 
   const m = /^#\/drops\/(0x[0-9a-fA-F]{40})$/.exec(h);
   const target = m ? Eth.checksum(m[1]) : S.featured;
@@ -645,9 +658,11 @@ async function route() {
   if (AT !== target) { S.all = false; S.acts = null; S.actsError = null; AT = target; }
   let d;
   try { d = await loadDrop(target); } catch (e) {
+    if (moved(h)) return;
     V.innerHTML = notice(`could not read the drop at ${ext('address', target, short(target))} on ${cname(CFG.chainId)}: ${esc((e && e.message) || String(e))}`, 'err');
     return;
   }
+  if (moved(h)) return;
   if (d.missing) {
     V.innerHTML = notice(`could not read a drop at ${ext('address', target, short(target))} on ${cname(CFG.chainId)} — nothing is deployed there.`, 'err');
     return;
