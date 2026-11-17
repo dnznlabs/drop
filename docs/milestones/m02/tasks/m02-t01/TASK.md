@@ -55,6 +55,16 @@ and 10 ask `forge lint` for no finding rather than no output (it prints a 38-byt
 after `forge build --force`, on `main` as well). `MILESTONE.md` criteria 2 and 11 carry the same
 corrections. Each site is marked where it changed; nothing else in the plan moved.
 
+**Amendments, 2026-11-16 (at the merge of #37, from the Product Owner's commits `9327d85` and
+`3612fce`).** Two rulings landed in the task's PR rather than in its plan, and the plan is marked to
+match: the mark is **not** redrawn — the lockup and the favicon keep the 3×3 cells, the solvency bar
+stays on the drop itself (decision 5's "the mark following it" is superseded in `docs/ROADMAP.md`), so
+step 2 and criterion 6 count nine `<rect>`, not three; and the model's `free` field is **`surplus`**
+("what the drop holds beyond what it owes"; `src/Drop.sol`'s `sweep` and `deadline` comments and
+`docs/REFERENCE.md` say the same, the test is `test_addSetPastSurplusRevertsWithShortfall`). Step 1,
+test 14 and the meta row carry the rename; the engineer's handoff keeps its measurements under the
+old name with a note. The favicon is black (`3612fce`), following the colour scheme (`877a221`).
+
 ## Plan
 
 Step 1 first: everything that paints reads through the model, and the model is what the tests pin.
@@ -102,12 +112,14 @@ Drop's. Seven exports, two strings and five functions, named exactly so (the tes
   out — the formula criterion 5 fixes from `docs/REFERENCE.md` § Gas (69,031 measured per entry plus
   about 600 of calldata, estimated; 21,000 base plus 45,000 fixed), `214` at anvil's 30,000,000. It
   is only tested here; the paste editor that uses it is t02 (#27).
-- `solvency(snap)` — `{ funded, allocated, claimed, free, allocatedPct, claimedPct }` from one
+- `solvency(snap)` — `{ funded, allocated, claimed, surplus, allocatedPct, claimedPct }` from one
   snapshot: `claimed = Σ page[].claimed`, `funded = balance + claimed` (what the drop holds plus what
   it has paid out — `balance` alone shrinks with every claim, and a rail that shrank under a fill that
   did not would put allocated past funded the moment a fourth row is listed; measured on the stub
-  with the featured figures), `allocated = unclaimed + claimed`, `free = max(0, balance − unclaimed)`
-  (the contract's own free balance, `docs/REFERENCE.md` `sweep` row), the percentages of `funded` as
+  with the featured figures), `allocated = unclaimed + claimed`, `surplus = max(0, balance − unclaimed)`
+  (what the drop holds beyond what it owes — `sweep`'s cap before the deadline, `docs/REFERENCE.md`
+  `sweep` row; the field was `free`, "the contract's own free balance", until #37's `9327d85` renamed
+  it 2026-11-16), the percentages of `funded` as
   numbers with two decimals and clamped to 100 (after a post-deadline sweep a drop owes more than it
   holds). `claimed` is summed over the page, so on a drop longer than one page it is the page's figure
   and the tick says so (step 3). The funded tick's `title` names its two terms.
@@ -133,7 +145,7 @@ in this order, named so — the stub ran every one green:
 13. *batchCap: 214 at anvil 30,000,000* — from a `Number` and from a `BigInt`.
 14. *solvency: funded ⊃ allocated ⊃ claimed from one snapshot* — the featured drop's figures:
     balance 0.75, unclaimed 0.5, page claimed 0.25 → funded 1.0, allocated 0.75, claimed 0.25,
-    free 0.25, `allocatedPct` 75, `claimedPct` 25.
+    surplus 0.25 (`free` before `9327d85`), `allocatedPct` 75, `claimedPct` 25.
 15. *ago* — `just now`, `5h ago`, `13d ago`.
 
 **Check.** `devbox run -- node --test test/*.test.mjs` passes with four files and the count is 27 plus
@@ -165,7 +177,9 @@ and the `send`/`waitReceipt`/`POLL_MS` block it carries for t02; replace the loo
   nav `drops · docs` (`id="nav-drops"`, `id="nav-docs"`), the lockup `DROP` / `DNZN LABS`, footer
   `<span id="ver"></span><span id="flinks"></span>`. The `who-menu` keeps the scaffold's
   `<div data-a="off">disconnect</div>`. **The mark is redrawn as three stacked bars** (criterion 6,
-  decision 5: the mark follows the bar): three `<rect>` elements in the 16×16 viewBox and no other
+  decision 5: the mark follows the bar) — *superseded 2026-11-16: ruled by Denizen in #37, commit
+  `9327d85`, the mark stays the 3×3 cells (nine `<rect>`) in the lockup and the favicon; the bar stays
+  on the drop itself. The paragraph below is the plan as written, kept for the record* — three `<rect>` elements in the 16×16 viewBox and no other
   element — a rail `x=1 y=2 width=14 height=3` with `fill="none" stroke="currentColor"`, an allocated
   bar `x=1 y=6.5 width=10 height=3` filled, a claimed bar `x=1 y=11 width=6 height=3` filled — so
   `grep -o '<rect' app/src/layout.html | wc -l` prints `3` (today 9, the 3×3 cells). The exact shape
@@ -186,7 +200,8 @@ and the `send`/`waitReceipt`/`POLL_MS` block it carries for t02; replace the loo
 **Check.** `grep -c 'oklch(.47 .09 190)\|oklch(.58 .09 190)' app/src/theme.css` → `2` (2 today — a
 regression gate); `diff app/src/theme.css docs/brainstorming/design/src/theme.css` empty; `grep -cE
 'grid-template|\.roster' app/src/drop.css` → `0` over a file where `grep -c '' app/src/drop.css` is at
-least 30; `grep -o '<rect' app/src/layout.html | wc -l` → `3`; `grep -c 'a public work'
+least 30; `grep -o '<rect' app/src/layout.html | wc -l` → `9` (read `3` until #37's `9327d85` kept
+the 3×3 mark, 2026-11-16); `grep -c 'a public work'
 app/src/layout.html` → `0`; `ls app/src` → six files; `node --test` still passes
 (`inline-scripts.test.mjs` reads the source).
 
@@ -306,7 +321,7 @@ the next task*; `#/docs` is the scaffold's `docs()` untouched (t03). Views from 
   meta (lines 246–252): token · owner (`· you`) · table (*open — the owner may add, set and revoke* /
   **frozen** in ink bold) · deadline (`YYYY-MM-DD · Nd Nh left`; amber *passed · Nd ago — unclaimed is
   sweepable*, and on a strict drop *passed · Nd ago — claims closed*; *none — claims stay open*) ·
-  unclaimed · free · operators when any are known from `OperatorSet` logs (step 7; the struct does not
+  unclaimed · surplus (the row read *free* until `9327d85`) · operators when any are known from `OperatorSet` logs (step 7; the struct does not
   carry them); `#txs` empty; the owner bar reduced to the visitor's one status line *only the owner
   lists recipients · each recipient claims their own* — the owner's buttons, the drawer and the vault
   view are t02's; then *activity* (step 7).
@@ -497,7 +512,7 @@ each count. Baseline: `main` at `3db3577`, 2026-11-16 — each row says what it 
 | 1 | **Criterion 1, model half.** `node --test test/*.test.mjs` passes and names `test/model.test.mjs`; its `grep -c "^test("` ≥ 15 and the total count is 27 plus that number; the tests cover the verdict in every state step 6's table lists including both deadline-passed states by `strict`, amounts with the dust floor (`< Ξ0.0001` for `1n`, `Ξ0.0000` for `0n`), the token form, and `batchCap(30000000) === 214`; `grep -c 'function ' app/src/model.js` → `5` and `Object.keys(Model)` is the seven names of step 1 | red: 27 tests in three files; no `model.js` (`ls` fails) |
 | 2 | **Criterion 2.** With the dev build up, `#/` shows the featured drop's bar, its first three rows and a status line linking to the drop; `#/drops/<featured>` shows the name, the bar with four ticks, the claim panel, the ledger with one row each claimed / revoked / claimable, the meta, and the activity list from logs — seven rows in block order with tx links: `seeded`, three `added`, `claimed`, `revoked`, then the fourth `added` (amended 2026-11-16 at the t01 review, #37: the fourth add is `Underfunded` until the revoke frees 0.25 of the 1.0 ether seed, so it cannot precede `claimed`; step 7's check says why); `#/drops` lists `recent` and `mine` (key 0: the featured and the strict drop; key 1: empty with the copy) and `for you` shows its by-address empty state; every value equals `cast call … snapshot(0, 10)` and `allocationOf(<viewer>)`, both pasted; the 31338 chain shows the same addresses, its own `deadline`, and `anvil-b` | red: `grep -ci -F '#/drops' app/src/index.html` → 0, `snapshot` 0, `allocationOf` 0; the page reads only `implementation()` |
 | 3 | **Criterion 3, read states.** On `#/drops/<addr>` the panel is under the bar on every load and has no close control; each of step 6's eight states is reached on the dev chain with the `?from=` listed there and reads its sentence, the not-strict expired state amber with the claim still open, the strict one *expired* with no button, the `.cannot` clause present in all (`grep -c 'what a claim cannot do' app/src/index.html` ≥ 1), and `?rpc=http://127.0.0.1:1` paints the read failure, never *nothing is listed* | red: `grep -ci claim app/src/index.html` → 0 |
-| 4 | **Criterion 6.** One solvency bar — funded the rail, allocated hatched, claimed the accent fill — on `#/`, `#/drops/<addr>` and the list rows, with the four ticks; `grep -cE 'grid-template\|\.roster' app/src/drop.css` → `0` with `grep -c '' app/src/drop.css` ≥ 30; `grep -o '<rect' app/src/layout.html \| wc -l` → `3`; `grep -c 'bar-h' app/src/drop.css` ≥ 1 and the computed height is `16px`; the recipient rows keep a 10 px `glyph.c` (`grep -c 'glyph.c' app/src/drop.css` ≥ 1) | red: no `drop.css` (`ls` fails); 9 `<rect>` |
+| 4 | **Criterion 6.** One solvency bar — funded the rail, allocated hatched, claimed the accent fill — on `#/`, `#/drops/<addr>` and the list rows, with the four ticks; `grep -cE 'grid-template\|\.roster' app/src/drop.css` → `0` with `grep -c '' app/src/drop.css` ≥ 30; `grep -o '<rect' app/src/layout.html \| wc -l` → `9` (amended 2026-11-16 at the merge, #37 `9327d85`: the mark stays the 3×3 cells, so this read `3` and the red column's "9 `<rect>`" is no longer a red); `grep -c 'bar-h' app/src/drop.css` ≥ 1 and the computed height is `16px`; the recipient rows keep a 10 px `glyph.c` (`grep -c 'glyph.c' app/src/drop.css` ≥ 1) | red: no `drop.css` (`ls` fails) |
 | 5 | **The fixtures.** After `make deploy`: `snapshot(0, 10)` on the featured drop reads `count 4`, the fourth row `RejectingRecipient` at 0.01 ETH; the strict drop at `predict(STRICT_SALT)` reads `strict() true` and `claim()` from key 3 reverts `0x203d82d8`; `cast balance <rejecting>` is `1000000000000000000`; `grep -c 'auto-impersonate' procs/10-chain.yml` → `1`; `grep -c ', true, ' scripts/forge/Seed.s.sol` → `1`; `grep -ci RejectingRecipient scripts/forge/Seed.s.sol` ≥ 2; `grep -c 31338 .gitignore` → `1` | red: `count 3`; no strict drop; 0, 0, 0, 0 |
 | 6 | **Shell.** `diff app/src/theme.css docs/brainstorming/design/src/theme.css` empty; `grep -c 'oklch(.47 .09 190)\|oklch(.58 .09 190)' app/src/theme.css` → `2`; `grep -c 'a public work' app/src/layout.html` → `0`; `grep -c 'the create flow arrives' app/src/index.html` → `1`; `git diff main -- app/src/index.html` has no changed line inside `docs()`; `grep -c "^test(" test/inline-scripts.test.mjs` unchanged and the file passes | red: `diff \| wc -l` → 225 (the scaffold's 51 lines against the mockup's 248); 2 (gate); 1; 0; — |
 | 7 | **Boot tokens.** `grep -c FEATURED_SALT app/dist/index.html` → `0`, `grep -c f39fd6e51aad88f6 app/dist/index.html` ≥ 1, `grep -c "factoryBlock: '0x" app/dist/index.html` → `1`, on both `make dapp` and `make dapp-nodev`; `grep -c _BLOCK app/build.mjs` ≥ 2 | red: 0, 0, 0; `_BLOCK` 0 |
@@ -547,8 +562,8 @@ if taken differently:
    measures it.
 4. **The `RejectingRecipient` row's amount** — default: 0.01 ETH, so `unclaimed` reads 0.51, the
    allocated span 76% and the claimed fill 25% of 1.0 funded. Alternative: seed the drop by 0.01 more
-   so `free` stays 0.25 — rejected; the baseline is re-run, not quoted, and a smaller free balance
-   is a truer picture.
+   so `surplus` (`free` before `9327d85`) stays 0.25 — rejected; the baseline is re-run, not quoted,
+   and a smaller surplus is a truer picture.
 
 ## Context
 

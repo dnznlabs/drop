@@ -16,7 +16,11 @@ its `app/src/model.js`, `loadDrop`, the claim panel's read-side states, the owne
 `S.cap`, `S.blockTime` and the fixtures (the strict drop, `RejectingRecipient`, `--auto-impersonate`)
 are what this task builds on. Every name below that t01 introduces is taken from its plan
 ([`m02-t01/TASK.md`](../m02-t01/TASK.md)); where t01's handoff renamed one, the handoff wins and the
-difference goes in this task's handoff.
+difference goes in this task's handoff. *Amended 2026-11-16, at t01's merge (#37, `06cce2f`):* the gate
+is open; the Product Owner's commit `9327d85` renamed `Model.solvency()`'s `free` field to **`surplus`**
+("what the drop holds beyond what it owes") and kept the 3×3 mark, so every `free` below that named
+that field, a variable derived from it, or its copy on the page now reads `surplus`, each marked at
+its site; the API this task builds against is `.surplus`.
 
 **Merge.** This plan's PR is the Product Owner's. The task's PR is the architect's to merge at a
 first-head approval when the review finds nothing: every criterion below met with evidence, no
@@ -116,7 +120,8 @@ that token.
   to the token case (`model.js` at `bce6b0f`, `wei`).
 - `salt(sender, n)` — the sender's 20 bytes then `n` in the low 12, lowercase hex (decision 11; the
   seed's `FEATURED_SALT` is `salt(key 0, 1)`). Rake's `salt`, verbatim.
-- `parseRows(text, decimals, listed, free)` — the paste editor's reading of one textarea. Lines split
+- `parseRows(text, decimals, listed, surplus)` — the paste editor's reading of one textarea (the
+  fourth argument was `free` until `9327d85`, 2026-11-16; it is `Model.solvency(snap).surplus`). Lines split
   on `\n`, trimmed, blanks dropped; each on `[,\s;\t]+` into address and amount. Returns `{ rows,
   ok, why, need }` where each row is `{ addr, amount, bad?, dup?, exists? }`: `bad` *not an address* /
   *needs an amount above zero* / *more decimals than this drop's unit allows*; `dup` *listed twice in
@@ -128,10 +133,10 @@ that token.
   (t01's `revokedAmount()`; added 2026-11-16 from the t01 review, #37). `need` is Σ amount over clean
   rows; `ok` is false with `why` in this order: *paste addresses and amounts, one pair per line* ·
   *N line(s) cannot be read* · *an address is listed twice — the contract refuses it* · *an address is
-  already listed — add() refuses it; set changes an amount* · *<unit(need − free)> short — seed the drop
+  already listed — add() refuses it; set changes an amount* · *<unit(need − surplus)> short — seed the drop
   first; the contract refuses an entry it cannot cover* (the same sentence `revertMessage` gives for
-  `Underfunded`, from one constant); else `why` is *N new entries · <unit(need)> from the free
-  balance*. Addresses are checksummed through `Eth.checksum` in the rows so one spelling reaches the
+  `Underfunded`, from one constant); else `why` is *N new entries · <unit(need)> from the surplus*
+  (read "from the free balance" until `9327d85`). Addresses are checksummed through `Eth.checksum` in the rows so one spelling reaches the
   chain. Mockup `app.js` 435–458 (`parseRows`, `addState`) is the shape; the mockup's float
   arithmetic becomes BigInt.
 - `chunk(rows, cap)` — `rows` cut into arrays of at most `cap`, in order; `[]` for none. 215 rows at
@@ -157,7 +162,7 @@ that token.
 20. *salt: the sender then the index* — `salt(key 0, 7)` →
     `0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000007`.
 21. *parseRows: the four refusals, in the contract's order* — a bad line; a duplicate; an address in
-    `listed`; a clean batch past `free` with the shortfall in the sentence; then a clean, covered
+    `listed`; a clean batch past `surplus` with the shortfall in the sentence; then a clean, covered
     batch with `ok` true and `need` the sum.
 22. *chunk: 215 at 214 is two, 214 is one, none is none*.
 23. *dateToDeadline: the day's last second, none, past, garbage*.
@@ -324,18 +329,19 @@ every class the drawer, the acknowledgements, the hold and the calldata box need
   args: () => [], value: () => units(field, 18), label: 'seed' })` on ETH drops (the plain payment
   `receive()` logs as `Seeded`; measured, one log); a token drop shows instead *send <symbol> to
   <address> — a wallet, or a contract that uses `call`* with the address through `copyClick`, no button
-  · **sweep** — `wctl('sweep', 'sweep <free>', { sig: 'sweep(address,uint256)', args: () => [owner,
-  free] })` when `free > 0`, and once the deadline has passed `sweep unclaimed <balance>` for the whole
+  · **sweep** — `wctl('sweep', 'sweep <surplus>', { sig: 'sweep(address,uint256)', args: () => [owner,
+  surplus] })` when `surplus > 0` (`free` until `9327d85`, 2026-11-16), and once the deadline has passed `sweep unclaimed <balance>` for the whole
   balance (`docs/REFERENCE.md` `sweep` row: the cap is the balance after the deadline, strict or not);
   the recipient is the owner · the status sentence *you own this drop* / *· the table is frozen* / for
   the vault view *you are a signer on <owner>, which owns this drop — every owner write is calldata to
   submit through it*.
 - **The drawer**, tabs `add · set · revoke`:
   - **add**: the `textarea.paste` with the mockup's placeholder in the drop's unit, parsed on `input`
-    through `Model.parseRows(text, decimals, listed, free)` with the 400 ms debounce and caret restore
+    through `Model.parseRows(text, decimals, listed, surplus)` with the 400 ms debounce and caret restore
     (`app.js` 490–493); each row a `.prow` — `bad` error-coloured with its reason, `dup` amber, `exists`
-    dim with *· already listed*; the `.solv` strip *to allocate · free in the drop (· <short> short in
-    amber) · after*; the `Add` `wctl` locked until `ok`, its status the `why`. **Chunking:** rows past
+    dim with *· already listed*; the `.solv` strip *to allocate · surplus (· <short> short in
+    amber) · after* (the strip read *free in the drop* until `9327d85`; the page's meta row says
+    *surplus*, and the strip says the same word); the `Add` `wctl` locked until `ok`, its status the `why`. **Chunking:** rows past
     `S.cap` (t01's `Model.batchCap(gasLimit)` from `eth_getBlockByNumber` at boot, 214 on anvil) are
     sent as `Model.chunk(rows, S.cap).length` transactions in sequence, each through `tx()` with
     `label` *add · batch i of n*, stopping at the first refusal with the batches that landed named;
@@ -354,7 +360,8 @@ every class the drawer, the acknowledgements, the hold and the calldata box need
     change*; `Set (1 transaction)`.
   - **revoke**: the page's `open` rows as checkbox `.prow`s; `Revoke (1 transaction)` →
     `revoke(address[])`, chunked at the same cap when more are ticked (the per-entry cost of `revoke`
-    is unmeasured; the cap is `add`'s, labelled so); *N selected · <amount> back to free*.
+    is unmeasured; the cap is `add`'s, labelled so); *N selected · <amount> back to the surplus*
+    (read *back to free* until `9327d85`; the page's revoke verb already says "returns to the surplus").
 - **freeze** (`details.danger`): the mockup's two acknowledgements in turn, the help naming the
   no-deadline consequence when `deadline == 0`, then `wctl('freeze', 'hold to freeze', { hold: true,
   locked: acks < 2, sig: 'freeze()' })`. Hidden once frozen.
@@ -376,7 +383,7 @@ every class the drawer, the acknowledgements, the hold and the calldata box need
 **Check.** `grep -c 'class="paste"\|textarea' app/src/index.html` ≥ 1; `grep -cE '\.paste|\.prow'
 app/src/drop.css` ≥ 2 (0 after t01); every refusal of criterion 5 is reached in the drawer on the
 featured drop with `?from=` key 0 and the button stays locked: a bad line, a repeated line, key 1
-(already listed), a batch of 0.5 ETH past the free 0.24; a paste of 215 generated lines at 0.000001
+(already listed), a batch of 0.5 ETH past the surplus of 0.24; a paste of 215 generated lines at 0.000001
 each on a fresh drop seeded with 0.001 ETH reads *215 entries in 2 batches* and sends two `add`
 transactions, both `status 0x1`, `snapshot().count` reading 215 after. `set` of key 3 to 0.4 lands and
 the ledger repaints; `revoke` of key 3 lands and the row reads `revoked` with the figure, Ξ0.4000
@@ -510,7 +517,7 @@ files, `forge build --force` immediately before each count. Baseline: `main` at 
 | # | Criterion | On `main` today |
 |:--|:--|:--|
 | 1 | **Criterion 4.** From the dev build each of `create` (strict toggle present, default off, refused with no deadline), `add`, `set`, `revoke`, `claim`, seed (plain ETH, `sctl`), `sweep`, `setOperator`, `freeze` (two acknowledgements, hold), `transferOwnership` and `acceptOwnership` (hold) lands `status 0x1` and the view after each equals `snapshot()` from cast — the handoff lists every hash; `create` shows `predict(salt)`'s address before sending, the salt is `Model.salt(ACC, n)`, and a second create on the same salt is refused on `eth_getCode` with no `eth_sendTransaction` in the network log; every write preflights with `eth_call` and renders the refusal through the table; a `?from=` that `isOwner` answers true for gets the owner view as copy calldata, and the copied bytes decode with `cast calldata-decode` and land through the vault's `exec` | red: `grep -ci 'tx(' app/src/index.html` → 0; `create(` 0; `eth_getCode` 0; `isOwner` 0 |
-| 2 | **Criterion 5.** In the add drawer a bad line is error-coloured, a repeated line amber, an already-listed address dim with the `AlreadyListed` sentence, a batch past the free balance shows the shortfall in amber, and the button is locked until the batch is clean and covered; 215 lines on anvil read *2 batches* and send two `add` transactions; `Model.chunk(215 rows, 214)` → `[214, 1]` in the test; the `.solv` strip labels the cap an estimate derived from the block gas limit and M01's measurement | red: no paste editor (`grep -ci paste` → 0); no `chunk` export |
+| 2 | **Criterion 5.** In the add drawer a bad line is error-coloured, a repeated line amber, an already-listed address dim with the `AlreadyListed` sentence, a batch past the surplus (`Model.solvency(snap).surplus`, `free` until #37's `9327d85`) shows the shortfall in amber, and the button is locked until the batch is clean and covered; 215 lines on anvil read *2 batches* and send two `add` transactions; `Model.chunk(215 rows, 214)` → `[214, 1]` in the test; the `.solv` strip labels the cap an estimate derived from the block gas limit and M01's measurement | red: no paste editor (`grep -ci paste` → 0); no `chunk` export |
 | 3 | **Criterion 3, write side.** `Claim` is live in both `open` states and absent in `expired`; the claiming state is `tx()`'s three lines; the `RejectingRecipient` `?from=` shows the `PayFailed` sentence with nothing sent and `allocationOf` intact; after a landed claim the panel reads `claimed` from a re-read of the chain | red: no claim is sent today (`grep -ci claim` → 0); after t01 the button is a disabled stub and `grep -c 'arrives in the next task'` → 1, which this task takes to 0 |
 | 4 | **Criterion 7, this task's half.** Footer reads `dnzn labs · 0.1alpha` from `App.version()` read at boot — `grep -c "'v0.1'" app/src/index.html` → 0 and `grep -c VERSION app/src/index.html` → 0; the tag line is in `layout.html` (`grep -c 'act accordingly'` → 1) and in the landing hero, linking `#/docs#disclaimer`; `grep -ci alpha app/src/index.html` ≥ 2; `grep -c '\.alpha' app/src/drop.css` ≥ 1; `diff app/src/theme.css docs/brainstorming/design/src/theme.css` empty | red: 0, 0, 0; `'v0.1'` → 0 but `VERSION` → 1 (the `__VERSION__` token) |
 | 5 | **Criterion 1, the other half.** `test/model.test.mjs` carries tests 16–23 of step 1; test 16 derives the 14 signatures from `docs/REFERENCE.md`'s two error tables (asserting 12 and 2) and finds every selector a key and no key extra; `grep -c 'function ' app/src/model.js` → `11`; `node --test` total is t01's plus 8 | red: no `model.js`; 27 tests |
@@ -539,6 +546,9 @@ files, `forge build --force` immediately before each count. Baseline: `main` at 
 - The bar's height and the accent hue — the Product Owner's at the signoff pass.
 - Amending `MILESTONE.md` (criterion 4's wording names `freeze` with "two acknowledgements"; the
   ownership writes carry three, per the brief) — the architect's bookkeeping at review.
+- Carried from t01: [#41](https://github.com/dnznlabs/drop/issues/41) — the drop page's *show all N
+  recipients* expands only the first snapshot page. Paging past 50 rows is M04's (above); the issue
+  stays open, not a step here.
 
 ## Open questions
 

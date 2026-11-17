@@ -99,7 +99,12 @@ unanswered when `m01-t01`'s plan is written.
    claimed), the mark following it. Deadline is M02's first dapp task. **Ruled by Denizen on
    2026-11-15 (GitHub, #5 comment 15:50 CST): "Option 2 - but the 'solvency bar' should be 1.5x or 2x
    the height so it is a bit more prominent." Applied by M02 criterion 6 and m02-t01; the height inside
-   that range is his to pick at M02's bar-height check. Issue #5 closed 2026-11-15.**
+   that range is his to pick at M02's bar-height check. Issue #5 closed 2026-11-15.** *Superseded in
+   part, 2026-11-16:* "the mark following it" above — ruled by Denizen 2026-11-16 in #37, commit
+   `9327d85` ("the lockup and favicon keep the nine cells, the bar stays on the drop itself"): the mark
+   stays the 3×3 cells in `app/src/layout.html` and the favicon, and the solvency bar stands as ruled.
+   The three-stacked-bars mark m02-t01 built at `ae37a6b` was reverted in that commit; M02 criterion 6
+   and the t01 plan carry the same note.
 
 Inherited from Rake and Runner, or adopted from the overview, recorded here so nothing is re-ruled;
 approving this roadmap is the ruling on each.

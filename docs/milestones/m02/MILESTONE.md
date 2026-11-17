@@ -1,6 +1,6 @@
 # M02 — Dapp and widget on anvil
 
-Status: not started · updated 2026-11-16 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 2026-11-15; #26 ruled option 1 on 2026-11-16; no decision open; m02-t01 issued as #34, in review (#37); m02-t02 plan merged; criteria 2 and 11 amended at t01's review)
+Status: in progress · updated 2026-11-16 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 2026-11-15; #26 ruled option 1 on 2026-11-16; no decision open; m02-t01 merged 2026-11-16 ([#37](https://github.com/dnznlabs/drop/pull/37), merge `06cce2f`); m02-t02 plan merged, its gate open; criteria 2 and 11 amended at t01's review, criterion 6 amended at t01's merge — the mark is the 3×3 cells and the model field is `surplus`, ruled in #37 at `9327d85`)
 
 The design mockup (`docs/brainstorming/design/drop-dapp.html`, its parts under
 `docs/brainstorming/design/src/`) rebuilt as the real dapp on DNZN Base v1 with Rake's idiom ported:
@@ -49,7 +49,8 @@ gate, and 12 is not a measurement. Re-run rather than quote.
    decimals for ETH, grouped integer plus symbol at the token's `decimals()` otherwise, design brief
    § 5), with a floor so a dust amount prints `< Ξ0.0001` rather than `Ξ0.0000` (`runner` #32's finding,
    which Drop otherwise re-finds the first time the solvency strip shows dust); the paste parser's four
-   refusals (bad line, duplicate line, already listed, batch over free); the batch cap derived from the
+   refusals (bad line, duplicate line, already listed, batch over the surplus — `free` until #37's
+   `9327d85` renamed the field, 2026-11-16); the batch cap derived from the
    chain's block gas limit; and `revertMessage`, whose table carries one sentence for every error the
    two contracts declare — denominator: `forge inspect Drop abi --json | jq -r '.[]|select(.type=="error")|.name'`
    prints 12 names and `forge inspect DropFactory abi --json` the same way prints 2, and every one of
@@ -105,7 +106,8 @@ gate, and 12 is not a measurement. Re-run rather than quote.
    app/src/index.html` prints 0.
 5. **The paste editor refuses what the contract refuses.** In the add drawer, a line with a bad
    address or a zero amount is marked error, a repeated line amber, an already-listed address dim with
-   the sentence that `add()` refuses it and `set` is the path; a batch past the free balance shows the
+   the sentence that `add()` refuses it and `set` is the path; a batch past the surplus (the contract's
+   term since #37's `9327d85`, 2026-11-16; this read "the free balance") shows the
    shortfall in amber and the Add button stays locked until the batch is clean and covered (overview
    § 5, decision 23). A batch longer than the cap is sent as several `add` transactions: the cap is
    `floor((gasLimit / 2 − 66,000) / 69,631)` with `gasLimit` read from `eth_getBlockByNumber` at boot
@@ -116,10 +118,15 @@ gate, and 12 is not a measurement. Re-run rather than quote.
 6. **The roster ruling is applied.** Per #5 as ruled on 2026-11-15 (option 2, the bar 1.5–2× the
    mockup's height): the landing's featured block, the drop page, the list rows and the widget show
    one solvency bar — funded the rail, allocated the hatched span, claimed the accent fill — with the
-   four ticks keeping the numbers, and the mark in `app/src/layout.html` is three stacked bars.
+   four ticks keeping the numbers, and the mark in `app/src/layout.html` stays the 3×3 cells.
    `grep -cE 'grid-template|\.roster' app/src/drop.css` prints 0, and
-   `grep -o '<rect' app/src/layout.html | wc -l` prints 3, one per bar (today 9, the 3×3 mark's
-   cells). The recipient rows keep their 10 px glyph.
+   `grep -o '<rect' app/src/layout.html | wc -l` prints 9, one per cell. The recipient rows keep
+   their 10 px glyph. Amended 2026-11-16 at t01's merge: this read "the mark … is three stacked bars"
+   and asked the `<rect` count for `3`, "one per bar (today 9, the 3×3 mark's cells)" — ruled by
+   Denizen 2026-11-16 in #37,
+   commit `9327d85` (the lockup and favicon keep the nine cells; the bar stays on the drop itself), which
+   reverted the three-bar mark t01 had built at `ae37a6b`; decision 5's "the mark following it" is
+   marked superseded in `docs/ROADMAP.md`.
 7. **The alpha marker (decision 24).** The footer's version string reads `0.1alpha`, assembled from
    `App.version()` read at boot plus the marker, not hardcoded (`grep -c "'v0.1'" app/src/index.html`
    prints 0); the tag line *alpha software is alpha, act accordingly.* sits in the header and on the
@@ -238,7 +245,7 @@ panel in its read-side states, the bar, and a dev chain with every fixture the p
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m02-t01](tasks/m02-t01/TASK.md) | `app/src/model.js` (verdict with both `strict` states, amounts with the dust floor, the batch-cap formula) with `test/model.test.mjs`; the mockup's shell and `drop.css` on the scaffold's provider code, accent `oklch(.47 .09 190)`, the roster replaced by the solvency bar and the mark redrawn (#5); `#/`, `#/drops`, `#/drops/<addr>` reading `snapshot()`/`allocationOf()` with activity from logs; the claim panel's read-side states; the seed amended (a strict drop past its deadline, a `RejectingRecipient` row, `--auto-impersonate`); the 31338 drift check; criteria 1 (model half), 2, 3 (read states), 6 | plan merged 2026-11-16 (#32, `f5fafb6`); issued as [#34](https://github.com/dnznlabs/drop/issues/34) to the engineer |
+| [m02-t01](tasks/m02-t01/TASK.md) | `app/src/model.js` (verdict with both `strict` states, amounts with the dust floor, the batch-cap formula) with `test/model.test.mjs`; the mockup's shell and `drop.css` on the scaffold's provider code, accent `oklch(.47 .09 190)`, the roster replaced by the solvency bar and the mark redrawn (#5); `#/`, `#/drops`, `#/drops/<addr>` reading `snapshot()`/`allocationOf()` with activity from logs; the claim panel's read-side states; the seed amended (a strict drop past its deadline, a `RejectingRecipient` row, `--auto-impersonate`); the 31338 drift check; criteria 1 (model half), 2, 3 (read states), 6 | merged 2026-11-16 ([#37](https://github.com/dnznlabs/drop/pull/37), merge `06cce2f`; plan #32 at `f5fafb6`, issued as [#34](https://github.com/dnznlabs/drop/issues/34)); the Product Owner's two commits at merge restored the 3×3 mark and renamed `free` to `surplus` (`9327d85`) and set the favicon black (`3612fce`); carried: [#41](https://github.com/dnznlabs/drop/issues/41) |
 
 ### Phase 2 — Writing
 
