@@ -114,7 +114,10 @@ gate, and 12 is not a measurement. Re-run rather than quote.
    and the two constants from `docs/REFERENCE.md` § Gas (69,031 per entry plus about 600 of calldata;
    21,000 base plus 45,000 fixed) — 214 on anvil's 30,000,000, an estimate derived from M01's
    measurement and labelled so in the page's docs, re-measured in M04 against a public RPC. A model
-   test pins the formula. Today no paste editor exists.
+   test pins the formula. Today no paste editor exists. *Amended by m02-t05 (2026-12-06):* `set` and
+   `revoke` are measured and each divides by its own cap, 459 and 469 at 30,000,000; every cap is
+   also bounded by EIP-7825's 16,777,216 gas a transaction, and `add`'s 214 is unchanged. The
+   per-chain figures are [#66](https://github.com/dnznlabs/drop/issues/66)'s, in M04.
 6. **The roster ruling is applied.** Per #5 as ruled on 2026-11-15 (option 2, the bar 1.5–2× the
    mockup's height): the landing's featured block, the drop page, the list rows and the widget show
    one solvency bar — funded the rail, allocated the hatched span, claimed the accent fill — with the
@@ -261,14 +264,14 @@ Independent of each other. Both re-measure criterion 10.
 | Task | Goal | Status |
 |:-----|:-----|:-------|
 | [m02-t03](tasks/m02-t03/TASK.md) | `#/docs` per brief § 4.7 with Disclaimer first and § Economics with the support form, the seeding sentence closing #13, the struct block pinned by `test/docs.test.mjs`, the chain table; criteria 7 (the Disclaimer half), 8; criterion 10 measured with the second chunk served for the first time | merged 2026-12-06 (#62), on Rake's section skeleton (plan amended) |
-| [m02-t04](tasks/m02-t04/TASK.md) | `app/src/widget.js` from the mockup's sheet with its own decoder, the bar, the totals line and `data-for`; the `WIDGET_MAX` gate in `app/build.mjs` (`rake` `app/build.mjs` at `bce6b0f`); `Chunks.s.sol` uploading it; `tools/chain-doc.mjs` printing its hash; the dev host page; `test/widget.test.mjs`; criterion 9, criterion 11 in full | built 2026-12-06 on `m02/t04-widget`, from Rake's widget at `a5ab262`, with a full and a compact form (decision 32); awaiting merge |
+| [m02-t04](tasks/m02-t04/TASK.md) | `app/src/widget.js` from the mockup's sheet with its own decoder, the bar, the totals line and `data-for`; the `WIDGET_MAX` gate in `app/build.mjs` (`rake` `app/build.mjs` at `bce6b0f`); `Chunks.s.sol` uploading it; `tools/chain-doc.mjs` printing its hash; the dev host page; `test/widget.test.mjs`; criterion 9, criterion 11 in full | merged 2026-12-06 ([#64](https://github.com/dnznlabs/drop/pull/64), merge `2592687`), from Rake's widget at `a5ab262`, with a full and a compact form (decision 32); the widget budget's growth is decision 33; criterion 11's two deploys left to t05 |
 
 A close-out task is added here, as `rake` `m02-t06` was, if the reviews carry issues labelled `m02`
 that are not one of the four tasks' to close.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m02-t05](tasks/m02-t05/TASK.md) | Close-out: [#27](https://github.com/dnznlabs/drop/issues/27)'s remainder — `set` and `revoke` measured per entry in `test/DropGas.t.sol`, their caps derived in `Model` and stated in `docs/REFERENCE.md` § Gas and `#/docs`, in place of the page's "add's cap; unmeasured" lines. The per-chain figures against a public RPC stay M04's | plan written 2026-12-06; not started |
+| [m02-t05](tasks/m02-t05/TASK.md) | Close-out: [#27](https://github.com/dnznlabs/drop/issues/27)'s remainder — `set` and `revoke` measured per entry in `test/DropGas.t.sol`, their caps derived in `Model` and stated in `docs/REFERENCE.md` § Gas and `#/docs`, in place of the page's "add's cap; unmeasured" lines. The per-chain figures against a public RPC stay M04's | built 2026-12-06 on `m02/t05-closeout` ([handoff](tasks/m02-t05/HANDOFF.md)): caps 214 / 459 / 469 on anvil; the 31338 and fresh-chain deploys run, after the dev seed's big-table batches were halved to fit EIP-7825; #27 closes, carried as [#66](https://github.com/dnznlabs/drop/issues/66) |
 
 ### Phase 4 — Signoff
 

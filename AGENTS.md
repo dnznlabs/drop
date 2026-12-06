@@ -113,7 +113,8 @@ from `slither . --json` as `SECURITY.md` says).
 - `docs/REFERENCE.md` is the contract surface and `test/docs.test.mjs` fails when it drifts from
   `src/Drop.sol`; `tools/abi-vectors.sh` regenerates `test/fixtures/abi/` from `cast`, and the
   fixtures are never hand-edited.
-- `test/DropGas.t.sol` measures `add`; `snapshots/DropGasTest.json` is its record, checked by
+- `test/DropGas.t.sol` measures `add`, `set` (raising and re-opening) and `revoke`, the last two on
+  rows listed in `setUp()` so the measured call finds them cold; `snapshots/DropGasTest.json` is its record, checked by
   `FORGE_SNAPSHOT_CHECK=true` in CI. A change to `Drop` that moves a figure re-measures, commits the
   file and updates `docs/REFERENCE.md` § Gas in the same PR.
 - The placeholder page under `app/` reads the factory's `implementation()` until M02 replaces it.
@@ -222,9 +223,11 @@ from `slither . --json` as `SECURITY.md` says).
   icon beside it re-runs `route()`, which clears `HEAD` and the day floor. `ROUTE` retires the
   previous entry's reads, since a refresh does not change the hash.
 - **The paste editor refuses what `add` would**, through `Model.parseRows`, in the contract's order,
-  before any call. A batch longer than `S.cap` (`Model.batchCap` of the block gas limit, 214 on anvil)
-  is sent as `Model.chunk` transactions in sequence, stopping at the first that fails. The cap is an
-  estimate from M01's per-entry figure and is labelled so on the page until M04 measures it.
+  before any call. A batch longer than its verb's cap (`S.cap.add`, `.set`, `.revoke`:
+  `Model.batchCap(gasLimit, verb)`, 214 / 459 / 469 on anvil) is sent as `Model.chunk` transactions in
+  sequence, stopping at the first that fails. Each cap is the verb's measured cost per entry
+  (`docs/REFERENCE.md` § Gas) against half the block, never more than EIP-7825's 16,777,216 gas, and
+  is labelled an estimate on the page until M04 measures it per chain (#66).
 - **The view is decided once per detail load**: `owner` (the account is `owner()`), `vault` (the owner
   answers `isOwner(account)` true — every owner write becomes calldata to copy), `pending` (the
   account is `pendingOwner()` — the accept bar), else `visitor`. The `isOwner` probe is a raw
