@@ -24,6 +24,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Model from '../app/src/model.js';
 
+/* The page reads the wallet through wallet.js's getters (#45). Every lifted body gets this stub,
+   which answers from the same names the harness already declares (`WALLET`, `ACC`, `CHAIN`, `P`),
+   read when called. */
+const WALLET_STUB = 'const Wallet = { connected: () => WALLET, acc: () => ACC, chain: () => CHAIN, provider: () => P, readChain: async () => CHAIN };';
+const fn = (...a) => new Function(...a.slice(0, -1), WALLET_STUB + '\n' + a[a.length - 1]);
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGE = readFileSync(join(root, 'app/src/index.html'), 'utf8');
 const SHIPPED = PAGE.replace(/\/\*DEV\*\/[\s\S]*?\/\*DEV\*\//g, '');
@@ -86,13 +92,13 @@ function walk({ refuseAbove, saying = 'pruned history unavailable', code = 4444,
     ${LOGS}
     return logs;
   `;
-  const logs = new Function('Model', 'EVENT', 'ASKED', 'REFUSE_ABOVE', 'SAYING', 'CODE', 'HEAD', 'EVENTS', src)(
+  const logs = fn('Model', 'EVENT', 'ASKED', 'REFUSE_ABOVE', 'SAYING', 'CODE', 'HEAD', 'EVENTS', src)(
     Model, EVENT, asked, refuseAbove, saying, code, head, events);
   return { logs, asked, from, head };
 }
 
 const lineFor = (h, wallet = true) =>
-  new Function('S', 'Model', 'WALLET', `${PRESS}\n${READ_WHOLE}\n${MORE_LINE}\n${PARTIAL_LINE}\nreturn partialLine;`)({ h }, Model, wallet)();
+  fn('S', 'Model', 'WALLET', `${PRESS}\n${READ_WHOLE}\n${MORE_LINE}\n${PARTIAL_LINE}\nreturn partialLine;`)({ h }, Model, wallet)();
 
 test('a window answered below a refusal counts as answered, though its logs are dropped', async () => {
   /* The newest window of the first batch is refused and the three below it succeed. Before the fix
@@ -160,7 +166,7 @@ function fillFor(h, items, wallet = true) {
     ${ACTS_HTML}
     return actsHTML;
   `;
-  return new Function('S', 'Model', 'WALLET', src)({ h, acts: items }, Model, wallet)({ addr: '0xabc' });
+  return fn('S', 'Model', 'WALLET', src)({ h, acts: items }, Model, wallet)({ addr: '0xabc' });
 }
 
 test('a section that ran out of budget with no rows still prints the boundary and the press', async () => {

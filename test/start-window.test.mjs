@@ -43,7 +43,7 @@ const PUBLIC_RPC = line('const PUBLIC_RPC = {');
 const PUBLIC_WINDOW = line('const PUBLIC_WINDOW = {');
 const FROM_QUERY = line('let WINDOW_FROM_QUERY =');
 const RPC_PROVIDER = block('const rpcProvider = (url, logWindow) => ({', '\n});\n');
-const READ_PROVIDER = line('const readProvider = injected =>');
+const READ_PROVIDER = line('const readProvider = () =>');
 const WIN_START = line('let WINDOW_START =');
 const WIN_INFLIGHT = line('const WINDOW_INFLIGHT =');
 const MAX_WINDOWS = line('let MAX_WINDOWS =');
@@ -90,7 +90,7 @@ function walk({ chainId, wallet = null, refuse = '', refuseFor = 0, fromQuery = 
     };
     ${RPC_PROVIDER}
     ${READ_PROVIDER}
-    /* A wallet's injected EIP-1193 provider, which readProvider returns untouched. It records the
+    /* A wallet's injected EIP-1193 provider, which the page reads through as wallet.js hands it over (#45). It records the
        same way the fetch stub does, because for a connected visitor the width the page chose arrives
        here and never at the browser's own fetch - the first version of this test recorded nothing
        and read as a page defect. No backticks in here: this comment is inside a template literal. */
@@ -101,7 +101,7 @@ function walk({ chainId, wallet = null, refuse = '', refuseFor = 0, fromQuery = 
         return [];
       },
     };
-    const P = readProvider(WALLET ? walletProvider : null);
+    const P = WALLET ? walletProvider : readProvider();
     ${WIN_START}
     ${WIN_INFLIGHT}
     ${MAX_WINDOWS}
@@ -145,7 +145,7 @@ test("a wallet's provider starts at 10,000, because its cap is not ours to know"
   await w.logs(null, [[]], 0, HEAD, w.provider);
   assert.equal(w.spans[0], 10_000,
     'an injected provider must not inherit the page endpoint\'s figure');
-  assert.equal(w.provider.logWindow, undefined, 'readProvider returns a wallet provider untouched');
+  assert.equal(w.provider.logWindow, undefined, 'a wallet provider carries no figure of the page\'s');
 });
 
 test('a wallet on a chain the page measured narrower still starts at 10,000', async () => {

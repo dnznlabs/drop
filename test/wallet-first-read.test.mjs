@@ -58,7 +58,7 @@ const PUBLIC_RPC = line('const PUBLIC_RPC = {');
 const PUBLIC_WINDOW = line('const PUBLIC_WINDOW = {');
 const FROM_QUERY = line('let WINDOW_FROM_QUERY =');
 const RPC_PROVIDER = block('const rpcProvider = (url, logWindow) => ({', '\n});\n');
-const READ_PROVIDER = line('const readProvider = injected =>');
+const READ_PROVIDER = line('const readProvider = () =>');
 const PAGEP = line('let PAGEP = null;');
 const PAGE_READ = line('const pageRead = () =>');
 const WIN_START = line('let WINDOW_START =');
@@ -75,9 +75,9 @@ const READ_ACTS = block('async function readActs(d, to) {');
 
 /* The page's two history reads, as the page spells them. */
 const FIRST_READ = expr('logs(d.addr, ACT_TOPICS(), from, hi, pageRead())');
-const PRESS_READ = expr('logs(d.addr, ACT_TOPICS(), from, to, WALLET ? P : pageRead())');
+const PRESS_READ = expr('logs(d.addr, ACT_TOPICS(), from, to, Wallet.connected() ? Wallet.provider() : pageRead())');
 /* The `Created` scan behind the “mine” tab, which is the one log read that stays on the wallet. */
-const MINE_READ = expr("logs(CFG.factory, [topic(CREATED), null, word(ACC)], CFG.factoryBlock || '0x0', null, P)");
+const MINE_READ = expr("logs(CFG.factory, [topic(CREATED), null, word(Wallet.acc())], CFG.factoryBlock || '0x0', null, Wallet.provider())");
 /* The two block-header reads the day floor is built from. Both belong to the document's chain. */
 const HEAD_READ = expr("pageRead().request({ method: 'eth_blockNumber' })");
 const TS_READ = expr("pageRead().request({ method: 'eth_getBlockByNumber', params: ['0x' + n.toString(16), false] })");
@@ -99,8 +99,10 @@ const providerFor = (text, { wallet }) => {
   const walletP = { tag: "the wallet's own provider" };
   let got;
   const rec = (...args) => { got = args[args.length - 1]; };
-  new Function('logs', 'ACT_TOPICS', 'pageRead', 'WALLET', 'P', 'd', 'from', 'to', 'hi',
-    `return ${text};`)(rec, () => [[]], () => readP, wallet, wallet ? walletP : readP, { addr: ADDR }, 0, 500, 1_000);
+  /* wallet.js's getters (#45): with no wallet there is no provider at all, as `Wallet.provider()` answers. */
+  const Wallet = { connected: () => wallet, provider: () => (wallet ? walletP : null) };
+  new Function('logs', 'ACT_TOPICS', 'pageRead', 'Wallet', 'd', 'from', 'to', 'hi',
+    `return ${text};`)(rec, () => [[]], () => readP, Wallet, { addr: ADDR }, 0, 500, 1_000);
   assert.ok(got, `\`${text}\` passed no provider at all`);
   return { got, readP, walletP };
 };
@@ -139,9 +141,9 @@ test('the “mine” tab keeps reading through the wallet, where the depth is (r
   const readP = { tag: 'page read provider' };
   const walletP = { tag: "the wallet's own provider" };
   let got;
-  new Function('logs', 'pageRead', 'P', 'CFG', 'topic', 'word', 'ACC', 'CREATED',
-    `return ${MINE_READ};`)((...a) => { got = a[a.length - 1]; }, () => readP, walletP,
-    { factory: '0xf', factoryBlock: 0 }, () => '0x0', () => '0x0', ADDR, 'Created(address,address,address)');
+  new Function('logs', 'pageRead', 'Wallet', 'CFG', 'topic', 'word', 'CREATED',
+    `return ${MINE_READ};`)((...a) => { got = a[a.length - 1]; }, () => readP, { provider: () => walletP, acc: () => ADDR },
+    { factory: '0xf', factoryBlock: 0 }, () => '0x0', () => '0x0', 'Created(address,address,address)');
 
   assert.equal(got, walletP, 'the Created scan is the wallet’s read, and its reach is the point of it');
   assert.notEqual(got, readP);
@@ -216,7 +218,8 @@ function read({ chainId, route }) {
         throw { code: -32614, message: 'exceed maximum block range: 200' };
       },
     };
-    const P = readProvider(walletProvider);
+    const P = walletProvider;
+    const Wallet = { provider: () => P };
     ${PAGEP}
     ${PAGE_READ}
     ${WIN_START}

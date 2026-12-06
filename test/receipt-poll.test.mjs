@@ -59,7 +59,7 @@ function poll({ ourAnswers = [], walletHas = null, sameProvider = false, ms = 60
       request: async () => { ASKED.wallet++; return WALLET_HAS ? RECEIPT : null; },
     };
     const pageRead = () => ours;
-    const P = SAME ? ours : wallet;
+    const Wallet = { provider: () => (SAME ? ours : wallet) };
     ${WAIT}
     return { waitReceipt, lagged: () => POLL_LAGGED, err: () => POLL_ERR };
   `;

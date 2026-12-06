@@ -59,6 +59,10 @@ function txHarness({ pageChain = '11155111', walletChain = '0x1', lagged = false
     const walletAsked = [], pageAsked = [];
     const P = { request: async ({ method }) => { walletAsked.push(method); return method === 'eth_chainId' ? WALLET_CHAIN : '0x'; } };
     const pageRead = () => ({ request: async ({ method }) => { pageAsked.push(method); return '0x'; } });
+    /* The page reaches the wallet through wallet.js's getters (#45); this stub is that file's shape over \`P\`. */
+    const Wallet = { acc: () => ACC, provider: () => P, connected: () => true,
+      readChain: async () => { try { const n = Number(await P.request({ method: 'eth_chainId' })); return Number.isFinite(n) ? n : null; } catch (e) { return null; } },
+      send: params => P.request({ method: 'eth_sendTransaction', params: [params] }) };
     const document = { getElementById: id => ELS[id === 'txs' ? 'txs' : 'txs'] };
     const txSay = (label, text, cls) => { ELS.txs.textContent = label + ' · ' + text; };
     const txError = e => 'reverted';
@@ -139,6 +143,10 @@ function predictHarness({ walletCode = '0x', pageCode = SOME_CODE } = {}) {
     // The wallet says the salt is free; the page's chain says it is taken.
     const P = { request: async ({ method }) => { walletAsked.push(method); return WALLET_CODE; } };
     const pageRead = () => ({ request: async ({ method }) => { pageAsked.push(method); return PAGE_CODE; } });
+    /* The page reaches the wallet through wallet.js's getters (#45); this stub is that file's shape over \`P\`. */
+    const Wallet = { acc: () => ACC, provider: () => P, connected: () => true,
+      readChain: async () => { try { const n = Number(await P.request({ method: 'eth_chainId' })); return Number.isFinite(n) ? n : null; } catch (e) { return null; } },
+      send: params => P.request({ method: 'eth_sendTransaction', params: [params] }) };
     const call = async () => [PREDICTED_AT];
     const nameSweep = () => {};
     const createCheck = () => {};

@@ -18,6 +18,12 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/* The page reads the wallet through wallet.js's getters (#45). Every lifted body gets this stub,
+   which answers from the same names the harness already declares (`WALLET`, `ACC`, `CHAIN`, `P`),
+   read when called. */
+const WALLET_STUB = 'const Wallet = { connected: () => WALLET, acc: () => ACC, chain: () => CHAIN, provider: () => P, readChain: async () => CHAIN };';
+const fn = (...a) => new Function(...a.slice(0, -1), WALLET_STUB + '\n' + a[a.length - 1]);
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGE = readFileSync(join(root, 'app/src/index.html'), 'utf8');
 const SHIPPED = PAGE.replace(/\/\*DEV\*\/[\s\S]*?\/\*DEV\*\//g, '');
@@ -57,7 +63,7 @@ function bar({ pageChain = 11155111, walletChain = 84532, enabled = [11155111, 8
     return chainBar;
   `;
   const switched = { n: 0 };
-  new Function('PAGE_CHAIN', 'WALLET_CHAIN', 'ENABLED', 'EL', 'SWITCHED', src)(
+  fn('PAGE_CHAIN', 'WALLET_CHAIN', 'ENABLED', 'EL', 'SWITCHED', src)(
     pageChain, walletChain, enabled, el, switched)();
   return { el, switched };
 }

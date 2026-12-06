@@ -27,6 +27,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Model from '../app/src/model.js';
 
+/* The page reads the wallet through wallet.js's getters (#45). Every lifted body gets this stub,
+   which answers from the same names the harness already declares (`WALLET`, `ACC`, `CHAIN`, `P`),
+   read when called. */
+const WALLET_STUB = 'const Wallet = { connected: () => WALLET, acc: () => ACC, chain: () => CHAIN, provider: () => P, readChain: async () => CHAIN };';
+const fn = (...a) => new Function(...a.slice(0, -1), WALLET_STUB + '\n' + a[a.length - 1]);
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGE = readFileSync(join(root, 'app/src/index.html'), 'utf8');
 const SHIPPED = PAGE.replace(/\/\*DEV\*\/[\s\S]*?\/\*DEV\*\//g, '');
@@ -120,7 +126,7 @@ function walk({ cap = NO_CAP, prune = 0, rate = 0, head = 1_000_000, events = tr
     ${LOGS}
     return { logs, asks: () => asks, served: () => served };
   `;
-  return new Function('Model', 'EVENT', 'CAP', 'PRUNE', 'RATE', 'HEAD', 'EVENTS', 'PRUNE_SAYS',
+  return fn('Model', 'EVENT', 'CAP', 'PRUNE', 'RATE', 'HEAD', 'EVENTS', 'PRUNE_SAYS',
     'REFUSE_ALL_SAYING', 'REFUSE_AFTER', src)(
     Model, EVENT, cap, prune, rate, head, events, pruneSays, refuseAllSaying, refuseAfter);
 }
@@ -133,7 +139,7 @@ function walk({ cap = NO_CAP, prune = 0, rate = 0, head = 1_000_000, events = tr
  */
 function lineFor(h, wallet = true) {
   const src = `${PRESS}\n${READ_WHOLE}\n${MORE_LINE}\n${PARTIAL_LINE}\nreturn partialLine;`;
-  return new Function('S', 'WALLET', src)({ h }, wallet)();
+  return fn('S', 'WALLET', src)({ h }, wallet)();
 }
 
 test('a 200-block cap alone is the budget, not a wall: the line offers load older', async () => {
@@ -301,7 +307,7 @@ test('load older carries the wall, so a boundary does not become a budget on the
   const d = { addr: '0xabc' };
   const S = { drop: d, acts: [], h: { raw: [2], partial: 900, wall: null, from: 900 } };
   const older_ = { logs: [1], partial: 400, wall: { block: 400, kind: 'prune', why: 'pruned', stated: null } };
-  const older = new Function('S', 'ANSWER', `
+  const older = fn('S', 'ANSWER', `
     const V = { querySelectorAll: () => [] };
     const ownFloor = () => 0;
     let WALLET = true;
@@ -365,7 +371,7 @@ test('a cap of zero does not stop a walk that had already read something', async
 });
 
 test('statedFloor reads the block an endpoint names, and nothing else', () => {
-  const f = new Function(`${STATED_FLOOR}\nreturn statedFloor;`)();
+  const f = fn(`${STATED_FLOOR}\nreturn statedFloor;`)();
   assert.equal(f('4444 pruned history unavailable: requested 360085, earliest available 1000000'), 1_000_000);
   assert.equal(f('pruned history unavailable'), null);
   assert.equal(f('exceed maximum block range: 50000'), null, 'a range cap is not a floor');

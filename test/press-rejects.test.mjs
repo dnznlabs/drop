@@ -55,8 +55,8 @@ function press({ failWalk = false, failPaint = false } = {}) {
     const ownFloor = () => 1000;
     const d = { addr: '0xabc' };
     const S = { drop: d, acts: [], h: { raw: [], partial: 5000, wall: null, from: 5000 } };
-    let WALLET = true;
     const P = { tag: 'wallet' };
+    const Wallet = { connected: () => true, provider: () => P };
     const pageRead = () => ({ tag: 'page' });
     const ACT_TOPICS = () => [[]];
     const logs = async () => {
