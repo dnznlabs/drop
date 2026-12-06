@@ -88,7 +88,7 @@ Drop's. Seven exports, two strings and five functions, named exactly so (the tes
   `Ξ` prefix, the integer part grouped with `,`, exactly four decimals **truncated**, never rounded;
   `0n` → `Ξ0.0000`; `0 < wei < 10¹⁴` → `< Ξ0.0001` — the dust floor `runner` #32 asked for, so a dust
   amount never reads as nothing. Token: the grouped integer part at `unit.decimals` and a space and
-  `unit.symbol` (`2,980 GRIT`); `0n` → `0 GRIT`; below one unit → `< 1 GRIT`. BigInt in, string out;
+  `unit.symbol` (`2,980 DEV`); `0n` → `0 DEV`; below one unit → `< 1 DEV`. BigInt in, string out;
   numbers off the ABI are BigInt already.
 - `verdict(entry, snap, now, viewer)` — one `Entry` under one `Snapshot` for the viewer, in the order
   the contract would answer, returning `{ k, cls, text, warn? }`. `viewer` null → `disconnected`
@@ -140,8 +140,8 @@ in this order, named so — the stub ran every one green:
    row on an expired strict drop is revoked, not expired*.
 11. *amount: ETH four decimals, truncated, with the dust floor* — `[0n, 1n, 10¹⁴−1, 10¹⁴, 0.25e18,
     1234.5678…e18]` → `['Ξ0.0000', '< Ξ0.0001', '< Ξ0.0001', 'Ξ0.0001', 'Ξ0.2500', 'Ξ1,234.5678']`.
-12. *amount: a token prints the grouped integer and the symbol at its decimals* — `2,980 GRIT`,
-    `< 1 GRIT`, `0 GRIT` at 18 decimals.
+12. *amount: a token prints the grouped integer and the symbol at its decimals* — `2,980 DEV`,
+    `< 1 DEV`, `0 DEV` at 18 decimals.
 13. *batchCap: 214 at anvil 30,000,000* — from a `Number` and from a `BigInt`.
 14. *solvency: funded ⊃ allocated ⊃ claimed from one snapshot* — the featured drop's figures:
     balance 0.75, unclaimed 0.5, page claimed 0.25 → funded 1.0, allocated 0.75, claimed 0.25,

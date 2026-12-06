@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {ERC20} from "solady/tokens/ERC20.sol";
+
 interface IDrop {
     function claim() external;
 }
@@ -150,4 +152,21 @@ contract MockVault {
     }
 
     receive() external payable {}
+}
+
+/// @notice The dev chain's ERC-20: a plain 18-decimal token with a name and a symbol, which the page
+/// and the widget read and `MockERC20` lacks. The seed mints it to the dev sender; nothing else
+/// mints, so the sender is where every other test wallet gets it from.
+contract DevToken is ERC20 {
+    constructor(address to, uint256 amount) {
+        _mint(to, amount);
+    }
+
+    function name() public pure override returns (string memory) {
+        return "Dev Token";
+    }
+
+    function symbol() public pure override returns (string memory) {
+        return "DEV";
+    }
 }

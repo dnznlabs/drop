@@ -3,7 +3,7 @@ pragma solidity ^0.8.28;
 
 import {Script, console} from "forge-std/Script.sol";
 import {Drop, DropFactory} from "../../src/Drop.sol";
-import {MockVault, RejectingRecipient} from "../../test/mocks/Mocks.sol";
+import {DevToken, MockVault, RejectingRecipient} from "../../test/mocks/Mocks.sol";
 
 /// @notice Creates the dev chain's fixtures: the *featured* drop — an ETH drop seeded with 1 ether and
 /// a table of four, one entry claimed, one revoked and one held by a recipient that refuses ETH — and a
@@ -11,7 +11,8 @@ import {MockVault, RejectingRecipient} from "../../test/mocks/Mocks.sol";
 /// owned by a one-signer `MockVault`, with no rows, for the dapp's copy-calldata view. So every dev chain
 /// has something worth rendering before a wallet is connected, and the claim panel's states are
 /// reachable with no write. And a *big table*: a thousand rows in every state, for the pager, the
-/// fold, the activity walk and the widget at a realistic size.
+/// fold, the activity walk and the widget at a realistic size. And a *token drop*: `DevToken` (DEV),
+/// minted to the sender, and a drop of it with a row in each state.
 /// @dev Not a `Deploy*.s.sol`: the deploy loop in `mk/10-forge.mk` runs those with no environment, and
 /// this one needs the factory's address. `mk/15-seed.mk` runs it between the deploy and the dapp build.
 ///
@@ -46,6 +47,7 @@ contract Seed is Script {
         _strict(factory);
         _vault(factory);
         _big(factory);
+        _token(factory);
         console.log("chain", block.chainid);
     }
 
@@ -247,5 +249,52 @@ contract Seed is Script {
 
         console.log("big table", address(drop));
         console.log("big table funded", total);
+    }
+
+    /// @dev What the sender holds after the seed: plenty to fund more token drops, `credit` and
+    /// `seed` from the page.
+    uint256 constant TOKEN_MINT = 1_000_000 ether;
+    uint256 constant TOKEN_SEED = 10_000 ether;
+    string constant TOKEN_NAME = "token drop";
+
+    /// @dev A DEV drop shaped like the featured one: one row claimed, one revoked, one open, and a
+    /// surplus. The token is placed through CREATE2 so its address does not move with the sender's
+    /// nonce, and both it and the drop are left alone when the seed runs twice.
+    function _token(DropFactory factory) private {
+        bytes32 salt = vm.envBytes32("TOKEN_SALT");
+        address at = factory.predict(salt);
+
+        if (at.code.length != 0) {
+            console.log("token drop (already seeded, left alone)", at);
+            return;
+        }
+
+        vm.startBroadcast();
+        DevToken dev = new DevToken{salt: salt}(msg.sender, TOKEN_MINT);
+        // forge-lint: disable-next-line(unsafe-typecast)
+        uint32 deadline = uint32(block.timestamp) + WINDOW;
+        Drop drop = Drop(payable(factory.create(TOKEN_NAME, address(dev), msg.sender, deadline, false, salt)));
+        // A token drop is seeded by a plain transfer: there is no `receive` for a token.
+        require(dev.transfer(address(drop), TOKEN_SEED), "seed: DEV transfer failed");
+
+        address[] memory to = new address[](3);
+        uint256[] memory amount = new uint256[](3);
+        to[0] = CLAIMED;
+        to[1] = REVOKED;
+        to[2] = OPEN;
+        amount[0] = 2_500 ether;
+        amount[1] = 1_000 ether;
+        amount[2] = 4_000 ether;
+        drop.add(to, amount);
+        drop.claimFor(CLAIMED);
+
+        address[] memory take = new address[](1);
+        take[0] = REVOKED;
+        drop.revoke(take);
+        vm.stopBroadcast();
+
+        console.log("dev token", address(dev));
+        console.log("token drop", address(drop));
+        console.log("dev held by the sender", dev.balanceOf(msg.sender));
     }
 }
