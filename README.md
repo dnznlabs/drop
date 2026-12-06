@@ -12,7 +12,7 @@ A drop is one address that holds one asset — ETH or a token — and a table of
 
 | STATUS | VERSION | AUDIT |
 |:---|:---|:---|
-| `pre-mvp` | `0.1alpha` | none yet (M03) |
+| `pre-mvp` | `1.0` | none yet (M03) |
 
 This is pre-release software. No contract is drafted yet beyond the scaffold's placeholder; nothing is deployed beyond a local dev chain. Milestones and their status are in the [roadmap](docs/ROADMAP.md).
 

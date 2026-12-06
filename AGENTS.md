@@ -91,6 +91,7 @@ differ; regenerate with `devbox run -- slither . --triage-mode`).
 - `DeployApp.s.sol` requires `OWNER` and places `App` through the deterministic deployer, so the
   broadcast log records it as `CREATE2`; `mk/10-forge.mk` defaults `OWNER` to the dev sender and
   `addresses` reads both creation types. A real deploy exports `OWNER` and `APP_SALT`.
+  `APP_VERSION` is `v1.0`, defaulted in `mk/10-forge.mk` and not in the script, which is Rake's.
 - `make chain-doc` writes under `app/chain/` (gitignored), not forge's `out/`, which a build empties.
   It also reads `request(["widget.js"])` and prints `widget status 404` until M02 ships a widget;
   that is a report, not a failure.

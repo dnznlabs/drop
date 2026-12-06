@@ -248,8 +248,11 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     for a dev bundle or a dev chain. The page no longer reads `App.version()` and the string
     `0.1alpha` leaves it. What stays from decision 24: the tag line under the nav, the Disclaimer
     first in `#/docs`, and the removal rule for both. Contract versions are the contracts' own: a
-    later factory version is a new factory, and the page may come to serve more than one. Not
-    changed here: `App.version`'s constructor value and the README's Release Info table.
+    later factory version is a new factory, and the page may come to serve more than one. **The
+    contracts are version 1.0** (the same day: "all the contract versions should be 1.0"):
+    `App.version` is `v1.0`, set as `APP_VERSION` in `mk/10-forge.mk`, replacing decision 24's
+    `v0.1`; nothing is deployed, so no address of record moves. `Drop` and `DropFactory` carry no
+    version of their own.
 
 ## Findings carried forward
 

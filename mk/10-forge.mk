@@ -8,7 +8,11 @@ SEND_FLAGS ?= --unlocked --sender $(SENDER)
 # `DeployApp.s.sol` requires OWNER with no default (rake `SECURITY.md` F3), and `make deploy` passes
 # no environment, so default it to the dev sender here. A real deploy exports it.
 OWNER      ?= $(SENDER)
-export ANVIL_PORT OWNER
+# The contracts are version 1.0 (ruled 2026-12-06, with decision 30). Set here rather than in
+# `DeployApp.s.sol`, which is Rake's file and keeps Rake's default; the value feeds `App`'s CREATE2
+# address, so it is part of where `App` lands.
+APP_VERSION ?= v1.0
+export ANVIL_PORT OWNER APP_VERSION
 
 FORGE_SEND := --rpc-url $(RPC) --broadcast $(SEND_FLAGS)
 # "Name address" for every contract created by any deploy script on this chain. Both creation types:
