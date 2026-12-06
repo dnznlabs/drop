@@ -8,9 +8,15 @@
 /** Every <script> open tag, with its attribute text. Quote-aware: an attribute value may hold `>`. */
 export function scriptTags(html) {
   const tags = [];
-  for (let i = html.indexOf('<script'); i !== -1; i = html.indexOf('<script', i + 1)) {
-    /* `<scriptable>` is not a script tag; the name has to end at the tag. */
-    if (/[^\s/>]/.test(html[i + 7] ?? '')) continue;
+  /* Ported from dnznlabs/rake app/inline-scripts.mjs at 2006896 (#46). Case-insensitive:
+     `<SCRIPT src="app.js">` and `<Script defer>` are a real external script and a real deferred one,
+     and the case-sensitive `indexOf` scan this replaces saw neither, so the build shipped a bundle
+     that renders and never runs — the one thing this module exists to refuse (Rake's R11). The
+     lookahead is the name check: `<scriptable>` is not a script tag, because the name has to end at
+     the tag. */
+  const open = /<script(?=[\s/>])/gi;
+  for (let m = open.exec(html); m !== null; m = open.exec(html)) {
+    const i = m.index;
     let quote = null;
     let j = i + 7;
     for (; j < html.length; j++) {
