@@ -268,7 +268,7 @@ that are not one of the four tasks' to close.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m02-t05 | Close-out: [#27](https://github.com/dnznlabs/drop/issues/27)'s remainder — `set` and `revoke` measured per entry in `test/DropGas.t.sol`, their caps derived in `Model` and stated in `docs/REFERENCE.md` § Gas and `#/docs`, in place of the page's "add's cap; unmeasured" lines. The per-chain figures against a public RPC stay M04's | plan not written; after t04 |
+| [m02-t05](tasks/m02-t05/TASK.md) | Close-out: [#27](https://github.com/dnznlabs/drop/issues/27)'s remainder — `set` and `revoke` measured per entry in `test/DropGas.t.sol`, their caps derived in `Model` and stated in `docs/REFERENCE.md` § Gas and `#/docs`, in place of the page's "add's cap; unmeasured" lines. The per-chain figures against a public RPC stay M04's | plan written 2026-12-06; not started |
 
 ### Phase 4 — Signoff
 
