@@ -21,6 +21,10 @@ export VAULT_SALT
 BIG_SALT ?= 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000004
 export BIG_SALT
 
+# The token drop's salt, and its token's CREATE2 salt: the same top 20 bytes, the low 12 are 5.
+TOKEN_SALT ?= 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000005
+export TOKEN_SALT
+
 # The rejecting recipient the seed lists as the featured drop's fourth row. Read from the broadcast
 # log like FACTORY_ADDR, never hard-coded.
 REJECTING_ADDR = $$($(DEPLOYED) | awk '$$1=="RejectingRecipient"{print $$2}')
