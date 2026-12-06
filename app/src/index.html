@@ -1422,9 +1422,10 @@ function paintLogBuilt(d) {
   bindWrites(reloadDrop);
   nameSweep();
 }
-/* The activity list, `PAGE` events at a time, from what the logs read holds: paging reads nothing. */
+/* The activity list, newest first, `PAGE` events at a time, from what the logs read holds: paging
+   reads nothing. `S.acts` stays in block order, which `logFor` and `operatorsNow` rely on. */
 const actsHTML = d => (S.acts.length ? (() => {
-  const off = S.actOff = Math.min(S.actOff || 0, Math.floor((S.acts.length - 1) / PAGE) * PAGE), rows = S.acts.slice(off, off + PAGE);
+  const off = S.actOff = Math.min(S.actOff || 0, Math.floor((S.acts.length - 1) / PAGE) * PAGE), rows = S.acts.slice().reverse().slice(off, off + PAGE);
   const bar = S.acts.length > PAGE ? pager('events', off, rows.length, S.acts.length) : '';
   return bar + histRows(d, rows) + bar;
 })()
