@@ -25,11 +25,28 @@ contract DropGasTest is Test {
 
     address private owner;
 
+    /// @dev Drops listed in `setUp()` for `set` and `revoke`, one per size. Listing them in the
+    /// test body would leave their rows warm when the measured call reads them, and the figure low.
+    mapping(uint160 => Drop) private listed;
+    mapping(uint160 => Drop) private revoked;
+    mapping(uint160 => Drop) private toRevoke;
+
     function setUp() public {
         vm.warp(T0);
         factory = new DropFactory();
         owner = makeAddr("owner");
-        vm.deal(address(this), 1_000 ether);
+        vm.deal(address(this), 10_000 ether);
+
+        uint160[3] memory sizes = [uint160(1), 10, 100];
+        for (uint256 i; i < 3; ++i) {
+            uint160 n = sizes[i];
+            (address[] memory to, uint256[] memory amount) = _rows(n);
+            listed[n] = _list(to, amount);
+            toRevoke[n] = _list(to, amount);
+            revoked[n] = _list(to, amount);
+            vm.prank(owner);
+            revoked[n].revoke(to);
+        }
     }
 
     // ---------------------------------------------------------------- harness
@@ -38,6 +55,13 @@ contract DropGasTest is Test {
     function _drop() private returns (Drop d) {
         bytes32 salt = bytes32((uint256(uint160(address(this))) << 96) | ++nonce);
         d = Drop(payable(factory.create{value: 500 ether}("gas", address(0), owner, 0, false, salt)));
+    }
+
+    /// @dev A fresh drop with `to` listed.
+    function _list(address[] memory to, uint256[] memory amount) private returns (Drop d) {
+        d = _drop();
+        vm.prank(owner);
+        d.add(to, amount);
     }
 
     /// @dev `n` fresh rows at 1 ether each. The addresses count up from 1 through a `uint160`
@@ -63,6 +87,28 @@ contract DropGasTest is Test {
         assertEq(d.snapshot(0, 0).count, n);
     }
 
+    /// @dev `set` on every row of `d`, each to 2 ether: a raise on a listed row, a re-open on a
+    /// revoked one. Both stay within the 500 ether seed.
+    function _measureSet(Drop d, uint160 n, string memory name) private {
+        (address[] memory to, uint256[] memory amount) = _rows(n);
+        for (uint256 i; i < n; ++i) {
+            amount[i] = 2 ether;
+        }
+        vm.prank(owner);
+        d.set(to, amount);
+        vm.snapshotGasLastCall(name);
+        assertEq(d.allocationOf(to[n - 1]).allocated, 2 ether);
+    }
+
+    function _measureRevoke(uint160 n, string memory name) private {
+        Drop d = toRevoke[n];
+        (address[] memory to,) = _rows(n);
+        vm.prank(owner);
+        d.revoke(to);
+        vm.snapshotGasLastCall(name);
+        assertEq(d.snapshot(0, 0).unclaimed, 0);
+    }
+
     // ------------------------------------------------------------------ tests
 
     function test_addCost1Entry() public {
@@ -75,5 +121,41 @@ contract DropGasTest is Test {
 
     function test_addCost100Entries() public {
         _measure(100, "add_100");
+    }
+
+    function test_setCost1Entry() public {
+        _measureSet(listed[1], 1, "set_1");
+    }
+
+    function test_setCost10Entries() public {
+        _measureSet(listed[10], 10, "set_10");
+    }
+
+    function test_setCost100Entries() public {
+        _measureSet(listed[100], 100, "set_100");
+    }
+
+    function test_setReopenCost1Entry() public {
+        _measureSet(revoked[1], 1, "setReopen_1");
+    }
+
+    function test_setReopenCost10Entries() public {
+        _measureSet(revoked[10], 10, "setReopen_10");
+    }
+
+    function test_setReopenCost100Entries() public {
+        _measureSet(revoked[100], 100, "setReopen_100");
+    }
+
+    function test_revokeCost1Entry() public {
+        _measureRevoke(1, "revoke_1");
+    }
+
+    function test_revokeCost10Entries() public {
+        _measureRevoke(10, "revoke_10");
+    }
+
+    function test_revokeCost100Entries() public {
+        _measureRevoke(100, "revoke_100");
     }
 }
