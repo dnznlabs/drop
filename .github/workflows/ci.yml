@@ -113,3 +113,8 @@ jobs:
             echo "::error::.gas-snapshot must hold one row per non-fuzz test ($want) and no testFuzz row (got $rows / $fuzz)"
             exit 1
           fi
+
+      # Last: Slither runs `forge clean` and rebuilds `out/` without the tests, so anything that
+      # reads `out/` behind it pays a full rebuild. Every result is triaged in SECURITY.md.
+      - name: slither
+        run: devbox run -- make slither

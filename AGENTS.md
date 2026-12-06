@@ -28,7 +28,8 @@ idiom. Runner's queues are Drop's first operator.
 
 `make help` lists them. The ones that matter: `make init` (after every clone, through
 `devbox run --`, then check `.git/hooks/` holds `pre-commit` and `post-commit`), `make serve`,
-`make test`, `make addresses`, `make dapp-nodev && make chunks`, `make chain-doc`.
+`make test`, `make addresses`, `make dapp-nodev && make chunks`, `make chain-doc`, `make slither` (every result triaged in
+`SECURITY.md`; the table and `slither.db.json` change together).
 
 ## Conventions
 
