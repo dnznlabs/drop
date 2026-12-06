@@ -43,7 +43,8 @@ idiom. Runner's queues are Drop's first operator.
   labelled `design`. The record of a closed ruling is `ROADMAP.md` § Decisions.
 - **Port from Rake, do not fork it.** `src/App.sol` and its tests, `app/src/eth.js`,
   `scripts/forge/DeployApp.s.sol` and `tools/chain-doc.mjs` are Rake's at `7681d35`, carried by the
-  scaffold. Where the two projects share a further surface (the `tx()`/`ext()`/`wctl`/`sctl` idiom,
+  scaffold. The handbook's `docs/dapp-port.md` lists every dapp surface taken from Rake, at which
+  commit, with its tests. Where the two projects share a further surface (the `tx()`/`ext()`/`wctl`/`sctl` idiom,
   `widget.js` and its build gate, `abi-vectors.sh`, the review method, the runbook shape), take
   Rake's file at a named commit and say which in the handoff. Rake-specific prose and decisions stay
   in Rake; a ruling Rake made that applies here is recorded here as inherited, with its number.
