@@ -190,23 +190,31 @@ contract Drop {
         _solvent(unclaimed + sum);
     }
 
-    /// @notice Overwrite one row's allocation, and re-open it if it was revoked.
-    function set(address to, uint256 amount) external onlyOwner notFrozen {
+    /// @notice Overwrite each row's allocation, and re-open a row that was revoked. One balance read
+    /// per batch, so the shortfall named is the batch's.
+    /// @dev An address named twice is set twice, and the later amount stands.
+    function set(address[] calldata to, uint256[] calldata amount) external onlyOwner notFrozen {
         _live();
-        uint128 a = _amount(amount);
-        if (_index[to] == 0) revert NotListed();
+        if (to.length != amount.length) revert BadEntry();
 
-        Account storage acc = _accounts[to];
-        uint128 claimed = acc.claimed;
-        // Decision 1: claimed is final.
-        if (a < claimed) revert BadEntry();
+        uint256 next = unclaimed;
+        for (uint256 i; i < to.length; ++i) {
+            address row = to[i];
+            uint128 a = _amount(amount[i]);
+            if (_index[row] == 0) revert NotListed();
 
-        uint256 next = unclaimed - (acc.allocated - claimed) + (a - claimed);
-        acc.allocated = a;
-        if (acc.revokedAt != 0) acc.revokedAt = 0;
+            Account storage acc = _accounts[row];
+            uint128 claimed = acc.claimed;
+            // Decision 1: claimed is final.
+            if (a < claimed) revert BadEntry();
+
+            next = next - (acc.allocated - claimed) + (a - claimed);
+            acc.allocated = a;
+            if (acc.revokedAt != 0) acc.revokedAt = 0;
+            emit Set(row, a);
+        }
 
         _solvent(next);
-        emit Set(to, a);
     }
 
     /// @notice Take back what is unclaimed on each row. The claimed amount is never touched.

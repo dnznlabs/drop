@@ -57,7 +57,7 @@ test('add calldata is byte-equal to cast', () => {
 });
 
 test('the static and bool writes are byte-equal to cast', () => {
-  assert.equal(Eth.enc('set(address,uint256)', [A3, 600000000000000000n]).slice(2), call('set.calldata'));
+  assert.equal(Eth.enc('set(address[],uint256[])', [[A3, A1], [600000000000000000n, 250000000000000000n]]).slice(2), call('set.calldata'));
   assert.equal(Eth.enc('revoke(address[])', [[A2]]).slice(2), call('revoke.calldata'));
   assert.equal(Eth.enc('claimFor(address)', [A1]).slice(2), call('claimFor.calldata'));
   assert.equal(Eth.enc('credit(address,uint256)', [A3, 100000000000000000n]).slice(2), call('credit.calldata'));
@@ -115,8 +115,8 @@ test('every selector cast recorded matches Eth.sel', () => {
 });
 
 test('enc throws on an argument count mismatch rather than padding', () => {
-  assert.throws(() => Eth.enc('set(address,uint256)', []), /takes 2 arguments, got 0/);
-  assert.throws(() => Eth.enc('set(address,uint256)', [A3]), /takes 2 arguments, got 1/);
+  assert.throws(() => Eth.enc('credit(address,uint256)', []), /takes 2 arguments, got 0/);
+  assert.throws(() => Eth.enc('credit(address,uint256)', [A3]), /takes 2 arguments, got 1/);
   assert.throws(() => Eth.enc(ADD, [[A1]]), /takes 2 arguments, got 1/);
   assert.throws(() => Eth.enc(ADD, [[A1], [1], 1]), /takes 2 arguments, got 3/);
 });

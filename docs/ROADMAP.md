@@ -208,6 +208,13 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     recipient's timing); operators as well (an operator "may credit, nothing else", and Runner's
     queues need no more); removing `claimFor` (an address that cannot send its own transaction would
     be stranded until revoked).
+28. **`add`, `set` and `revoke` all take lists; there is no single form.** Ruled by Denizen on
+    2026-12-06, in session, on #51: "option 1 yeah". `set(address[],uint256[])` replaces
+    `set(address,uint256)`, so an owner or a script changes many rows in one transaction, with one
+    balance read per batch as `add` has. Each amount still replaces the row's (decision 23: nothing
+    is additive except `credit`). A list of one is the single case. Rejected: a single and a list
+    form of each verb (six functions that must refuse identically, for the sake of typing a call
+    by hand); an additive owner path (reading a row before setting it is one call).
 
 ## Findings carried forward
 
