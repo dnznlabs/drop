@@ -955,8 +955,8 @@ function rcpRow(d, e) {
   const word = v.k === 'open' && strictPast ? 'deadline passed' : v.k === 'claimed' ? 'claimed' : v.k === 'revoked' ? 'revoked' : v.k === 'open' ? 'claimable' : v.k === 'none' ? 'nothing listed' : v.text;
   const cls = v.k === 'open' && strictPast ? 'err' : stCls(v.k);
   const was = revoked ? revokedAmount(e.addr) : null;
-  /* `claimFor` pays the listed address whoever sends it (decision 9); offered to the owner only, so a
-     stranger's page carries no button that spends their gas on someone else's entry. */
+  /* `claimFor` is the owner's alone and pays the listed address (decisions 9 and 27): the recourse for
+     a recipient who asks, so only the owner's page carries the button. */
   const cf = OWNS() && v.k === 'open' && !strictPast
     ? ` · ${(WRITES.set('cf:' + e.addr, { to: d.addr, sig: 'claimFor(address)', args: () => [e.addr], label: 'claimFor' }), `<button class="link" data-send="cf:${e.addr}">claim for them</button>`)}` : '';
   return row(`${glyph(e)}${ext('address', e.addr, short(e.addr))}${cp(e.addr)}${you ? '<span class="nt"> — you</span>' : ''}`,
