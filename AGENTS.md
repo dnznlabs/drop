@@ -129,6 +129,12 @@ idiom. Runner's queues are Drop's first operator.
 - `app/src/index.html` is the dapp: no dependencies, no network but this chain's public endpoint and
   the wallet's EIP-1193 provider.
   The build inlines `eth.js` (keccak and the ABI subset), `theme.css` and `layout.html` into it.
+- `app/src/wallet.js` is shared's `templates/dapp/files/app/src/wallet.js`, **unmodified** (#45):
+  discovery, the remembered pick, connect, disconnect, the chain-change reload and the menu's rows.
+  `cmp` against the template must stay silent; a change goes to `shared` first and is copied back.
+  The page reads it through `Wallet.acc()`, `chain()`, `connected()`, `provider()`, `readChain()`
+  and `send()`, and asks the wallet itself only for the network switch. `test/wallet.test.mjs` is
+  the template's too. It uses `Model.pickWallet` and `Model.storeKey`, carried in `model.js`.
 - `theme.css`, `drop.css` and `layout.html` are the whole look. The script styles nothing: it emits
   classes and looks up ids, and state is a class (`warn`, `bad`, `err`, `on`), never an inline style.
   **One exception, and only this one:** the solvency bar's two span widths are inline percentages,
@@ -196,7 +202,7 @@ idiom. Runner's queues are Drop's first operator.
   entry. The wallet is asked for its accounts, its chain, `eth_sendTransaction`, `load older`, the
   `mine` scan, and the receipt once at the deadline; nothing else. A wallet on another chain costs
   the writes only, and `chainBar()` says so without blocking the page. Several announced wallets
-  make Connect a menu (`drop.wallet` remembers the pick; Disconnect sets `drop.off`).
+  make Connect a menu (`wallet` remembers the pick; Disconnect sets `off`).
 - **Activity is the last 24 hours first**, for everyone: `head()`, then `readFloor` (a day of
   *time*, found from block timestamps), then Rake's windowed `logs()` walk, which shrinks on a range
   refusal and stops on a wall or a throttle with a line saying which. `load older` reads below it

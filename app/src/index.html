@@ -21,6 +21,7 @@
 <script>
 /*@inline eth.js@*/
 /*@inline model.js@*/
+/*@inline wallet.js@*/
 </script>
 <script>
 /* Everything this script draws is styled by class alone: theme.css and layout.html are the design,
@@ -83,44 +84,16 @@ const Q = new URLSearchParams(location.search);
 /*DEV*/
 document.getElementById('flinks').innerHTML = iconLink(REPO, 'github', 'source on GitHub') + iconLink(SITE, 'robot', 'dnzn.dev');
 
-/* Ported from dnznlabs/rake `app/src/index.html` at a5ab262, lines 148–465 (the provider, the wallet
-   picker, connect and disconnect) and 474–512 (the receipt), with `rake.*` store keys renamed
-   `drop.*`. The comments are Rake's record: the issue numbers are Rake's issues. */
+/* Ported from dnznlabs/rake `app/src/index.html` at a5ab262, lines 148–465 (the provider) and
+   474–512 (the receipt). The comments are Rake's record: the issue numbers are Rake's issues. */
 
 /* ---- provider ------------------------------------------------------------------------------ */
-let P = null, ACC = null, CHAIN = null;
-/* `CHAIN` is a **number**, or `null` before anything has been read, and this helper is the only
-   place that decides so (#379). It used to be assigned three ways: `parseInt(…, 16)` in `load()` and
-   `String(Number(…))` in both `pickWallet` and `chainChanged`. The three name gates compare it
-   strictly against numbers (`:725`, `:762`, `:782`), so after a wallet was picked from the menu — or
-   after the same-chain `chainChanged` that Phantom emits on load — both comparisons were true on
-   every chain, `resolveName` returned `null` before asking any registry, and the page printed "names
-   resolve on mainnet and Sepolia" *while on* Sepolia. Nothing restored the number: `load()` runs once
-   from the boot IIFE and `pickWallet` → `connect()` never reaches it, so the string survived for the
-   life of the page. `eth_chainId` answers a hex string, which `Number` reads; anything unreadable
-   becomes `null` rather than `NaN`, so `CHAIN === null` stays the single "not read yet". */
-const asChain = id => {
-  if (id == null) return null;
-  const n = Number(id);
-  return Number.isFinite(n) ? n : null;
-};
-// True only when `discover` found an injected provider: the one thing `who()` reads to tell a visitor
-// with no wallet from a wallet that is there but not connected.
-let WALLET = false;
-/* Every wallet the browser announced, each `{ info, provider }` as EIP-6963 hands it over, and the
-   `rdns` of the one in use. With several announced and none remembered, `PICK` is empty and the page
-   reads through the public endpoint until Connect picks one — the same reading a visitor with no
-   wallet gets, which is what makes the menu a choice rather than a silent guess. */
-let WALLETS = [], PICK = '';
-const WALLET_KEY = 'drop.wallet';
-/* Set by `disconnect`, cleared by `connect`. A wallet without `wallet_revokePermissions` hands the
-   account back on the next load, so revoking alone does not hold: the page has to remember that the
-   visitor asked to be disconnected and stop asking (the Product Owner's requirement, 2026-11-21). */
-const OFF_KEY = 'drop.off';
-// The endpoint the landing's widget is handed in `data-rpc`: the dev `?rpc=` override when there is
-// one, and otherwise empty, in which case the mount falls back to this chain's `PUBLIC_RPC` entry for
-// a visitor with no wallet and to the injected EIP-1193 global for one who has it. Reads never
-// require a wallet; writes always do.
+/* The wallet is wallet.js's, shared's `templates/dapp/files/app/src/wallet.js` byte for byte (#45):
+   discovery, the remembered pick, connect, disconnect and what a chain change does. This page hands
+   it the store and its two redraws (`Wallet.init`, beside `store`), reads its state through the
+   getters, and asks the wallet itself for one thing only, the network switch below. */
+// The endpoint the network menu names as the read path: the dev `?rpc=` override when there is one,
+// and otherwise empty, in which case it names this chain's `PUBLIC_RPC` entry.
 let WRPC = '';
 // The page's read path when there is no wallet, and the transport behind the dev `?rpc=` override.
 const rpcProvider = (url, logWindow) => ({
@@ -140,27 +113,20 @@ const rpcProvider = (url, logWindow) => ({
     return j.result;
   }
 });
-// Which transport reads the chain: the injected provider when there is one, else this chain's public
-// endpoint, else nothing. This is the seam #275's settings page reuses to insert a user RPC URL and a
-// route choice; none of that page is here.
-const readProvider = injected => { const u = PUBLIC_RPC[CFG.chainId]; return injected || (u ? rpcProvider(u, WINDOW_FROM_QUERY ? undefined : PUBLIC_WINDOW[CFG.chainId]) : null); };
+/* The transport every read goes through: this chain's public endpoint, or nothing. This is the
+   seam #275's settings page reuses to insert a user RPC URL and a route choice; none of that page is
+   here. */
+const readProvider = () => { const u = PUBLIC_RPC[CFG.chainId]; return u ? rpcProvider(u, WINDOW_FROM_QUERY ? undefined : PUBLIC_WINDOW[CFG.chainId]) : null; };
 /* The page's own chain, never the wallet's (#375). Three reads are questions about the chain this
    document was built for, not about wherever the wallet happens to be pointed: whether a salt is
-   already taken, whether the call about to be sent would revert, and what name an address has. They
-   went through `P`, which is the wallet when there is one — so a wallet on Ethereum answered them
-   for a page built for Sepolia. Measured on 2026-11-22: MetaMask mobile **ignores the `chainId`
-   field in the call object**, so a page cannot tag a read with the chain it means and must choose
-   the transport instead.
+   already taken, whether the call about to be sent would revert, and what name an address has.
+   Measured on 2026-11-22: MetaMask mobile **ignores the `chainId` field in the call object**, so a
+   page cannot tag a read with the chain it means and must choose the transport instead.
 
-   The consequence was not a wrong message but a wrong answer: `createPredict` asked the wallet's
-   chain whether the salt was free, found it free there, and enabled **Deploy** for an address
-   already taken on the chain the document targets.
-
-   Built once, lazily, and from `readProvider(null)` so it is the same URL the no-wallet page reads.
-   A chain with no `PUBLIC_RPC` entry has nothing better to offer than the wallet, so that case falls
-   back to it rather than failing the read. */
+   Built once, lazily. A chain with no `PUBLIC_RPC` entry has nothing better to offer than the
+   wallet, so that case falls back to it rather than failing the read. */
 let PAGEP = null;
-const pageRead = () => (PAGEP ||= readProvider(null)) || P;
+const pageRead = () => (PAGEP ||= readProvider()) || Wallet.provider();
 const pcall = async (to, sig, args, types) =>
   Eth.dec(types, await pageRead().request({ method: 'eth_call', params: [{ to, data: Eth.enc(sig, args) }, 'latest'] }));
 /* Which chains have a registry this page can ask. It is a property of the **document's** chain, so
@@ -192,218 +158,46 @@ const capped = (p, cap, prune, wrap) => ({
   }
 });
 /*DEV*/
-async function discover() {
+/* The wallet, found. A dev build given `?rpc=` takes that endpoint as the wallet instead: anvil's
+   accounts are unlocked, so the write path can be driven with no extension in the browser. */
+function findWallet() {
   /*DEV*/
   if (Q.get('rpc')) {
-    P = rpcProvider(Q.get('rpc'));
-    if (Q.get('cap')) P = capped(P, Number(Q.get('cap')), Number(Q.get('prune') || 0), !!Q.get('wrap'));
-    ACC = Q.get('from') || null; WRPC = Q.get('rpc'); return;
+    WRPC = Q.get('rpc');
+    const p = rpcProvider(WRPC);
+    return Wallet.adopt(Q.get('cap') ? capped(p, Number(Q.get('cap')), Number(Q.get('prune') || 0), !!Q.get('wrap')) : p, Q.get('from') || null);
   }
   /*DEV*/
-  /* Every announcement, not the first: a visitor with two extensions had whichever announced first,
-     with no way to reach the other (decision 67). The listener is never removed, so an extension that
-     announces late is added to the list and offered on the next Connect. `info.rdns` is the identity
-     a remembered choice is stored under; `info.name` is the wallet's own string and is only ever
-     written as text. */
-  addEventListener('eip6963:announceProvider', e => {
-    const d = e && e.detail;
-    if (!d || !d.provider || !d.info || !d.info.rdns) return;
-    if (!WALLETS.some(w => w.info.rdns === d.info.rdns)) WALLETS.push(d);
-  });
-  dispatchEvent(new Event('eip6963:requestProvider'));
-  await new Promise(r => setTimeout(r, 150));
-  /* `window.ethereum` only when nothing announced: an extension that announces is reachable by its
-     own rdns, and the global is whichever one won the race for it. */
-  const remembered = WALLETS.length ? WALLETS.find(w => w.info.rdns === store.get(WALLET_KEY)) : null;
-  /* Forgotten only when wallets announced and the remembered one was not among them. A load where
-     nothing announces at all is a disabled or slow extension, not a choice withdrawn, and wiping the
-     key there would cost a visitor the wallet they picked. */
-  if (WALLETS.length && !remembered && store.get(WALLET_KEY)) store.set(WALLET_KEY, '');
-  const chosen = remembered || (WALLETS.length === 1 ? WALLETS[0] : null);
-  PICK = chosen ? chosen.info.rdns : '';
-  P = (chosen && chosen.provider) || (WALLETS.length === 0 ? window.ethereum : null) || null;
-  WALLET = !!P;
-  P = readProvider(P);
-  if (!P) return;
-  /* Only a wallet has an account to report. A public endpoint has no notion of "your account" —
-     `eth_accounts` on a dev chain answers with its own unlocked keys, which would paint a connected
-     account for a visitor who has no wallet at all. */
-  if (WALLET && !store.get(OFF_KEY)) { try { const a = await P.request({ method: 'eth_accounts' }); ACC = a[0] || null; } catch (e) {} }
-  wire();
+  return Wallet.discover();
 }
-/* The provider's two events, wired in one place because `pickWallet` wires the same pair.
+/* **A press that lands on the wrong network asks the wallet to move** (#405, the Product Owner's
+   ruling: "doesn't make sense to connect and then immediately be on the wrong network"). It follows
+   a press and nothing else — the direct button and the wallet menu's pick both arrive here, while
+   the silent reconnect at boot never does. A prompt nobody asked for on arrival is worse than the
+   bar, which is why that path is left alone.
 
-   **Each handler belongs to the provider it was attached to, and does nothing unless that provider is
-   still the one in use.** An extension cannot be un-subscribed from reliably — EIP-1193's
-   `removeListener` is optional and some wallets do not implement it — so the guard is the provider's
-   own identity, captured here and compared when the event arrives. Without it, picking wallet A and
-   then wallet B leaves A able to set `ACC` to its account while sends go through B: the page would
-   show one wallet's address and transact with another's. `readProvider` passes a wallet's object
-   through unchanged, so `p !== P` is exactly "this is not the wallet in use".
+   **The chain is re-read rather than trusted**, for the reason `tx()` re-reads it before a write:
+   the figure in hand was taken at boot or before the account approval. Painting first and prompting
+   second is deliberate — the visitor sees their account arrive, then the wallet's own dialog.
 
-   `WIRED` makes it at most once per provider, because picking the same wallet twice would otherwise
-   attach a second pair and act on every event twice. */
-const WIRED = new WeakSet();
-function wire() {
-  const p = P;
-  if (!p || !p.on || WIRED.has(p)) return;
-  WIRED.add(p);
-  /* Ignored while disconnected: a wallet that cannot revoke keeps reporting the account, and acting
-     on that would reconnect the visitor who just asked not to be. */
-  p.on('accountsChanged', a => { if (p !== P || store.get(OFF_KEY)) return; ACC = a[0] || null; who(); route(); });
-  p.on('chainChanged', id => { if (p !== P) return; chainChanged(id); });
-}
-/* Reload only when the chain actually changed (#341). Phantom's in-app browser emits `chainChanged`
-   on load with the chain the page is already reading, and reloading on every event is a page that
-   reloads for ever. `CHAIN` is the chain last read; before anything has been read there is nothing to
-   re-read, so the first event only records it. */
-/* **Kept under #403, deliberately.** Now that every read is the page's own, a wallet changing network
-   invalidates nothing the page has painted — only whether a write can be sent, which `tx()` re-reads
-   at send time anyway. So this reload is no longer load-bearing for correctness, and removing it is a
-   separate question with its own risk: this handler is what stops a reload loop in Phantom's in-app
-   browser (#341), which emits `chainChanged` on load with the chain the page is already reading.
-   Dropping a reload nobody asked to drop, in a PR about which provider serves a read, is how a
-   behaviour change arrives unannounced. */
-function chainChanged(id) {
-  const n = asChain(id);
-  if (n === null || CHAIN === null || n === CHAIN) { if (n !== null) CHAIN = n; return; }
-  location.reload();
-}
-/* `wallet_requestPermissions` first: it is what makes a wallet that supports it show its own prompt
-   again after a disconnect, where `eth_requestAccounts` would hand back the account silently. A
-   wallet that does not support it answers with an error rather than a prompt, so the older method is
-   the fallback — but not after a refusal (4001), which would prompt a second time for an answer the
-   visitor has already given. */
-async function connect() {
-  store.set(OFF_KEY, '');
-  let a = [];
-  try {
-    await P.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
-    a = await P.request({ method: 'eth_accounts' });
-  } catch (e) {
-    if (e && e.code === 4001) { who(); return; }
-    a = await P.request({ method: 'eth_requestAccounts' });
-  }
-  ACC = a[0] || null; who(); route();
-  /* **A press that lands on the wrong network asks the wallet to move** (#405, the Product Owner's
-     ruling: "doesn't make sense to connect and then immediately be on the wrong network"). It belongs
-     here and nowhere else, because `connect()` is the only path a **press** takes — the direct button
-     and the wallet menu's `pickWallet` both arrive here, while the silent reconnect at boot reads
-     `eth_accounts` on its own and never calls this. A prompt nobody asked for on arrival is worse than
-     the bar, which is why that path is left alone.
-
-     **The chain is re-read rather than trusted from `CHAIN`**, for the reason `tx()` re-reads it
-     before a write (R17): the figure in hand was taken at boot or before the account approval, and a
-     stale one either skips a switch that is needed or asks for one that is not. Painting first and
-     prompting second is deliberate — the visitor sees their account arrive, then the wallet's own
-     dialog, rather than a dialog over a page that still says `connect`.
-
-     `switchChain()` is reused whole, so a decline is silent and a `4902` gets the same "your wallet
-     doesn't know this chain" wording it has always had; on acceptance the wallet emits
-     `chainChanged` and the page reloads into its remembered wallet, connected and asking nothing. */
-  if (!ACC) return;
-  try { CHAIN = asChain(await P.request({ method: 'eth_chainId' })); } catch (e) {}
+   `switchChain()` is reused whole, so a decline is silent and a `4902` gets the same "your wallet
+   doesn't know this chain" wording it has always had; on acceptance the wallet emits
+   `chainChanged` and the page reloads into its remembered wallet, connected and asking nothing. */
+async function pressed(connecting) {
+  await connecting;
+  if (!Wallet.acc()) return;
+  await Wallet.readChain();
   if (wrongChain()) await switchChain();
-}
-/* "Phone or tablet", in the order the hints become reliable: the browser's own `mobile` boolean
-   where it exists, then the user-agent's own words, then an iPad — which reports a Mac user-agent and
-   is told apart only by having more than one touch point. */
-function isPhone() {
-  /*DEV*/
-  /* A desktop look on a phone and a phone look on a desktop, for the preview sitting of step 7a:
-     `?phone=1` takes the phone path, `?phone=0` the desktop one. Inside the fence, so the document
-     that ships cannot be talked into either. */
-  if (Q.get('phone')) return Q.get('phone') !== '0';
-  /*DEV*/
-  const n = navigator, u = n.userAgent || '';
-  if (n.userAgentData && typeof n.userAgentData.mobile === 'boolean') return n.userAgentData.mobile;
-  if (/Android|iPhone|iPad|iPod/.test(u)) return true;
-  return /Macintosh/.test(u) && n.maxTouchPoints > 1;
-}
-/* The list a phone with no wallet is offered: each link opens *this* page — this host, this path,
-   this fragment — in the wallet's own browser, where a wallet exists to connect. Only over `https:`,
-   because a link built from an `http:` or `file:` page hands the wallet somewhere it should not go,
-   and only while no wallet has been found: a visitor who has one does not need an app store.
-   The list holds the two formats read on a real device (#334). Rainbow connects and then cannot
-   answer the boot read (#342) and Trust's link host publishes no app-association file, so both are
-   off; Phantom waits on the preview of the reload fix. */
-function phoneLinks() {
-  if (WALLET || WALLETS.length || location.protocol !== 'https:' || !isPhone()) return [];
-  const here = location.host + location.pathname + location.hash;
-  const url = encodeURIComponent(location.protocol + '//' + here);
-  return [
-    ['MetaMask', 'https://metamask.app.link/dapp/' + here],
-    ['Coinbase Wallet', 'https://go.cb-w.com/dapp?cb_url=' + url],
-  ];
-}
-/* The menu's rows, one per announced wallet. A wallet's name is the wallet's own string, so it goes
-   in through `textContent` and never as markup, and its icon is not rendered at all: an `<img>` whose
-   src a third party chooses is a request this page does not need to make. */
-function noWalletMenu() {
-  km.innerHTML = '<div class="k">no wallet found — open this page in a browser with a wallet to send transactions.</div>'
-    + phoneLinks().map(([n, href]) => `<a href="${esc(href)}" target="_blank" rel="noopener">open in ${esc(n)}</a>`).join('');
-}
-function walletMenu() {
-  km.textContent = '';
-  for (const w of WALLETS) {
-    const row = document.createElement('div');
-    row.dataset.a = 'pick';
-    row.dataset.rdns = w.info.rdns;
-    row.textContent = w.info.name || w.info.rdns;
-    km.appendChild(row);
-  }
-}
-/* Picking is remembered under `drop.wallet` by `rdns`, so the next load uses it as today's single
-   wallet is used, silent `eth_accounts` included. Disconnect forgets it, and `discover` forgets it if
-   that wallet no longer announces.
-
-   **A pick is remembered only once the wallet has handed back an account.** The wallet has to be in
-   use before it can be asked — `connect` sends through `P` — so the choice is made in memory first
-   and written to the store last. A visitor who picks a wallet and then rejects or abandons its
-   prompt is left where they started: nothing stored, `PICK` empty, reads back on the public
-   endpoint, and the next Connect offering the menu again. Remembering it before the answer locked
-   such a visitor to that wallet with no control on the page to forget it, since Disconnect appears
-   only once an account is connected (Product Owner, 2026-11-21, by hand with two extensions).
-   `who()` after the revert, because `connect`'s own refusal path repaints while the pick still
-   looks live. The menu is reachable only with no account and no wallet in use (`who`), so `ACC`
-   here is this pick's answer and not an earlier wallet's. */
-async function pickWallet(rdns) {
-  const w = WALLETS.find(x => x.info.rdns === rdns);
-  if (!w) return;
-  const was = { PICK, P, WALLET, CHAIN };
-  PICK = rdns;
-  P = readProvider(w.provider); WALLET = true;
-  wire();
-  try { CHAIN = asChain(await P.request({ method: 'eth_chainId' })); } catch (e) {}
-  /* `finally`, not a plain sequence: a wallet whose `eth_requestAccounts` throws must not leave the
-     pick behind either, and the error still reaches the caller after the revert. */
-  try {
-    await connect();
-  } finally {
-    if (ACC) store.set(WALLET_KEY, rdns);
-    else { PICK = was.PICK; P = was.P; WALLET = was.WALLET; CHAIN = was.CHAIN; who(); }
-  }
 }
 // Wallets keep a network per site, so the extension's own picker may not move this page; asking does.
 // A successful switch lands in the chainChanged reload.
 async function switchChain() {
-  try { await P.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x' + Number(CFG.chainId).toString(16) }] }); }
+  try { await Wallet.provider().request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x' + Number(CFG.chainId).toString(16) }] }); }
   catch (e) {
     if (e && e.code === 4001) return;
     nm.hidden = false;
     nm.lastElementChild.textContent = e && e.code === 4902 ? `your wallet doesn't know ${cname(CFG.chainId)} — add it there first` : 'the wallet refused the switch';
   }
-}
-// Revoking (EIP-2255) is what survives a reload; a wallet without it hands the account back next load.
-async function disconnect() {
-  /* Set before the revoke, not after: the mark is what holds across a reload, and a revoke that
-     throws must not leave the page connected to a wallet the visitor has dismissed. */
-  store.set(OFF_KEY, '1');
-  try { await P.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] }); } catch (e) {}
-  /* The choice is forgotten too, so the next Connect offers the menu again rather than silently
-     reconnecting the wallet the visitor has just disconnected (decision 67). */
-  if (WALLETS.length > 1) { PICK = ''; store.set(WALLET_KEY, ''); WALLET = false; P = readProvider(null); }
-  ACC = null; who(); route();
 }
 /* **Through the page's own provider** (#403). This is one function and **eighteen call sites** — the
    whole of the page's state reading — and it used to go through `P`, which is a wallet's endpoint when
@@ -441,6 +235,7 @@ async function waitReceipt(hash, ms) {
   }
   /* The deadline. `P !== pageRead()` is the whole test for "there is a second endpoint to ask": with
      no wallet they are the same object and asking twice would learn nothing. */
+  const P = Wallet.provider();
   if (P && P !== pageRead()) {
     try {
       const rc = await P.request({ method: 'eth_getTransactionReceipt', params: [hash] });   /* allow: the deadline ask (#403) */
@@ -464,12 +259,12 @@ const txSay = (label, text, cls) => {
 async function tx(to, sig, args, opts) {
   const o = opts || {}, label = o.label || sig.slice(0, sig.indexOf('(')) || 'send';
   // A null `from` is not refused everywhere: anvil fills in its first account and sends.
-  if (!ACC) { txSay(label, 'connect a wallet to send', 'bad'); return { ok: false, stage: 'preflight', text: 'no account' }; }
+  if (!Wallet.acc()) { txSay(label, 'connect a wallet to send', 'bad'); return { ok: false, stage: 'preflight', text: 'no account' }; }
   // An empty `sig` is a plain payment: no calldata, so `receive()` takes it — the seed button.
   /* From Rake at a5ab262, 524–547: the write names its chain, the wallet's chain is read before the
      preflight so a mismatch is named as one (Rake #375), and the preflight is the page's own chain. */
-  const params = { from: ACC, to, data: sig ? Eth.enc(sig, args) : '0x', chainId: '0x' + Number(CFG.chainId).toString(16), ...(o.value ? { value: '0x' + BigInt(o.value).toString(16) } : {}) };
-  const on = asChain(await P.request({ method: 'eth_chainId' }));
+  const params = { from: Wallet.acc(), to, data: sig ? Eth.enc(sig, args) : '0x', chainId: '0x' + Number(CFG.chainId).toString(16), ...(o.value ? { value: '0x' + BigInt(o.value).toString(16) } : {}) };
+  const on = await Wallet.readChain();
   if (String(on) !== String(CFG.chainId)) {
     const text = `your wallet is on ${cname(on)} — this app lives on ${cname(CFG.chainId)}`;
     txSay(label, text, 'bad');
@@ -479,7 +274,7 @@ async function tx(to, sig, args, opts) {
   try { await pageRead().request({ method: 'eth_call', params: [params, 'latest'] }); }
   catch (e) { const text = txError(e); txSay(label, text, 'bad'); return { ok: false, stage: 'preflight', text }; }
   let hash;
-  try { hash = await P.request({ method: 'eth_sendTransaction', params: [params] }); }
+  try { hash = await Wallet.send(params); }
   catch (e) { const text = txError(e); txSay(label, text, 'bad'); return { ok: false, stage: 'send', text }; }
   txSay(label, `sent · waiting for the block · ${ext('tx', hash, short(hash))}`);
   const rc = await waitReceipt(hash, POLL_MS);
@@ -540,7 +335,7 @@ function wctl(key, label, w) {
 function sctl(key, label, w, off) {
   WRITES.set(key, w);
   const cls = `btn${w.sm === false ? '' : ' sm'}${w.hold ? ' sec hold' : ''}`;
-  if (!ACC) return `<button class="${cls} off" disabled title="connect a wallet to send">${label}</button>`;
+  if (!Wallet.acc()) return `<button class="${cls} off" disabled title="connect a wallet to send">${label}</button>`;
   return off ? `<button class="${cls} off" disabled>${label}</button>` : `<button class="${cls}" data-send="${key}">${w.hold ? `<span>${label}</span>` : label}</button>`;
 }
 /* One handler for all of them. After a write lands the view is read again from the chain rather than
@@ -598,7 +393,7 @@ function holdToFire(b, fire) {
 
 const short = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
 const cname = id => CHAINS[id] || 'chain ' + id;
-const wrongChain = () => !!CHAIN && String(CHAIN) !== String(CFG.chainId);
+const wrongChain = () => !!Wallet.chain() && String(Wallet.chain()) !== String(CFG.chainId);
 // Every address and tx hash the page prints goes through here: a link where the chain has an
 // explorer, plain text with the full value in the title elsewhere.
 // An address carries `data-addr`, which is what lets `nameSweep` replace the ones that have a name.
@@ -609,30 +404,46 @@ const ext = (kind, v, text) => {
 };
 
 /* ---- header --------------------------------------------------------------------------------- */
+/* The connect menu is built as nodes, never as markup: a wallet's name is the wallet's own string,
+   so it goes in through `textContent`, and its icon is not rendered at all — an <img> whose src a
+   third party chooses is a request this page does not need to make. The rows are wallet.js's
+   (`menuRows`, which with no account is a pick per wallet, or why there is none and a phone's
+   links); how they look is this page's. Disconnect stays in `#who-menu`, from layout.html. */
+function walletMenu() {
+  km.textContent = '';
+  for (const r of Wallet.menuRows()) {
+    const el = document.createElement(r.kind === 'link' ? 'a' : 'div');
+    el.textContent = r.text;
+    if (r.kind === 'pick') Object.assign(el.dataset, { a: 'pick', rdns: r.rdns });
+    if (r.kind === 'note') el.className = 'k';
+    if (r.kind === 'link') { el.href = r.href; el.target = '_blank'; el.rel = 'noopener'; }
+    km.appendChild(el);
+  }
+}
 function who() {
   const b = document.getElementById('who');
-  b.textContent = ACC ? short(ACC) : 'connect';
-  b.title = ACC || '';
+  const acc = Wallet.acc();
+  b.textContent = acc ? short(acc) : 'connect';
+  b.title = acc || '';
   /* Rake at a5ab262, 1300–1336: Connect is a connection with one wallet, a choice with several and
      none remembered, and a sentence with none. */
-  b.onclick = ACC ? e => { e.stopPropagation(); toggle(wm); }
-    : WALLET ? connect
-    : WALLETS.length > 1 ? e => { e.stopPropagation(); walletMenu(); toggle(km); }
-    : e => { e.stopPropagation(); noWalletMenu(); toggle(km); };
-  if (!ACC) wm.hidden = true;
+  b.onclick = acc ? e => { e.stopPropagation(); toggle(wm); }
+    : Wallet.connected() ? () => pressed(Wallet.connect())
+    : e => { e.stopPropagation(); walletMenu(); toggle(km); };
+  if (!acc) wm.hidden = true;
   const pill = document.getElementById('net'), wrong = wrongChain();
-  document.getElementById('netname').textContent = CHAIN ? cname(CHAIN) : cname(CFG.chainId);
-  /* Without a wallet `CHAIN` is the public endpoint's answer, so the switch is a wallet's alone. A
-     chain with no `PUBLIC_RPC` entry has no read path to name: `P` is null there. */
+  document.getElementById('netname').textContent = Wallet.chain() ? cname(Wallet.chain()) : cname(CFG.chainId);
+  /* Without a wallet there is no wallet chain, so the switch is a wallet's alone. A chain with no
+     `PUBLIC_RPC` entry has no read path to name. */
   const pub = PUBLIC_RPC[CFG.chainId], read = WRPC || pub;
   // The networks the page can read, in labelled groups and chosen by URL, then the wallet under a
   // heavier rule, which only has to agree with it. The switch row stays last: `switchChain` writes its refusal into `lastElementChild`.
   nm.innerHTML = netRows()
     + '<div class="h sep">wallet</div>'
-    + (!WALLET ? '<div class="k">none found</div>' + (read ? `<div class="k">reads go through ${new URL(read).host}</div>` : '')
-      : !CHAIN ? '<div class="k">not reachable</div>'
-      : !wrong ? `<div class="k">on ${cname(CHAIN)}</div>`
-      : `<div class="k">on ${cname(CHAIN)}. Transactions go through your wallet, so it has to be on ${cname(CFG.chainId)} too.</div>`
+    + (!Wallet.connected() ? '<div class="k">none found</div>' + (read ? `<div class="k">reads go through ${new URL(read).host}</div>` : '')
+      : !Wallet.chain() ? '<div class="k">not reachable</div>'
+      : !wrong ? `<div class="k">on ${cname(Wallet.chain())}</div>`
+      : `<div class="k">on ${cname(Wallet.chain())}. Transactions go through your wallet, so it has to be on ${cname(CFG.chainId)} too.</div>`
         + `<div data-a="switch">switch wallet to ${cname(CFG.chainId)}</div>`);
   pill.classList.toggle('warn', wrong);
   pill.title = wrong ? `expected ${cname(CFG.chainId)}` : '';
@@ -660,7 +471,8 @@ const NAMES = [
 ];
 const NAMED = new Map();
 const NAME_GATE = 'names resolve on mainnet and Sepolia';
-const nameChain = () => CHAIN === 1 || CHAIN === 11155111;
+/* The document's chain, by #375's rule, not the wallet's: names are read through `pageRead`. */
+const nameChain = namesHere;
 /* EIP-137. Here rather than in the model: only the name path needs it, and it never runs on anvil. */
 const namehash = name => {
   let node = '0'.repeat(64);
@@ -753,6 +565,11 @@ async function copyClick(e) {
 addEventListener('click', copyClick, true); addEventListener('keydown', copyClick, true);
 /* localStorage is a privilege, not a given: a private window or a blocked origin throws on read. */
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+/* wallet.js keys its two values by `Model.storeKey` (`wallet`, `off`); before #45 this page kept them
+   under `drop.wallet` and `drop.off`. Carried over once, so a remembered pick survives the change
+   and a visitor who disconnected is not silently reconnected by it. */
+for (const k of ['wallet', 'off']) { const old = store.get('drop.' + k); if (old !== null) { if (store.get(Model.storeKey(k)) === null) store.set(Model.storeKey(k), old); try { localStorage.removeItem('drop.' + k); } catch (e) {} } }
+Wallet.init({ store, onAccount: who, onChain: route });
 /* Ported from dnznlabs/rake `app/src/index.html` at a5ab262, 1125–1140 (Rake #328): one key per chain,
    because through the gateway a project's chains share an origin, and an address visited on one chain
    may be another contract, or none, on the next. The unkeyed value is adopted once as this chain's. */
@@ -830,8 +647,7 @@ const amt = (d, wei) => Model.amount(wei, unitOf(d));
 async function load() {
   /* Rake at a5ab262, 1340–1356 (Rake #403): the wallet's chain is guarded and never gates the boot,
      because nothing here reads through the wallet. A wrong chain costs the writes, which `tx()`
-     refuses, and `chainBar()` says so above the view. */
-  try { CHAIN = asChain(await P.request({ method: 'eth_chainId' })); } catch (e) { CHAIN = null; }
+     refuses, and `chainBar()` says so above the view. `Wallet.discover` has read it already. */
   const [[featured], blk, version] = await Promise.all([
     call(CFG.factory, 'predict(bytes32)', [CFG.featuredSalt], ['address']),
     pageRead().request({ method: 'eth_getBlockByNumber', params: ['latest', false] }),
@@ -865,8 +681,8 @@ async function loadDrop(addr, at = 'latest') {
     ]);
     d.unit = { token: d.snap.token, symbol: sym, decimals: dec };
   }
-  if (ACC) {
-    const [mine] = await call(addr, 'allocationOf(address)', [ACC], [Model.ENTRY_T], at);
+  if (Wallet.acc()) {
+    const [mine] = await call(addr, 'allocationOf(address)', [Wallet.acc()], [Model.ENTRY_T], at);
     d.mine = asEntry(mine);
   }
   return d;
@@ -889,17 +705,17 @@ async function settledDrop(addr) {
    EOA owner answers `0x` and a contract without the function reverts with `0x`, and both must read
    as "not a vault" rather than throw. */
 async function signsFor(addr) {
-  if (!addr || addr === ZERO || !ACC) return false;
+  if (!addr || addr === ZERO || !Wallet.acc()) return false;
   try {
-    const r = await pageRead().request({ method: 'eth_call', params: [{ to: addr, data: Eth.enc('isOwner(address)', [ACC]) }, 'latest'] });
+    const r = await pageRead().request({ method: 'eth_call', params: [{ to: addr, data: Eth.enc('isOwner(address)', [Wallet.acc()]) }, 'latest'] });
     return !!r && r !== '0x' && BigInt(r) === 1n;
   } catch (e) { return false; }
 }
 async function ownerView(d) {
-  if (!ACC) return 'visitor';
-  if (same(ACC, d.snap.owner)) return 'owner';
+  if (!Wallet.acc()) return 'visitor';
+  if (same(Wallet.acc(), d.snap.owner)) return 'owner';
   if (d.snap.owner !== ZERO && await signsFor(d.snap.owner)) return 'vault';
-  if (same(ACC, d.pending)) return 'pending';
+  if (same(Wallet.acc(), d.pending)) return 'pending';
   return 'visitor';
 }
 
@@ -932,11 +748,11 @@ function ticks(d) {
 }
 
 /* ---- rows, the ledger, the meta -------------------------------------------------------------- */
-const verdictOf = (d, e) => Model.verdict(e, d.snap, now(), ACC);
+const verdictOf = (d, e) => Model.verdict(e, d.snap, now(), Wallet.acc());
 const stCls = k => k === 'open' ? 'ok' : k === 'revoked' ? 'amber' : k === 'expired' || k === 'short' ? 'err' : '';
 const cellCls = e => BigInt(e.revokedAt) !== 0n ? 'revoked' : BigInt(e.claimed) > 0n ? 'claimed' : '';
 const glyph = e => `<span class="glyph c ${cellCls(e)}"></span>`;
-const isYou = a => ACC && String(a).toLowerCase() === String(ACC).toLowerCase();
+const isYou = a => Wallet.acc() && String(a).toLowerCase() === String(Wallet.acc()).toLowerCase();
 /* One kind of log, for one address, from step 7's read — null until it has landed. */
 const logFor = (kind, who) => (S.acts || []).find(a => a.kind === kind && String(a.who).toLowerCase() === String(who).toLowerCase()) || null;
 /* `· Nd ago · tx`, but only once the block's own timestamp is in hand: an age is the chain's or it
@@ -1022,32 +838,32 @@ function meta(d) {
 function claimHTML(d) {
   const v = verdictOf(d, d.mine);
   const e = d.mine, due = e ? BigInt(e.allocated) - BigInt(e.claimed) : 0n;
-  const log = !ACC || !e ? null : v.k === 'revoked' ? logFor('revoked', ACC) : logFor('claimed', ACC);
+  const log = !Wallet.acc() || !e ? null : v.k === 'revoked' ? logFor('revoked', Wallet.acc()) : logFor('claimed', Wallet.acc());
   /* A revoked entry's `allocated` is zero in the struct, so its figure comes from the `Revoked`
      log or not at all — a struck-through `Ξ0.0000` would be a true reading of the wrong thing. */
-  const was = v.k === 'revoked' ? revokedAmount(ACC) : null;
-  const amount = !ACC || !e ? '—'
+  const was = v.k === 'revoked' ? revokedAmount(Wallet.acc()) : null;
+  const amount = !Wallet.acc() || !e ? '—'
     : v.k === 'revoked' ? (was == null ? '—' : esc(amt(d, was)))
     : v.k === 'claimed' ? esc(amt(d, e.claimed))
     : BigInt(e.allocated) === 0n ? '—'
     : esc(amt(d, due));
   if (v.k === 'disconnected') return '<p class="yours">connect a wallet to see what is yours here.</p>';
-  if (v.k === 'none') return OWNS() ? '' : `<p class="yours">nothing is listed here for ${esc(short(ACC))}. If you expect to be, ask whoever runs the drop: this page cannot add you.</p>`;
+  if (v.k === 'none') return OWNS() ? '' : `<p class="yours">nothing is listed here for ${esc(short(Wallet.acc()))}. If you expect to be, ask whoever runs the drop: this page cannot add you.</p>`;
   const amtCls = v.k === 'open' ? ' ac' : '';
   /* An entry claimed in part: the earlier claim's age and transaction belong to the claimed part,
      not to the verdict on what is left. */
   const part = !!e && due > 0n && BigInt(e.claimed) > 0n;
-  let h = `<div class="claim"><div class="hd"><div>${eyebrow(`your claim · ${esc(short(ACC))}`)}`
+  let h = `<div class="claim"><div class="hd"><div>${eyebrow(`your claim · ${esc(short(Wallet.acc()))}`)}`
     + `<span class="verdict${v.cls ? ' ' + v.cls : ''}">${esc(v.text)}${part ? '' : since(log)}</span>`
     + `</div><div class="amt${amtCls}">${amount}</div></div>`;
   if (v.warn) h += `<div class="status warn">${esc(v.warn)}</div>`;
   if (part) h += `<div class="status">you have already claimed ${esc(amt(d, e.claimed))} of this entry's ${esc(amt(d, e.allocated))}${since(log)}; ${esc(amt(d, due))} is what is left to claim.</div>`;
   if (v.k === 'open') {
     h += `<div class="acts">${sctl('claim', 'Claim (1 transaction)', { to: d.addr, sig: 'claim()', args: () => [], label: 'claim', sm: false })}`
-      + `<span class="status">you pay the gas; the drop sends ${esc(amt(d, due))} to ${esc(short(ACC))} in the same transaction</span></div>`
+      + `<span class="status">you pay the gas; the drop sends ${esc(amt(d, due))} to ${esc(short(Wallet.acc()))} in the same transaction</span></div>`
       + '<div class="cannot">a claim takes nothing from you: no value, no approval, and it can pay only the listed address.</div>';
   } else if (v.k === 'claimed') {
-    h += `<div class="acts"><span class="status">done. ${esc(amt(d, e.claimed))} went to ${esc(short(ACC))}; a claim is final and the entry stays in the table as the record.</span></div>`;
+    h += `<div class="acts"><span class="status">done. ${esc(amt(d, e.claimed))} went to ${esc(short(Wallet.acc()))}; a claim is final and the entry stays in the table as the record.</span></div>`;
   }
   return h + '</div>';
 }
@@ -1355,7 +1171,7 @@ function window1(address, topics, a, b, prov) {
 async function logs(address, topics, fromBlock, toBlock, prov) {
   const from = Number(BigInt(fromBlock));
   let hi = toBlock == null ? await head() : Number(toBlock);
-  /* The transport's own figure when it has one (#391): `P` is the page's read provider for a visitor
+  /* The transport's own figure when it has one (#391): `prov` is the page's read provider for a visitor
      with no wallet, and a wallet's provider otherwise, where 10,000 is the only safe guess. */
   let size = (prov && prov.logWindow) || WINDOW_START, spent = 0;
   const out = [];
@@ -1599,11 +1415,11 @@ const actsHTML = d => (S.acts.length ? histRows(d, S.acts)
 /* Ported from dnznlabs/rake `app/src/index.html` at a5ab262, 1655–1739 and 2305–2359, for one
    section: the lines under a read that does not reach the drop's first block, and `load older`,
    the one read that goes through the wallet (Rake #400). `S.h` is Rake's `DS.h`. */
-const press = () => WALLET ? ' · <button class="link older">load older</button>' : '';
+const press = () => Wallet.connected() ? ' · <button class="link older">load older</button>' : '';
 const readWhole = () => !!(S.h && S.h.partial == null && S.h.whole);
 const moreLine = () => {
   if (readWhole()) return '';
-  if (!WALLET) return '<div class="help">connect a wallet to load more</div>';
+  if (!Wallet.connected()) return '<div class="help">connect a wallet to load more</div>';
   return (S.h && S.h.partial == null) ? `<div class="help">this read covers the last 24 hours${press()}</div>` : '';
 };
 const emptyLine = (all, day) => readWhole() ? all : day;
@@ -1617,7 +1433,7 @@ function partialLine() {
   /* Out of budget: everything above is read, the rest is one press away. Unchanged, and #165's
      budget is untouched by this task. */
   if (!w) {
-    return WALLET
+    return Wallet.connected()
       ? `<div class="notice">history before block ${S.h.partial} not loaded${press()}</div>`
       : `<div class="notice">this read stopped at block ${S.h.partial}, short of a full day</div>`;
   }
@@ -1654,7 +1470,7 @@ async function older() {
   let add;
   /* **The press is the only thing that reads through the wallet** (Rake #400). It may reach below the
      day the page already painted; if it cannot, what is painted stays and the lines say why. */
-  try { add = await logs(d.addr, ACT_TOPICS(), from, to, WALLET ? P : pageRead()); } catch (e) {
+  try { add = await logs(d.addr, ACT_TOPICS(), from, to, Wallet.connected() ? Wallet.provider() : pageRead()); } catch (e) {
     if (S.drop === d) failed();
     return;
   }
@@ -1720,14 +1536,14 @@ async function minedrops() {
   /* **The wallet's provider, explicitly** (Rake at a5ab262, 2971–2986, from Rake #400): the one scan
      no 24-hour floor bounds, from the factory block, whose depth is the wallet's to give. A truncated
      scan says so rather than showing fewer. */
-  const found = await logs(CFG.factory, [topic(CREATED), null, word(ACC)], CFG.factoryBlock || '0x0', null, P);
+  const found = await logs(CFG.factory, [topic(CREATED), null, word(Wallet.acc())], CFG.factoryBlock || '0x0', null, Wallet.provider());
   const out = [];
   for (const l of found.logs) {
     const addr = topicAddr(l.topics[1]);
     S.mineBlocks[addr.toLowerCase()] = l.blockNumber;
     try {
       const d = await loadDrop(addr);
-      if (!d.missing && String(d.snap.owner).toLowerCase() === String(ACC).toLowerCase()) out.push(d);
+      if (!d.missing && String(d.snap.owner).toLowerCase() === String(Wallet.acc()).toLowerCase()) out.push(d);
     } catch (e) {}
   }
   out.partial = found.partial;
@@ -1750,9 +1566,9 @@ const listRow = d => {
 
 async function list() {
   const tabs = [['yours', 'for you'], ['mine', 'mine'], ['recent', 'recent']];
-  if (!ACC && S.tab !== 'recent') S.tab = 'recent';
+  if (!Wallet.acc() && S.tab !== 'recent') S.tab = 'recent';
   V.innerHTML = eyebrow('drops')
-    + `<div class="tabs">${tabs.map(([k, label]) => `<button class="tab${S.tab === k ? ' on' : ''}" data-tab="${k}"${!ACC && k !== 'recent' ? ' disabled title="connect a wallet"' : ''}>${label}</button>`).join('')}<a class="tab new" href="#/create">create +</a></div>`
+    + `<div class="tabs">${tabs.map(([k, label]) => `<button class="tab${S.tab === k ? ' on' : ''}" data-tab="${k}"${!Wallet.acc() && k !== 'recent' ? ' disabled title="connect a wallet"' : ''}>${label}</button>`).join('')}<a class="tab new" href="#/create">create +</a></div>`
     + '<div id="rows"><div class="notice">reading the chain…</div></div>';
   V.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { S.tab = b.dataset.tab; list(); }; });
   const slot = document.getElementById('rows');
@@ -1768,8 +1584,8 @@ async function list() {
   }
   if (!document.getElementById('rows')) return;
   if (!items.length) {
-    slot.innerHTML = notice(S.tab === 'mine' ? `nothing on ${cname(CFG.chainId)} is owned by ${ext('address', ACC, short(ACC))}.`
-      : S.tab === 'yours' ? `no drop this page knows of on ${cname(CFG.chainId)} lists ${ACC ? ext('address', ACC, short(ACC)) : 'you'}. A drop finds you by its address: paste one below.`
+    slot.innerHTML = notice(S.tab === 'mine' ? `nothing on ${cname(CFG.chainId)} is owned by ${ext('address', Wallet.acc(), short(Wallet.acc()))}.`
+      : S.tab === 'yours' ? `no drop this page knows of on ${cname(CFG.chainId)} lists ${Wallet.acc() ? ext('address', Wallet.acc(), short(Wallet.acc())) : 'you'}. A drop finds you by its address: paste one below.`
       : 'no drop opened yet. Paste an address below, or <a href="#/create">create one</a>.') + loadBox();
     loadField();
     return;
@@ -2225,7 +2041,7 @@ function bindDrawer(d, repaint) {
 /* ---- create ---------------------------------------------------------------------------------- */
 /* One step (design brief § 4.6). The draft survives a repaint and a landed create clears it. */
 let DRAFT = null, PRED = 0;
-const newDraft = () => ({ name: '', token: '', tokenRes: null, owner: ACC || '', deadline: '', strict: false, seed: '', n: '1', predicted: null, taken: false, salt: null });
+const newDraft = () => ({ name: '', token: '', tokenRes: null, owner: Wallet.acc() || '', deadline: '', strict: false, seed: '', n: '1', predicted: null, taken: false, salt: null });
 /* Decision 26 and #13: why a contract's bare `.transfer()` cannot seed a drop. */
 const SEEDING = "A wallet, or a contract that uses <code>call</code>, can send the asset to the drop once it exists; a contract's bare <code>.transfer()</code> or <code>.send()</code> cannot — the drop's <code>receive()</code> reads a storage slot the 2,300-gas stipend does not cover.";
 /* A token names itself, or it does not: both reads are soft, and a token that answers neither still
@@ -2268,7 +2084,7 @@ async function createPredict() {
   if (!slot) return;
   if (!Number.isInteger(n) || n < 1) { slot.innerHTML = ''; createCheck(); return; }
   createCheck();
-  const salt = Model.salt(ACC, n);
+  const salt = Model.salt(Wallet.acc(), n);
   try {
     const [addr] = await call(CFG.factory, 'predict(bytes32)', [salt], ['address']);
     const code = await pageRead().request({ method: 'eth_getCode', params: [addr, 'latest'] });
@@ -2283,9 +2099,9 @@ async function createPredict() {
   nameSweep();
 }
 function createView() {
-  if (!ACC) { V.innerHTML = eyebrow('create a drop') + notice('Connect a wallet to create a drop: the salt carries the sender in its top 20 bytes, so the address cannot be predicted without one.'); return; }
+  if (!Wallet.acc()) { V.innerHTML = eyebrow('create a drop') + notice('Connect a wallet to create a drop: the salt carries the sender in its top 20 bytes, so the address cannot be predicted without one.'); return; }
   if (!DRAFT) DRAFT = newDraft();
-  if (!DRAFT.owner) DRAFT.owner = ACC;
+  if (!DRAFT.owner) DRAFT.owner = Wallet.acc();
   const D = DRAFT, isE = !D.token.trim();
   const tokenLine = isE ? 'ETH · recipients claim ether' : isAddr(D.token) ? (D.tokenRes || 'reading the token…') : '';
   V.innerHTML = eyebrow('create a drop')
@@ -2385,7 +2201,7 @@ function chainBar() {
   if (!el) return;
   if (!wrongChain()) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  el.innerHTML = `<div class="notice warn">Your wallet is on ${cname(CHAIN)}, and this page is ${cname(CFG.chainId)}. Reading works; sending does not — every control that writes will refuse until the wallet is on ${cname(CFG.chainId)}. <button class="link" id="sw">Switch network</button>${enabled(CHAIN) ? ` · <a class="link" href="${esc(chainHref(CHAIN))}">open drop on ${cname(CHAIN)}</a>` : ''}</div>`;
+  el.innerHTML = `<div class="notice warn">Your wallet is on ${cname(Wallet.chain())}, and this page is ${cname(CFG.chainId)}. Reading works; sending does not — every control that writes will refuse until the wallet is on ${cname(CFG.chainId)}. <button class="link" id="sw">Switch network</button>${enabled(Wallet.chain()) ? ` · <a class="link" href="${esc(chainHref(Wallet.chain()))}">open drop on ${cname(Wallet.chain())}</a>` : ''}</div>`;
   const b = document.getElementById('sw');
   if (b) b.onclick = switchChain;
 }
@@ -2410,7 +2226,7 @@ async function routeIn(h, tok) {
   /* Rake #403: not "no wallet found" — `readProvider` returns the chain's public endpoint whenever
      there is one, so this fires only with no endpoint and no wallet. The wrong-chain refusal is not
      here either: every read is this document's chain, and `tx()` refuses the writes. */
-  if (!P) { V.innerHTML = notice(`This page has no way to read ${cname(CFG.chainId)}: no endpoint is configured for it, and no wallet is present to read through.`); return; }
+  if (!pageRead()) { V.innerHTML = notice(`This page has no way to read ${cname(CFG.chainId)}: no endpoint is configured for it, and no wallet is present to read through.`); return; }
   chainBar();
   if (S.error) { V.innerHTML = notice(`could not read the factory at ${CFG.factory}: ${esc(S.error)}`, 'err'); return; }
   if (!S.loaded) return;
@@ -2463,15 +2279,15 @@ const tb = document.getElementById('theme-btn'), tm = document.getElementById('t
 const menus = [tm, wm, nm, km], toggle = m => menus.forEach(x => x.hidden = x === m ? !x.hidden : true);
 tb.onclick = e => { e.stopPropagation(); toggle(tm); const t = localStorage.getItem('theme') || 'system'; tm.querySelectorAll('div').forEach(d => d.className = d.dataset.t === t ? 'on' : ''); };
 tm.onclick = e => { const t = e.target.dataset.t; if (!t) return; localStorage.setItem('theme', t); const d = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme:dark)').matches); document.documentElement.className = d ? 'dark' : ''; tm.hidden = true; };
-wm.onclick = e => { if (e.target.dataset.a === 'off') { wm.hidden = true; disconnect(); } };
+wm.onclick = e => { if (e.target.dataset.a === 'off') { wm.hidden = true; Wallet.disconnect(); } };
 document.getElementById('net').onclick = e => { e.stopPropagation(); toggle(nm); if (!nm.hidden) liveCheck(); };
 nm.onclick = e => { e.stopPropagation(); if (e.target.dataset.a === 'switch') switchChain(); };
-km.onclick = e => { e.stopPropagation(); if (e.target.dataset.a === 'pick') { km.hidden = true; pickWallet(e.target.dataset.rdns); } };
+km.onclick = e => { e.stopPropagation(); if (e.target.dataset.a === 'pick') { km.hidden = true; pressed(Wallet.usePick(e.target.dataset.rdns)); } };
 document.addEventListener('click', () => toggle(null)); document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(null); });
 
 (async () => {
-  await discover();
-  if (P) { try { await load(); } catch (e) { S.error = (e && e.message) || String(e); } }
+  await findWallet();
+  if (pageRead()) { try { await load(); } catch (e) { S.error = (e && e.message) || String(e); } }
   who(); route();
 })();
 </script>

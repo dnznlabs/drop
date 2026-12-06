@@ -41,13 +41,13 @@ const GRIT = { token: A2, symbol: 'GRIT', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
-  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict', 'windows']);
+  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
   /* The file declares no other callable: the inlined build has no module boundary, so a stray
      helper would land in index.html's scope under whatever name it was given. */
   const declared = source.split('\n').filter(line => line.includes('function ')).length;
   assert.equal(declared, exported.length);
-  /* The two type strings are exports too, and the twenty-two are the whole surface. */
-  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict', 'windows']);
+  /* The two type strings and `GATEWAYS` are exports too, and the twenty-six are the whole surface. */
+  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
 });
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {
@@ -347,4 +347,24 @@ test('parseRevoke: what the contract would refuse, and what comes back', () => {
   assert.equal(good.back, ETH / 4n);
   assert.equal(good.why, '1 entry · Ξ0.2500 back to the surplus');
   assert.equal(waiting.cls, 'warn');
+});
+
+/* Ported from shared's test/model.test.mjs at 96cc055 with the two helpers (#45). */
+test('pickWallet takes the remembered wallet, or the only one, or nothing', () => {
+  const w = r => ({ info: { rdns: r, name: r.toUpperCase() }, provider: { r } });
+  const a = w('io.a'), b = w('io.b');
+  assert.equal(Model.pickWallet([a, b], 'io.b'), b);
+  assert.equal(Model.pickWallet([a], ''), a);
+  assert.equal(Model.pickWallet([a], 'io.gone'), a);
+  /* Several announced and none remembered: a choice, not a guess. */
+  assert.equal(Model.pickWallet([a, b], ''), null);
+  assert.equal(Model.pickWallet([a, b], 'io.gone'), null);
+  assert.equal(Model.pickWallet([], 'io.a'), null);
+  assert.equal(Model.pickWallet(undefined, ''), null);
+});
+test('storeKey scopes a chain-bound value and leaves a preference alone', () => {
+  assert.equal(Model.storeKey('seen', 11155111), 'seen.11155111');
+  for (const name of ['theme', 'wallet', 'off']) assert.equal(Model.storeKey(name), name);
+  assert.equal(Model.storeKey('theme', ''), 'theme');
+  assert.equal(Model.storeKey('theme', null), 'theme');
 });

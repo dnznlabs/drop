@@ -45,7 +45,7 @@ test('the shipped bundle has no phone switch', () => {
      so it lives inside the fence. */
   assert.equal(count(SHIPPED, "phone="), 0, 'the phone switch survived the strip and would ship on chain');
   assert.equal(count(SHIPPED, "Q.get('phone')"), 0);
-  assert.equal(count(PAGE, "Q.get('phone')"), 2, 'the switch is gone from the source, so the preview cannot show both looks');
+  /* The source-side count went with #45: `isPhone` is wallet.js's now, which has no `?phone=` switch. */
 });
 
 test('the shipped bundle keeps rpcProvider and drops capped', () => {
@@ -109,11 +109,11 @@ test('the network menu offers a switch and names an endpoint only where there is
   const body = SHIPPED.slice(from, SHIPPED.indexOf('\n}\n', from));
 
   // The wallet section is one chain of ternaries, no wallet first: everything after that branch,
-  // the switch and every line naming `CHAIN` as the wallet's, is reached only with a wallet.
+  // the switch and every line naming `Wallet.chain()` as the wallet's, is reached only with a wallet.
   // Every position is required to be found before it is compared: a missing guard is -1, and
   // anything is greater than that.
-  const none = body.indexOf('(!WALLET ? \'<div class="k">none found');
-  const right = body.indexOf('!wrong ?', none), sw = body.indexOf('data-a="switch"'), named = body.indexOf('on ${cname(CHAIN)}');
+  const none = body.indexOf('(!Wallet.connected() ? \'<div class="k">none found');
+  const right = body.indexOf('!wrong ?', none), sw = body.indexOf('data-a="switch"'), named = body.indexOf('on ${cname(Wallet.chain())}');
   assert.ok(none > 0, 'the wallet section opens on the no-wallet branch');
   assert.ok(right > none, 'a wallet on this chain has its own branch');
   assert.ok(sw > right, 'no wallet, so nothing to switch; a wallet on this chain, neither');
@@ -130,12 +130,10 @@ test('the menu names the dev override ahead of the public endpoint', () => {
   assert.ok(body.includes('new URL(read).host'), 'the row names whichever endpoint is actually read');
 });
 
-test('discover routes whatever it found through readProvider', () => {
-  const from = SHIPPED.indexOf('async function discover');
-  const to = SHIPPED.indexOf('async function connect');
-  assert.ok(from >= 0 && to > from, 'discover and connect are no longer both in the shipped page');
-  assert.ok(
-    SHIPPED.slice(from, to).includes('readProvider(P)'),
-    'discover no longer passes its provider through readProvider, so no-wallet reads fall back to nothing',
-  );
+test('every read goes through readProvider first, and reaches the wallet only where it has nothing', () => {
+  /* Since #45 the wallet is wallet.js's and holds only a wallet; the public endpoint is `pageRead`'s,
+     so this is where a visitor with no wallet gets a transport. */
+  const decl = SHIPPED.slice(SHIPPED.indexOf('const pageRead ='), SHIPPED.indexOf(';\n', SHIPPED.indexOf('const pageRead =')));
+  assert.ok(decl.includes('(PAGEP ||= readProvider()) || Wallet.provider()'),
+    `pageRead no longer tries readProvider before the wallet, so no-wallet reads fall back to nothing: ${decl}`);
 });

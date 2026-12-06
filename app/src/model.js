@@ -494,6 +494,26 @@ const Model = (() => {
     return false;
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref };
+  /* Ported from shared `templates/dapp/files/app/src/model.js` at 96cc055, for wallet.js (#45), which
+     takes both by name. */
+  /** The wallet to read and send through, given every EIP-6963 announcement and the `rdns` of the
+      one remembered: the remembered one, or the only one that announced, or null. Null is a choice
+      to be made, not a failure — with several announced and none remembered the page reads through
+      its own endpoint until Connect offers the menu, rather than silently taking whichever wallet
+      announced first. */
+  function pickWallet(wallets, remembered) {
+    const list = Array.isArray(wallets) ? wallets : [];
+    const found = remembered ? list.find(w => w && w.info && w.info.rdns === remembered) : null;
+    return found || (list.length === 1 ? list[0] : null);
+  }
+  /** The `localStorage` key for `name`, scoped to a chain when the value is about one. A value that
+      is not — the theme, the wallet choice, the disconnect mark — takes no chain id and stays one
+      per origin, as a visitor would expect of a preference. */
+  function storeKey(name, chainId) {
+    const n = String(name);
+    return chainId == null || chainId === '' ? n : n + '.' + String(chainId);
+  }
+
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey };
 })();
 export default Model;

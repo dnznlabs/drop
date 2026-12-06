@@ -21,6 +21,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Model from '../app/src/model.js';
 
+/* The page reads the wallet through wallet.js's getters (#45). Every lifted body gets this stub,
+   which answers from the same names the harness already declares (`WALLET`, `ACC`, `CHAIN`, `P`),
+   read when called. */
+const WALLET_STUB = 'const Wallet = { connected: () => WALLET, acc: () => ACC, chain: () => CHAIN, provider: () => P, readChain: async () => CHAIN };';
+const fn = (...a) => new Function(...a.slice(0, -1), WALLET_STUB + '\n' + a[a.length - 1]);
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGE = readFileSync(join(root, 'app/src/index.html'), 'utf8');
 const SHIPPED = PAGE.replace(/\/\*DEV\*\/[\s\S]*?\/\*DEV\*\//g, '');
@@ -105,7 +111,7 @@ function chain({ sec, head, floor = 0, chainId = 1, nominal = null, missing = nu
     ${READ_FLOOR}
     return { dayFloor, readFloor, reads: () => READS, walletReads: () => WALLET_READS, exact: () => DAY_EXACT };
   `;
-  return { ...new Function('READS', 'SEC', 'FLOOR', 'WALLET_IN', 'CHAIN_ID', 'NOMINAL_IN', 'MISSING',
+  return { ...fn('READS', 'SEC', 'FLOOR', 'WALLET_IN', 'CHAIN_ID', 'NOMINAL_IN', 'MISSING',
     'WALLET_READS', 'WALLET_REFUSES', src)(
     reads, sec, floor, false, chainId, nominal, missing, walletReads, walletRefuses), reads, walletReadsArr: walletReads };
 }
@@ -192,7 +198,7 @@ test('a wallet is held to the same day as everyone: the exemption is gone (#400)
     ${READ_FLOOR}
     return { readFloor, searched: () => searched };
   `;
-  const m = new Function('OWN', 'DAY', src)(own, day);
+  const m = fn('OWN', 'DAY', src)(own, day);
   assert.equal(await m.readFloor({ addr: '0xabc' }, head), day,
     'a wallet page reads the same 24 hours as a wallet-less one');
   assert.equal(m.searched(), 1, 'and it pays for the day search, which it used to skip');
@@ -213,7 +219,7 @@ function fillFor({ h, items = [], wallet }) {
     ${ACTS_HTML}
     return actsHTML;
   `;
-  return new Function('S', 'Model', 'WALLET', src)({ h, acts: items }, Model, wallet)({ addr: '0xabc' });
+  return fn('S', 'Model', 'WALLET', src)({ h, acts: items }, Model, wallet)({ addr: '0xabc' });
 }
 
 test('with no wallet there is no press, whatever stopped the read', () => {
@@ -275,7 +281,7 @@ test("the press continues below the day, from the floor the first read used", ()
      `NaN` there — `!(to >= from)` then returned before a single window was asked for, so the press
      existed and did nothing. The floor the first read used is the only right answer. */
   const TO = line('  const to = (h0.partial != null');
-  const topOf = h => new Function('h0', `${TO}\nreturn to;`)(h);
+  const topOf = h => fn('h0', `${TO}\nreturn to;`)(h);
   assert.equal(topOf({ partial: 500, from: 9_000 }), 499, 'a boundary hands over its own block');
   assert.equal(topOf({ partial: null, from: 9_000 }), 8_999, 'a finished day continues below its floor');
   assert.ok(Number.isFinite(topOf({ partial: null, from: 9_000 })), 'and never NaN, which read nothing at all');
@@ -296,7 +302,7 @@ test('the four outcomes still speak for themselves without a wallet', () => {
 
 /** `dayHead` in a given state, which is the one place a head's claim is decided. */
 const headFor = ({ wallet, h, exact = true }) =>
-  new Function('WALLET', 'S', 'DAY_EXACT', `${READ_WHOLE}\n${DAY_HEAD}\nreturn dayHead;`)(wallet, { h }, exact)('every change this contract has seen');
+  fn('WALLET', 'S', 'DAY_EXACT', `${READ_WHOLE}\n${DAY_HEAD}\nreturn dayHead;`)(wallet, { h }, exact)('every change this contract has seen');
 
 test('both heads go through dayHead, so one place decides what they claim', () => {
   /* Drop has one section, and its head is written in two places: the detail view's first paint and
@@ -403,7 +409,7 @@ test('a chain that stalls the secant falls back to bisection and still converges
     ${DAY_FLOOR}
     return dayFloor;
   `;
-  const dayFloor = new Function('READS', 'TOF', src)(reads, tOf);
+  const dayFloor = fn('READS', 'TOF', src)(reads, tOf);
   const got = await dayFloor(head, 0);
   const target = tOf(head) - 86_400;
   let want = head;
@@ -480,7 +486,7 @@ test('an outright throw in the search is caught, and the read still happens at t
     ${READ_FLOOR}
     return readFloor;
   `;
-  const readFloor = new Function('OWN', src)(own);
+  const readFloor = fn('OWN', src)(own);
   const head = 20_000_000, seed = head - Math.round(86_400 / 12);
   assert.equal(await readFloor({ addr: '0xabc' }, head), seed,
     'the seed bounds the walk; the distribution block, 19 million blocks down, would not');
@@ -490,7 +496,7 @@ test('the empty sentence names its window when there is no wallet', () => {
   /* Base Sepolia, all ten loads of the 08:50Z run: the page said "nothing has arrived at this
      address yet" about an address with four funds events 1.1 million blocks back. The head said
      "last 24 hours" and the line below offered a wallet, but the sentence between them was false. */
-  const pick = h => new Function('S', `${READ_WHOLE}\n${EMPTY_LINE}\nreturn emptyLine;`)({ h });
+  const pick = h => fn('S', `${READ_WHOLE}\n${EMPTY_LINE}\nreturn emptyLine;`)({ h });
   const ALL = 'nothing has arrived at this address yet.', DAY = 'nothing has arrived in the last 24 hours.';
   /* Since #400 the sentence is keyed on the read, not on the wallet: a first read is a day deep for
      everyone, so a connected wallet that has not pressed may not claim all time either. */
@@ -529,7 +535,7 @@ test('a search that fails entirely floors the walk at the seed, not at the distr
     ${READ_FLOOR}
     return { readFloor, exact: () => DAY_EXACT };
   `;
-  const m = new Function('OWN', src)(own);
+  const m = fn('OWN', src)(own);
   const got = await m.readFloor({ addr: '0xabc' }, head);
   const seed = head - Math.round(86_400 / 12);
   assert.equal(got, seed, `the floor must be the seed (${seed}), not the distribution (${own})`);

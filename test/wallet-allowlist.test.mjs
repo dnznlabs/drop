@@ -58,6 +58,10 @@ function blankComments(text) {
 }
 const CODE = blankComments(SHIPPED);
 assert.equal(CODE.length, SHIPPED.length, 'blanking comments must not move any offset');
+/* Since #45 the wallet is wallet.js's (shared's template, unmodified), so most of the asks live
+   there; it is inlined into the shipped page, so it is held to the same list. */
+const WALLET_SRC = readFileSync(join(root, 'app/src/wallet.js'), 'utf8').replace(/\/\*DEV\*\/[\s\S]*?\/\*DEV\*\//g, '');
+const WALLET_CODE = blankComments(WALLET_SRC);
 
 /* The accounts, the chain, the send. `wallet_*` is the fifth kind: asking a wallet to do something is
    not reading the chain, and there is no page provider that could answer it. */
@@ -69,14 +73,16 @@ const ALLOWED_PREFIX = 'wallet_';
    worst wording the page has. The marker is on that line in the page. */
 const EXCEPTION = 'allow: the deadline ask (#403)';
 
-/** Every `P.request({ method: … })` in the shipped page, with its line and its method. */
+/** Every `P.request({ method: … })` — or `Wallet.provider().request(…)` — in the shipped page and in
+ *  wallet.js, with its file, line and method. */
 function walletCalls() {
   const out = [];
-  const re = /(^|[^\w.$])P\.request\(\s*\{\s*method:\s*'([^']+)'/g;
-  for (let m; (m = re.exec(CODE));) {
-    const at = m.index + m[0].length - m[2].length - 10;
-    const line = CODE.slice(0, m.index).split('\n').length;
-    out.push({ line, method: m[2], text: SHIPPED.split('\n')[line - 1] });
+  for (const [file, code, text] of [['app/src/index.html', CODE, SHIPPED], ['app/src/wallet.js', WALLET_CODE, WALLET_SRC]]) {
+    const re = /(^|[^\w.$])(?:P|Wallet\.provider\(\))\.request\(\s*\{\s*method:\s*'([^']+)'/g;
+    for (let m; (m = re.exec(code));) {
+      const line = code.slice(0, m.index).split('\n').length;
+      out.push({ file, line, method: m[2], text: text.split('\n')[line - 1] });
+    }
   }
   return out;
 }
@@ -88,7 +94,7 @@ test('the wallet is asked only for the accounts, its chain, a send, and wallet a
   const bad = calls.filter(c => !ALLOWED.has(c.method) && !c.method.startsWith(ALLOWED_PREFIX)
     && !(c.text || '').includes(EXCEPTION));
 
-  assert.deepEqual(bad.map(c => `app/src/index.html:${c.line} ${c.method}`), [],
+  assert.deepEqual(bad.map(c => `${c.file}:${c.line} ${c.method}`), [],
     'these read the document\'s chain through whichever endpoint a wallet picked; they belong to the '
     + 'page\'s own provider (#403). If one of them is a new allowed kind, it is a ruling, not an edit.');
 });
@@ -140,7 +146,9 @@ test('the boot has no chain gate: a wallet elsewhere does not stop the page read
   const fn = CODE.slice(at, CODE.indexOf('\n}\n', at));
   assert.doesNotMatch(fn, /wrongChain\(\)/,
     'the boot reads the document\'s chain through the document\'s provider, whatever the wallet is on');
-  assert.match(fn, /CHAIN = asChain\(await P\.request\(\{ method: 'eth_chainId' \}\)\)/,
+  /* Which chain the wallet is on is recorded by `Wallet.discover` (wallet.js, #45), before `load()`. */
+  const disc = WALLET_CODE.slice(WALLET_CODE.indexOf('async function discover()'));
+  assert.match(disc.slice(0, disc.indexOf('\n  }\n')), /CHAIN = asChain\(await P\.request\(\{ method: 'eth_chainId' \}\)\)/,
     'it still records which chain the wallet is on — that is what the write refusal and the bar need');
 });
 
@@ -154,20 +162,19 @@ test('a wallet that cannot say which chain it is on does not stop the boot', asy
      The line is lifted and run rather than matched, so what is asserted is that the rejection is
      swallowed and `CHAIN` is left `null` — which every reader of it treats as "not read yet" and not as
      a mismatch, so the bar stays hidden and `tx()` re-reads the chain before any write. */
-  /* **Scoped to `load()`.** `pickWallet` guards the same call with a line that differs only in its
-     catch body, and the first version of this test matched *that* one — it read `catch (e) {}`, found
-     `CHAIN` untouched, and failed against page code that was correct. A lift has to be anchored to the
-     function it is about, not to the shape of the statement. */
+  /* Since #45 the ask is `Wallet.discover`'s (wallet.js) and `load()` makes none: asserted both ways,
+     and the guarded line is lifted from `discover`, where `CHAIN` starts null. */
+  const fn = CODE.indexOf('async function load() {');
+  assert.ok(fn > 0, 'app/src/index.html no longer declares `load` — this test reads it');
+  assert.doesNotMatch(CODE.slice(fn, CODE.indexOf('\n}\n', fn)), /eth_chainId/, 'load() asks the wallet nothing');
   const LINE = (() => {
-    const fn = SHIPPED.indexOf('async function load() {');
-    assert.ok(fn > 0, 'app/src/index.html no longer declares `load` — this test reads it');
-    const at = SHIPPED.indexOf("try { CHAIN = asChain(await P.request({ method: 'eth_chainId' })); }", fn);
-    assert.ok(at > fn && at < SHIPPED.indexOf('\n}\n', fn),
-      'load() must guard the wallet\'s eth_chainId, as pickWallet does');
-    return SHIPPED.slice(at, SHIPPED.indexOf('\n', at));
+    const d = WALLET_SRC.indexOf('async function discover()');
+    const at = WALLET_SRC.indexOf("try { CHAIN = asChain(await P.request({ method: 'eth_chainId' })); }", d);
+    assert.ok(d > 0 && at > d && at < WALLET_SRC.indexOf('\n  }\n', d), 'discover must guard the wallet\'s eth_chainId');
+    return WALLET_SRC.slice(at, WALLET_SRC.indexOf('\n', at));
   })();
   const run = async provider => new Function('P', 'asChain', `
-    let CHAIN = 'untouched';
+    let CHAIN = null;
     return (async () => { ${LINE} return CHAIN; })();
   `)(provider, id => (id == null ? null : Number(id)));
 
@@ -181,8 +188,8 @@ test('a wallet that cannot say which chain it is on does not stop the boot', asy
 test('the press and the mine scan are the wallet\'s, and say so where they are written', () => {
   /* The two deep reads the rule keeps on the wallet. Asserted so that a later sweep of `P` out of the
      page does not take them with it: they are the exception that #400 and #391 are built on. */
-  assert.ok(SHIPPED.includes('logs(d.addr, ACT_TOPICS(), from, to, WALLET ? P : pageRead())'),
+  assert.ok(SHIPPED.includes('logs(d.addr, ACT_TOPICS(), from, to, Wallet.connected() ? Wallet.provider() : pageRead())'),
     'the load-older press reads through the wallet, where it may reach further back');
-  assert.ok(SHIPPED.includes("CFG.factoryBlock || '0x0', null, P)"),
+  assert.ok(SHIPPED.includes("CFG.factoryBlock || '0x0', null, Wallet.provider())"),
     'the Created scan behind the mine tab stays on the wallet, where the depth is');
 });
