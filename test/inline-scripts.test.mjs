@@ -30,6 +30,10 @@ for (const [name, tag] of [
   ['type=module', '<script type="module">var a=1;</script>'],
   ['defer', '<script defer>var a=1;</script>'],
   ['async', '<script async>var a=1;</script>'],
+  /* From Rake at 2006896 (#46, Rake's R11): the scan matched the opening tag case-sensitively, so
+     these two — a real external script and a real deferred one — passed the build. */
+  ['SRC, upper-cased tag', '<SCRIPT src="app.js"></SCRIPT>'],
+  ['defer, mixed case', '<Script defer>var a=1;</Script>'],
 ]) {
   test(`a bundle with a ${name} script fails the build`, () => {
     const html = CLEAN + tag;
