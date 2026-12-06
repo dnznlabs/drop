@@ -387,6 +387,24 @@ const Model = (() => {
     return d != null && typeof d === 'object' && d.httpStatus === 413;
   }
 
+  /* Ported from dnznlabs/rake `app/src/model.js` at a5ab262, unchanged but for the home host. */
+  /* How a page's URL names its chain, so the network menu can open the same route on another one.
+     Each entry rewrites a `URL` from chain `from` to chain `to`, or returns null where its scheme is
+     not the one in use; the first that applies wins. A new gateway is a new entry here. */
+  const GATEWAYS = [
+    // gw44 (drop.dnzn.dev, Rake's decision 66): one origin, the chain is the first path segment.
+    (u, from, to) => u.pathname.split('/')[1] === from ? (u.pathname = u.pathname.replace('/' + from, '/' + to), u.href) : null,
+    // w3link.io and the local web3url gateway: `<app>.<chain id>.<gateway host>`. Only the second
+    // label is the chain: matching any label would rewrite an octet of an IP host.
+    (u, from, to) => { const h = u.hostname.split('.'); return h.length > 2 && h[1] === from && /^0x/i.test(h[0]) ? (h[1] = to, u.hostname = h.join('.'), u.href) : null; },
+  ];
+  const GATEWAY_HOME = 'https://drop.dnzn.dev/';
+  /** `href` on chain `to`, keeping route, query and hash. With no gateway recognised it is the
+      canonical gateway's copy, so an unknown host still gets a working link, only not its own. */
+  function chainHref(href, from, to) {
+    for (const g of GATEWAYS) { const r = g(new URL(href), String(from), String(to)); if (r) return r; }
+    return GATEWAY_HOME + to + '/' + new URL(href).hash;
+  }
   /* Ported from dnznlabs/state-collection `app/src/model.js` at e1ba0d9. `read` until `ok`, at most
      `tries` times: after a receipt the RPC that answers may not have the block yet, and a throw is a
      retry, not a failure. False means it never settled. */
@@ -399,6 +417,6 @@ const Model = (() => {
     return false;
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal };
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref };
 })();
 export default Model;

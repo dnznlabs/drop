@@ -1,6 +1,5 @@
 /* Ported from dnznlabs/rake `test/chain-bar.test.mjs` at a5ab262, against Drop's page.
-   Adapted: the route body is `routeIn(h, tok)`; the harness has no `enabled` / `chainHref`, and the
-   sibling-chain-link case is dropped (Drop's `chainBar` offers no link to another chain). */
+   Adapted: the route body is `routeIn(h, tok)`, and the sibling link reads `open drop on`. */
 /* What a wallet on another network is told, now that it no longer stops the page (#403).
 
    The refusal used to be the whole view: "Your wallet is on X. This app lives on Y", and nothing else
@@ -41,13 +40,15 @@ const CHAIN_BAR = block('function chainBar() {');
 
 /** `chainBar()` with the page on one chain and the wallet on another, returning what it wrote and
  *  whether it hid itself. The element is a stand-in good enough for the two things the function sets. */
-function bar({ pageChain = 11155111, walletChain = 84532 } = {}) {
+function bar({ pageChain = 11155111, walletChain = 84532, enabled = [11155111, 84532] } = {}) {
   const el = { hidden: false, innerHTML: '' };
   const src = `
     const CFG = { chainId: PAGE_CHAIN };
     const CHAIN = WALLET_CHAIN;
     const CHAINS = { 1: 'mainnet', 8453: 'base', 11155111: 'sepolia', 84532: 'base sepolia' };
     const cname = id => CHAINS[id] || 'chain ' + id;
+    const enabled = id => ENABLED.includes(Number(id));
+    const chainHref = id => '#/' + id;
     const esc = s => String(s);
     const switchChain = () => { SWITCHED.n++; };
     const document = { getElementById: id => (id === 'chainbar' ? EL : { onclick: null }) };
@@ -56,8 +57,8 @@ function bar({ pageChain = 11155111, walletChain = 84532 } = {}) {
     return chainBar;
   `;
   const switched = { n: 0 };
-  new Function('PAGE_CHAIN', 'WALLET_CHAIN', 'EL', 'SWITCHED', src)(
-    pageChain, walletChain, el, switched)();
+  new Function('PAGE_CHAIN', 'WALLET_CHAIN', 'ENABLED', 'EL', 'SWITCHED', src)(
+    pageChain, walletChain, enabled, el, switched)();
   return { el, switched };
 }
 
@@ -102,3 +103,13 @@ test('with no wallet read yet it says nothing — null is not another chain', ()
   assert.equal(el.hidden, true);
 });
 
+test('where the wallet\'s chain is one drop is on, it offers that door too', () => {
+  const on = bar({ pageChain: 11155111, walletChain: 84532, enabled: [11155111, 84532] });
+  assert.match(on.el.innerHTML, /open drop on base sepolia/);
+
+  /* And where it is not, there is nothing to link: a link to a chain this app does not serve is a
+     dead end dressed as a way out. */
+  const off = bar({ pageChain: 11155111, walletChain: 8453, enabled: [11155111, 84532] });
+  assert.doesNotMatch(off.el.innerHTML, /open drop on/);
+  assert.match(off.el.innerHTML, /on base/, 'it still names where the wallet is');
+});

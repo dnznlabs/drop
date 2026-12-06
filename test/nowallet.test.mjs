@@ -1,5 +1,4 @@
-/* Ported from dnznlabs/rake `test/nowallet.test.mjs` at a5ab262, against Drop's page.
-   Adapted: the network menu's no-wallet anchor reads `wallet: none found`, Drop's wording. */
+/* Ported from dnznlabs/rake `test/nowallet.test.mjs` at a5ab262, against Drop's page, unchanged. */
 /* The read path for a visitor with no wallet (#273).
 
    Like `ext.test.mjs` and `widget.test.mjs`, this reads the page rather than building anything. What
@@ -113,7 +112,7 @@ test('the network menu offers a switch and names an endpoint only where there is
   // the switch and every line naming `CHAIN` as the wallet's, is reached only with a wallet.
   // Every position is required to be found before it is compared: a missing guard is -1, and
   // anything is greater than that.
-  const none = body.indexOf('(!WALLET ? \'<div class="k">wallet: none found');
+  const none = body.indexOf('(!WALLET ? \'<div class="k">none found');
   const right = body.indexOf('!wrong ?', none), sw = body.indexOf('data-a="switch"'), named = body.indexOf('on ${cname(CHAIN)}');
   assert.ok(none > 0, 'the wallet section opens on the no-wallet branch');
   assert.ok(right > none, 'a wallet on this chain has its own branch');

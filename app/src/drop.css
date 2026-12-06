@@ -88,3 +88,11 @@
 .asof[hidden],.rf[hidden]{display:none}
 #wallet-menu{min-width:220px}.menu a{display:block;padding:9px 12px;font:12px/1.5 var(--sans);color:var(--ink);text-decoration:none}.menu a:hover{color:var(--accent)}
 .hero .alpha{padding:14px 0 0}
+/* The network menu's groups, from Rake's theme.css at a5ab262, 202–205 (Drop's theme.css is the
+   mockup's byte for byte): a heading per group, the chain in use inverted, the rest links, and the
+   chains still to come greyed. */
+.menu div.off{color:var(--dim)}.menu a,.menu div.on,.menu div.off{padding-left:22px}
+.menu div.h{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding-bottom:4px;border-top:1px solid var(--rule);margin-top:6px;padding-top:12px}.menu div.h:first-child{border-top:0;margin-top:0}.menu div.h.sep{border-top-color:var(--ink)}
+/* Rake's footer padding (its theme.css at a5ab262, 187): the mockup's 40px under the footer read as
+   empty page. The frame already pins the footer to the bottom of a short page (`main{flex:1}`). */
+footer{padding-bottom:16px}

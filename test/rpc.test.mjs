@@ -159,3 +159,26 @@ test('nodeSentence is one line and bounded, cut at a clause', () => {
   assert.equal(Model.nodeSentence('one\ntwo\tthree'), 'one two three');
 });
 
+
+/* `chainHref`, from Rake's `test/model.test.mjs` at a5ab262, with the home host `drop.dnzn.dev`. */
+test('chainHref rewrites the chain in each gateway scheme and falls back to the canonical one', () => {
+  const APP = '0x00a9f390a6010d045e0d34856048ddd6910d25ba';
+  const cases = [
+    // gw44: the chain is the first path segment; route, query and hash are kept.
+    ['https://drop.dnzn.dev/11155111/#/distros/0xabc', 11155111, 84532, 'https://drop.dnzn.dev/84532/#/distros/0xabc'],
+    ['https://drop.dnzn.dev/1/?x=1#/docs', 1, 10, 'https://drop.dnzn.dev/10/?x=1#/docs'],
+    ['https://drop.dnzn.dev/10/', 10, 1, 'https://drop.dnzn.dev/1/'],
+    // w3link and the local gateway: the chain is the label after the app's address.
+    [`https://${APP}.11155111.w3link.io/#/docs`, 11155111, 84532, `https://${APP}.84532.w3link.io/#/docs`],
+    [`http://${APP}.31337.w3.localhost:8787/`, 31337, 1, `http://${APP}.1.w3.localhost:8787/`],
+    // No scheme recognised: the canonical gateway, with the hash.
+    ['https://drop.dnzn.dev/#/docs', 11155111, 84532, 'https://drop.dnzn.dev/84532/#/docs'],
+    ['https://rake.wei.limo/#/docs', 1, 8453, 'https://drop.dnzn.dev/8453/#/docs'],
+    ['http://localhost:3000/?rpc=x#/', 31337, 84532, 'https://drop.dnzn.dev/84532/#/'],
+    // An IP host is not a gateway label, whatever its octets are.
+    ['http://127.0.0.1:8000/', 1, 10, 'https://drop.dnzn.dev/10/'],
+    ['http://192.168.1.10/#/docs', 10, 1, 'https://drop.dnzn.dev/1/#/docs'],
+  ];
+
+  for (const [href, from, to, want] of cases) assert.equal(Model.chainHref(href, from, to), want, href);
+});
