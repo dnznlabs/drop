@@ -6,7 +6,7 @@
 /* The bar's height, in one place, because the Product Owner picks the final number at the signoff
    pass (MILESTONE.md § Phase 4, *bar height*). 16 px is 1.6× variant B's measured ~10 px at 1×,
    inside the 1.5–2× range #5 ruled. */
-:root{--bar-h:16px}
+:root{--bar-h:32px}
 /* The signature element: one bar where the roster stood. Funded is the rail, allocated the hatched
    span, claimed the accent fill — so a drop reads as how much of what it holds is already spoken
    for, and how much of that has been taken. Both spans are positioned, not laid out, which is why
@@ -14,7 +14,7 @@
    `display`/`overflow` are set explicitly because the base already owns `.bar` for Rake's 72 px
    segmented distribution bar (theme.css:163): the inherited `display:flex` is harmless over
    out-of-flow children, but inheriting it silently is how the next change to either breaks. */
-.bar{position:relative;display:block;overflow:hidden;height:var(--bar-h,16px);border:1px solid var(--ink)}
+.bar{position:relative;display:block;overflow:hidden;height:var(--bar-h,32px);border:1px solid var(--ink)}
 .bar .alloc{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(-45deg,var(--ink) 0 1px,transparent 1px 5px)}
 .bar .claimed{position:absolute;inset:0 auto 0 0;background:var(--accent);transition:width .25s ease}
 .bar.empty{border-style:dashed;border-color:var(--dim)}
@@ -96,3 +96,7 @@
 /* Rake's footer padding (its theme.css at a5ab262, 187): the mockup's 40px under the footer read as
    empty page. The frame already pins the footer to the bottom of a short page (`main{flex:1}`). */
 footer{padding-bottom:16px}
+/* The recipients table: the address lookup above it, the page control under it. */
+.lookup{margin:0 0 14px}
+.lookup #lk-row .ledger{margin-top:6px}
+.pager{display:flex;gap:18px;align-items:baseline;margin-top:10px;font:12px var(--mono)}

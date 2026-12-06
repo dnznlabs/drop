@@ -817,7 +817,7 @@ const verb = (n, name, what, callers) => `<div><i>${n}</i><b>${name}</b><span>${
 /* `snapshot(offset, limit)`'s page size. One call on anvil at 50 rows; what a public RPC's response
    cap allows is M04's measurement, not this milestone's. */
 const PAGE = 50;
-const S = { featured: null, cap: null, blockTime: 0, loaded: false, error: null, tab: 'yours', all: false, drop: null, acts: null, actsError: null, mineBlocks: {}, txLine: '', at: null, h: null };
+const S = { featured: null, cap: null, blockTime: 0, loaded: false, error: null, tab: 'yours', all: false, tbl: null, lk: '', drop: null, acts: null, actsError: null, mineBlocks: {}, txLine: '', at: null, h: null };
 /* The contract judges by `block.timestamp`. An idle anvil's latest block is older than the wall
    clock, and after the seed's clock move it is ahead of it; the max is right in both cases, and on
    a public chain the two agree to a block. */
@@ -961,17 +961,29 @@ function rcpRow(d, e) {
     ? ` · ${(WRITES.set('cf:' + e.addr, { to: d.addr, sig: 'claimFor(address)', args: () => [e.addr], label: 'claimFor' }), `<button class="link" data-send="cf:${e.addr}">claim for them</button>`)}` : '';
   return row(`${glyph(e)}${ext('address', e.addr, short(e.addr))}${cp(e.addr)}${you ? '<span class="nt"> — you</span>' : ''}`,
     `<span class="st ${cls}">${esc(word)}</span>${since(log)}${cf}`,
-    revoked ? (was == null ? '—' : esc(amt(d, was))) : esc(amt(d, e.allocated)),
+    revoked ? (was == null ? '—' : esc(amt(d, was))) : v.k === 'none' ? '—' : esc(amt(d, e.allocated)),
     'rcp' + (you ? ' you' : '') + (revoked ? ' revoked' : ''));
 }
+/* The table, one `snapshot(offset, PAGE)` page at a time (#41). Folded by default: a recipient's
+   own row is the claim panel and any other row is the lookup's, so the list is opened on purpose.
+   A table of eight or fewer is shown as it is, there being nothing to fold. The first page is the
+   load's own, with the viewer's row first; a later page is read on demand into `S.tbl`, in the
+   contract's order, and feeds nothing else on the page. */
 function ledger(d) {
-  const page = d.snap.page;
-  if (!page.length) return notice('nobody has been listed yet.');
-  const mine = page.filter(e => isYou(e.addr)), rest = page.filter(e => !isYou(e.addr));
-  const n = S.all ? 1e9 : 8;
-  const shown = [...mine, ...rest.slice(0, n)];
-  return `<div class="ledger">${shown.map(e => rcpRow(d, e)).join('')}</div>`
-    + (rest.length > n ? `<button class="link" id="more">show all ${Number(d.snap.count)} recipients</button>` : '');
+  const count = Number(d.snap.count);
+  if (!count) return notice('nobody has been listed yet.');
+  const off = S.tbl ? S.tbl.off : 0, page = S.tbl ? S.tbl.rows : d.snap.page;
+  const open = S.all || off > 0;
+  const mine = off ? [] : page.filter(e => isYou(e.addr)), rest = off ? page : page.filter(e => !isYou(e.addr));
+  if (!open && count > 8) return `<button class="link" id="more">show the ${count} recipients</button>`;
+  const rows = `<div class="ledger">${[...mine, ...rest].map(e => rcpRow(d, e)).join('')}</div>`;
+  const fold = count > 8 ? '<button class="link" id="fold">hide the list</button>' : '';
+  if (count <= PAGE) return rows + (fold ? `<div class="pager">${fold}</div>` : '');
+  return rows + '<div class="pager">'
+    + (off > 0 ? '<button class="link" id="pg-prev">← previous</button>' : '')
+    + `<span class="dim">rows ${off + 1}–${off + page.length} of ${count}</span>`
+    + (off + PAGE < count ? '<button class="link" id="pg-next">next →</button>' : '')
+    + fold + '</div>';
 }
 function meta(d) {
   const s = Model.solvency(d.snap), dl = Number(d.snap.deadline);
@@ -1750,8 +1762,52 @@ async function list() {
 }
 
 function bindLedger(d) {
-  const m = document.getElementById('more');
-  if (m) m.onclick = () => { S.all = true; const led = document.getElementById('ledger-slot'); if (led) { led.innerHTML = ledger(d); bindLedger(d); } };
+  const g = id => document.getElementById(id);
+  const paint = () => { const led = g('ledger-slot'); if (led) { led.innerHTML = ledger(d); bindLedger(d); bindWrites(reloadDrop); nameSweep(); } };
+  const m = g('more');
+  if (m) m.onclick = () => { S.all = true; paint(); };
+  const f = g('fold');
+  if (f) f.onclick = () => { S.all = false; S.tbl = null; paint(); };
+  const go = async off => {
+    if (off === 0) { S.tbl = null; paint(); return; }
+    const [t] = await call(d.addr, 'snapshot(uint256,uint256)', [off, PAGE], [Model.SNAPSHOT_T]);
+    if (S.drop !== d) return;
+    S.tbl = { off, rows: asSnap(t).page };
+    paint();
+  };
+  const off = S.tbl ? S.tbl.off : 0;
+  const prev = g('pg-prev'), next = g('pg-next');
+  if (prev) prev.onclick = () => go(Math.max(0, off - PAGE)).catch(e => txSay('page', esc(e.message || String(e)), 'bad'));
+  if (next) next.onclick = () => go(off + PAGE).catch(e => txSay('page', esc(e.message || String(e)), 'bad'));
+  const lk = g('lk');
+  if (lk && !lk.dataset.bound) {
+    lk.dataset.bound = '1';
+    lk.onchange = () => lookup(d);
+    if (S.lk) lookup(d);
+  }
+}
+/* A re-read keeps the page of the table that was open, read again at the same block as the drop. */
+async function tblAt(d, at) {
+  if (!S.tbl) return null;
+  const [t] = await call(d.addr, 'snapshot(uint256,uint256)', [S.tbl.off, PAGE], [Model.SNAPSHOT_T], at);
+  return { off: S.tbl.off, rows: asSnap(t).page };
+}
+/* Any address's row, from the contract: one `allocationOf` call, so it answers past the page a
+   table read holds. An address never listed reads as zeros and prints as "nothing listed". */
+async function lookup(d) {
+  const g = id => document.getElementById(id);
+  const lk = g('lk'), res = g('lk-res'), slot = g('lk-row');
+  const asked = S.lk = lk.value.trim();
+  slot.innerHTML = '';
+  const a = await addrField(asked, res);
+  if (!a || S.lk !== asked) return;
+  try {
+    const [t] = await call(d.addr, 'allocationOf(address)', [a], [Model.ENTRY_T]);
+    if (S.lk !== asked || !g('lk-row')) return;
+    g('lk-row').innerHTML = `<div class="ledger">${rcpRow(d, asEntry(t))}</div>`;
+    bindWrites(reloadDrop);
+    nameSweep();
+  } catch (e) { res.textContent = 'could not read that row — ' + (e.message || String(e)); res.classList.add('bad'); }
 }
 
 function detail(d) {
@@ -1764,7 +1820,8 @@ function detail(d) {
     + `<h1>${esc(d.snap.name)}</h1>`
     + dropBody(d)
     + `<div id="claim-slot">${claimHTML(d)}</div>`
-    + `<div class="sechead" style="margin-top:28px"><b>recipients</b><span>${Number(d.snap.count)} listed · ${claimedN} claimed · ${revokedN} revoked — the table as the contract holds it</span></div>`
+    + `<div class="sechead" style="margin-top:28px"><b>recipients</b><span>${Number(d.snap.count)} listed · ${claimedN} claimed · ${revokedN} revoked${Number(d.snap.count) > page.length ? ` in the first ${page.length}` : ''} — the table as the contract holds it</span></div>`
+    + `<div class="field lookup"><input id="lk" aria-label="look up an address" placeholder="look up an address — 0x… or a name" value="${esc(S.lk)}"><div class="res" id="lk-res"></div><div id="lk-row"></div></div>`
     + `<div id="ledger-slot">${ledger(d)}</div>`
     + `<div id="meta-slot">${meta(d)}</div>`
     + `<div id="txs">${S.txLine}</div>`
@@ -1800,8 +1857,9 @@ function reloadDrop(w, ok) {
       const view = await ownerView(d);
       let got = null;
       try { got = await readActs(d, at); S.actsError = null; } catch (e) { S.actsError = (e && e.message) || String(e); }
+      const tbl = await tblAt(d, at);
       if (tok !== ROUTE) return;
-      S.drop = d; VIEW = view;
+      S.drop = d; VIEW = view; S.tbl = tbl;
       if (got) { S.acts = got.acts; S.h = got.h; }
       detail(d);
       if (!got) { const slot = document.getElementById('acts'); if (slot) slot.innerHTML = notice('history unavailable', 'err'); }
@@ -1816,7 +1874,7 @@ function reloadDrop(w, ok) {
    what the owner typed. A different drop resets all of it (`resetOwnerUI`, from `route`). */
 let DRAWER = false, ED = null, SEED_IN = '0.05', FACK = 0, FOPEN = false, OPSOPEN = false, OP_IN = '';
 let ACK = 0, OWNMODE = 'transfer', OWNER_IN = '', OWNOPEN = false;
-const newEd = () => ({ mode: 'add', text: '', set: '', rv: [] });
+const newEd = () => ({ mode: 'add', text: '', sA: '', sV: '', sRow: null, rv: [] });
 function resetOwnerUI() { DRAWER = false; ED = null; SEED_IN = '0.05'; FACK = 0; FOPEN = false; OPSOPEN = false; OP_IN = ''; ACK = 0; OWNMODE = 'transfer'; OWNER_IN = ''; OWNOPEN = false; }
 const ethIn = attrs => `<span class="ethin"><span aria-hidden="true">Ξ</span><input ${attrs} inputmode="decimal"></span>`;
 const field = (lab, input, help) => `<div class="field"><div class="lab">${lab}</div>${input}<div class="help">${help}</div></div>`;
@@ -1882,19 +1940,21 @@ function addHTML(d) {
       done: ok => { if (ok) ED.text = ''; },
     })}<span class="status${st.ok && !vaultMany ? '' : ' bad'}" id="a-why">${esc(vaultMany ? `a vault submits one transaction at a time — paste at most ${S.cap} lines` : st.why)}</span></div>`;
 }
-/* `set(address,uint256)` changes one row per transaction, so the box takes one pair. */
+/* `set(address,uint256)` changes one row per transaction: one address, one amount. The row is the
+   contract's own, read by `allocationOf` when the address is entered, so a row past the table's
+   first page is answered the same as one on it. */
+const unlisted = e => BigInt(e.allocated) === 0n && BigInt(e.claimed) === 0n && BigInt(e.revokedAt) === 0n;
 function setState(d) {
-  const lines = ED.set.split('\n').map(l => l.trim()).filter(Boolean);
+  const a = ED.sA.trim(), v = ED.sV.trim();
   const no = (why, cls) => ({ ok: false, why, cls: cls || 'bad', net: 0n });
-  if (!lines.length) return no('paste one address and its new amount');
-  if (lines.length > 1) return no('set changes one row per transaction — one line at a time', 'warn');
-  const [a = '', v = ''] = lines[0].split(/[,\s;\t]+/);
-  if (!isAddr(a)) return no('not an address');
+  if (!a && !v) return no('an address and its new amount', '');
+  if (!isAddr(a)) return no(a ? 'not an address' : 'needs an address');
   const amount = Model.units(v, decOf(d));
   if (amount === null && /^\d+\.\d+$/.test(v)) return no("more decimals than this drop's unit allows");
   if (!amount) return no('needs an amount above zero');
-  const e = d.snap.page.find(x => same(x.addr, a));
-  if (!e) return no(sentence('0x665c1c57'));
+  const e = ED.sRow && same(ED.sRow.addr, a) ? ED.sRow : null;
+  if (!e) return no('reading the row…', 'warn');
+  if (unlisted(e)) return no(sentence('0x665c1c57'));
   /* Claimed is final (decision 1): the contract's `BadEntry` for an amount under what was paid. */
   if (amount < BigInt(e.claimed)) return no('below what this row has already claimed — claimed is final');
   const net = amount - BigInt(e.allocated), surplus = Model.solvency(d.snap).surplus;
@@ -1904,9 +1964,14 @@ function setState(d) {
 function setHTML(d) {
   const st = setState(d), s = Model.solvency(d.snap);
   const sign = st.net < 0n ? '−' : '+', abs = st.net < 0n ? -st.net : st.net;
-  return field('change', `<textarea id="s-text" class="paste" rows="2" aria-label="one address and its new amount" placeholder="0x… ${d.snap.token === ZERO ? '0.01' : '80'}">${esc(ED.set)}</textarea>`, `One address and its new amount, in ${esc(unitWord(d))}. The amount replaces the row's; it cannot go below what the row has already claimed.`)
+  const row = ED.sRow && same(ED.sRow.addr, ED.sA.trim()) && !unlisted(ED.sRow) ? ED.sRow : null;
+  const now_ = row ? `now ${amt(d, row.allocated)}${BigInt(row.claimed) > 0n ? ` · ${amt(d, row.claimed)} claimed` : ''}${BigInt(row.revokedAt) !== 0n ? ' · revoked' : ''}` : '';
+  return '<div class="two">'
+    + field('recipient', `<input id="s-addr" aria-label="recipient" placeholder="0x… or a name" value="${esc(ED.sA)}"><div class="res" id="s-addrres">${esc(now_)}</div>`, 'A listed address.')
+    + field(`new amount · ${esc(unitWord(d))}`, `<input id="s-amt" class="narrow" aria-label="new amount" inputmode="decimal" placeholder="${d.snap.token === ZERO ? '0.01' : '80'}" value="${esc(ED.sV)}">`, "Replaces the row's amount; it cannot go below what the row has already claimed.")
+    + '</div>'
     + `<div class="solv"><div><div class="k">net change</div><b>${st.net ? sign : ''}${esc(amt(d, abs))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b></div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.net))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
-    + `<div class="acts">${wctl('set', 'Set (1 transaction)', { to: d.addr, sig: 'set(address,uint256)', label: 'set', locked: !st.ok, args: () => [st.addr, st.amount], done: ok => { if (ok) ED.set = ''; } })}`
+    + `<div class="acts">${wctl('set', 'Set (1 transaction)', { to: d.addr, sig: 'set(address,uint256)', label: 'set', locked: !st.ok, args: () => [st.addr, st.amount], done: ok => { if (ok) { ED.sA = ''; ED.sV = ''; ED.sRow = null; } } })}`
     + `<span class="status${st.ok ? '' : ' ' + st.cls}" id="a-why">${esc(st.why)}</span></div>`;
 }
 function revokeHTML(d) {
@@ -2077,8 +2142,27 @@ function bindDrawer(d, repaint) {
     debounce(t, 'text');
     V.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => { const lines = ED.text.split('\n').filter(l => l.trim()); lines.splice(Number(b.dataset.rm), 1); ED.text = lines.join('\n'); repaint(); }; });
   }
-  const st = g('s-text');
-  if (st) debounce(st, 'set');
+  const sa = g('s-addr'), sv = g('s-amt');
+  if (sv) debounce(sv, 'sV');
+  if (sa) {
+    debounce(sa, 'sA');
+    sa.onchange = async () => {
+      if (isAddr(sa.value.trim())) return;
+      const a = await addrField(sa.value, g('s-addrres'));
+      if (a) { ED.sA = a; repaint(); }
+    };
+    /* The row is read once per address entered, and the drawer repainted when it answers. */
+    const a = ED.sA.trim();
+    if (isAddr(a) && !(ED.sRow && same(ED.sRow.addr, a)) && ED.sReading !== a.toLowerCase()) {
+      ED.sReading = a.toLowerCase();
+      call(d.addr, 'allocationOf(address)', [a], [Model.ENTRY_T]).then(([t]) => {
+        if (ED.sReading !== a.toLowerCase()) return;
+        ED.sRow = asEntry(t); ED.sReading = null;
+        const f = document.activeElement;
+        repaint(f && f.id, f && f.selectionStart);
+      }).catch(() => { ED.sReading = null; });
+    }
+  }
   V.querySelectorAll('[data-rv]').forEach(c => { c.onchange = () => { ED.rv = c.checked ? [...ED.rv, c.dataset.rv] : ED.rv.filter(a => !same(a, c.dataset.rv)); repaint(); }; });
 }
 
@@ -2276,13 +2360,13 @@ async function routeIn(h, tok) {
   if (!S.loaded) return;
   if (h !== LAST) { S.txLine = ''; S.at = null; LAST = h; }
   if (h === '#/create') { createView(); scrollTo(0, 0); return; }
-  if (h === '#/drops') { S.all = false; AT = null; await list(); if (stale()) return; scrollTo(0, 0); return; }
+  if (h === '#/drops') { S.all = false; S.tbl = null; S.lk = ''; AT = null; await list(); if (stale()) return; scrollTo(0, 0); return; }
 
   const m = /^#\/drops\/(0x[0-9a-fA-F]{40})$/.exec(h);
   const target = m ? Eth.checksum(m[1]) : S.featured;
   /* A different drop is a different page: the ledger's expansion and the logs belong to the one
      that was open, never to the next one. */
-  if (AT !== target) { S.all = false; S.acts = null; S.h = null; S.actsError = null; AT = target; resetOwnerUI(); }
+  if (AT !== target) { S.all = false; S.tbl = null; S.lk = ''; S.acts = null; S.h = null; S.actsError = null; AT = target; resetOwnerUI(); }
   let d;
   let at = 'latest', behind;
   head();
@@ -2303,7 +2387,9 @@ async function routeIn(h, tok) {
   S.drop = d;
   if (m) {
     VIEW = await ownerView(d);
+    const tbl = await tblAt(d, at).catch(() => null);
     if (stale()) return;
+    S.tbl = tbl;
     addRecent(target);
     detail(d);
     scrollTo(0, 0);
