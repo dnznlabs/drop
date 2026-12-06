@@ -28,8 +28,7 @@
    and replacing those two files reskins the app without touching this one.
    Addresses and the chain are substituted by app/build.mjs; a deployed contract's token is its name,
    uppercased, between double underscores. DEV-fenced blocks are stripped unless the build is --dev. */
-const CFG = { chainId: '__CHAIN_ID__', app: '__APP__', factory: '__DROPFACTORY__', featuredSalt: '__FEATURED_SALT__', factoryBlock: '__DROPFACTORY_BLOCK__' };
-const CONTRACTS = [['DropFactory', CFG.factory]];
+const CFG = { chainId: '__CHAIN_ID__', app: '__APP__', factory: '__DROPFACTORY__', featuredSalt: '__FEATURED_SALT__', factoryBlock: '__DROPFACTORY_BLOCK__', commit: '__COMMIT__' };
 /* Ported from dnznlabs/rake `app/src/index.html` at a5ab262, 36–50: the chains, the networks the menu
    lists (ROADMAP's M04 and M05 rows, which are Rake's), and the same route on another chain. Drop is
    live nowhere yet, so `ENABLED` is empty: a chain goes live when `liveCheck` finds `App` holding a
@@ -82,6 +81,10 @@ const iconLink = (href, icon, label, text) => `<a class="ico" href="${href}" tar
 /*DEV*/
 const Q = new URLSearchParams(location.search);
 /*DEV*/
+/* The footer names the commit this page was built from, linked to its tree (decision 30, after
+   state-collection). The contracts are immutable and carry their own version; the page is what
+   changes, so the hash is what says which page is deployed. A build constant, not a chain read. */
+document.getElementById('ver').innerHTML = `dnzn labs · <a href="${REPO}/tree/${CFG.commit}" target="_blank" rel="noopener noreferrer" title="the commit this page was built from">${CFG.commit}</a>`;
 document.getElementById('flinks').innerHTML = iconLink(REPO, 'github', 'source on GitHub') + iconLink(SITE, 'robot', 'dnzn.dev');
 
 /* Ported from dnznlabs/rake `app/src/index.html` at a5ab262, lines 148–465 (the provider) and
@@ -636,7 +639,7 @@ const verb = (n, name, what, callers) => `<div><i>${n}</i><b>${name}</b><span>${
 /* `snapshot(offset, limit)`'s page size. One call on anvil at 50 rows; what a public RPC's response
    cap allows is M04's measurement, not this milestone's. */
 const PAGE = 50;
-const S = { featured: null, cap: null, blockTime: 0, loaded: false, error: null, tab: 'yours', all: false, tbl: null, lk: '', drop: null, acts: null, actsError: null, mineBlocks: {}, txLine: '', at: null, h: null };
+const S = { featured: null, give: null, cap: null, blockTime: 0, loaded: false, error: null, tab: 'yours', all: false, tbl: null, lk: '', drop: null, acts: null, actsError: null, mineBlocks: {}, txLine: '', at: null, h: null };
 /* The contract judges by `block.timestamp`. An idle anvil's latest block is older than the wall
    clock, and after the seed's clock move it is ahead of it; the max is right in both cases, and on
    a public chain the two agree to a block. */
@@ -648,14 +651,10 @@ async function load() {
   /* Rake at a5ab262, 1340–1356 (Rake #403): the wallet's chain is guarded and never gates the boot,
      because nothing here reads through the wallet. A wrong chain costs the writes, which `tx()`
      refuses, and `chainBar()` says so above the view. `Wallet.discover` has read it already. */
-  const [[featured], blk, version] = await Promise.all([
+  const [[featured], blk] = await Promise.all([
     call(CFG.factory, 'predict(bytes32)', [CFG.featuredSalt], ['address']),
     pageRead().request({ method: 'eth_getBlockByNumber', params: ['latest', false] }),
-    /* The marker is the chain's (decision 24): `App.version()`, read here, never a build constant.
-       Until it answers the footer shows nothing rather than a placeholder. */
-    call(CFG.app, 'version()', [], ['string']).then(r => r[0]).catch(() => null),
   ]);
-  if (version) document.getElementById('ver').textContent = `dnzn labs · ${version.replace(/^v/, '')}alpha`;
   S.featured = featured;
   S.cap = Model.batchCap(BigInt(blk.gasLimit));
   S.blockTime = parseInt(blk.timestamp, 16);
@@ -895,7 +894,7 @@ const FLOW = (() => {
     let s = head(0, 12, '01 · THE OWNER SEEDS AND LISTS') + head(330, 12, '02 · THE DROP HOLDS IT') + head(722, 12, '03 · EACH RECIPIENT CLAIMS');
     s += box(0, 64, 190, 56) + tx(16, 89, 'owner', { b: 1 }) + tx(16, 106, 'a multisig, a dao, a key', { c: 'd', f: 10 });
     s += line('M190 92 H260 V172 H322') + right(330, 172) + tx(266, 164, 'add(…)', { c: 'd', f: 10 });
-    s += box(0, 196, 190, 56) + tx(16, 221, 'operator', { b: 1 }) + tx(16, 238, 'a Runner queue · credit()', { c: 'd', f: 10 }) + line('M190 224 H260 V172');
+    s += box(0, 196, 190, 56) + tx(16, 221, 'operator', { b: 1 }) + tx(16, 238, 'another contract · credit()', { c: 'd', f: 10 }) + line('M190 224 H260 V172');
     s += core(330, 79, 252);
     s += box(722, 64, 190, 56) + tx(738, 89, 'recipient', { b: 1 }) + tx(738, 106, 'listed · brings own gas', { c: 'd', f: 10 });
     s += line('M800 120 V160 H590') + right(582, 160) + tx(806, 146, 'claim()', { c: 'd', f: 10 });
@@ -1495,9 +1494,8 @@ function landing() {
       + `<div class="status">${n} recipient${n === 1 ? '' : 's'} · <a href="#/drops/${d.addr}">view the drop →</a></div></div>`;
   })();
   V.innerHTML = `<div class="landing"><div class="hero"><div>
-  <h1>A table of who gets what, that pays on request.</h1>
-  <p class="prose">A drop is a contract that holds ETH or a token and a list of who may take how much of it. The owner seeds it and lists the recipients; each recipient claims their own share, when they like, with one call that takes nothing from them. The list lives in the contract, is readable by anyone, and cannot promise more than the drop holds.</p>
-  <a class="alpha" href="#/docs#disclaimer">alpha software is alpha, act accordingly.</a>
+  <h1>Claimable on-chain drops.</h1>
+  <p class="prose">A drop is a contract that holds ETH or a token and a published table of recipients. Each recipient claims its own entry with one call that takes nothing from it. The table is stored in the contract and can never promise more than the drop holds.</p>
   <div class="actions"><a class="btn" href="#/create">Create a drop</a><a class="btn sec" href="#/docs">Read the docs</a></div>
   </div><div class="side">${side}
   <div class="sechead"><b>view a drop</b></div>
@@ -1507,15 +1505,15 @@ function landing() {
   <div class="uses">
   <div><b>contributor rewards</b><span>A season's payouts to a dozen or a hundred addresses. List them as the work lands, revoke a mistake before it is claimed, freeze the table when the season closes.</span></div>
   <div><b>refunds and prizes</b><span>Overpaid mints, a cancelled event, a contest's winners. Pull, not push: nobody pays gas to addresses that may never come back, and a contract wallet brings its own gas.</span></div>
-  <div><b>a rewards sink</b><span>A contract you trust — a Runner queue — credits recipients as it goes, funds arriving with each credit. One claim collects everything it has earned them across every job.</span></div>
+  <div><b>a rewards sink</b><span>A contract you trust credits recipients as it goes, funds arriving with each credit. One claim collects everything it has earned them across every job.</span></div>
   </div>
   <div class="sechead"><b>how a drop moves</b><span>one example, end to end</span></div>
   <div class="lfig">${FLOW.wide()}${FLOW.tall()}</div>
-  <div class="sechead"><b>how it works</b><span>five verbs, and who can call each</span></div>
+  <div class="sechead"><b>how it works</b><span>four verbs, and who can call each</span></div>
   <div class="verbs">
   ${verb('01', 'seed', 'Send ETH or the token to the drop. Funds have to be there before anyone can be listed against them.', 'anyone may send · the owner decides what it is for')}
   ${verb('02', 'add', 'The owner lists addresses with amounts. Each add is refused unless the drop holds enough to cover every unclaimed entry including the new one.', 'owner · or an operator, with the funds attached')}
-  ${verb('03', 'claim', 'A recipient calls claim(). The drop sends exactly their amount to their address. Anyone may send the claim on a recipient\'s behalf; it still pays the recipient.', 'anyone · pays the gas')}
+  ${verb('03', 'claim', 'A recipient calls claim(). The drop transfers what is left of their entry to their address. Only the owner can send a claim on a recipient\'s behalf, and it still pays the recipient.', 'the recipient · pays the gas')}
   ${verb('04', 'revoke', 'The owner removes an entry that has not been claimed. Its amount returns to the surplus. A claimed entry cannot be revoked.', 'owner only · before the claim')}
   </div>
   <div class="sechead"><b>what a drop cannot do</b><span>enforced by the contract, not by this page</span></div>
@@ -2149,16 +2147,200 @@ function createView() {
   createPredict();
 }
 
+/* ---- docs ------------------------------------------------------------------------------------ */
+/* The frame, the section order and the headings are Rake's `docs()` at a5ab262 (3036–3224), carried
+   wherever the two projects align: Disclaimer first (decision 24, and first because a visitor who
+   reads one section reads the first), then what a drop is, why, how, then the tasks, then the
+   widget, the limits and the contracts. Rake's three task sections (receiving, distributing,
+   changing) are Drop's five here: funding, listing, claiming, changing, operators.
+   One list feeds the rail and the ids `#/docs#<section>` reaches, so they cannot disagree; the tag
+   line depends on `disclaimer` and the widget's link on `widget`. The text is a draft the Product
+   Owner rewrites at signoff (decision 18): `test/docs.test.mjs` pins facts, never sentences. */
+const SECTIONS = [['disclaimer', 'Disclaimer'], ['what', 'Overview'], ['economics', 'Economics'], ['credits', 'Credits'], ['why', 'Purpose'], ['how', 'Mechanism'], ['create', 'Creating a drop'], ['fund', 'Funding a drop'], ['list', 'Listing recipients'], ['claim', 'Claiming'], ['change', 'Changing a drop'], ['operators', 'Operators'], ['owner', 'Ownership'], ['widget', 'The widget'], ['limits', 'Limits'], ['developers', 'For developers'], ['contracts', 'Contracts']];
+/* The two figures, hand-drawn: colour comes through classes on currentColor, so theme.css owns every
+   one in both themes. Fig 2 is the drop page's own bar: claimed solid, unclaimed in the same hatch
+   `.bar .alloc` draws, surplus the empty rail. */
+const figSeq = () => '<svg class="fig" width="620" height="264" viewBox="0 0 620 264" fill="currentColor" role="img" aria-label="one entry: the owner funds the drop, then lists; an operator may pay into an entry; the recipient claims and the drop transfers the asset to the recipient in the same transaction">'
+  + ['owner', 'operator', 'drop', 'recipient'].map((n, i) => `<rect x="${20 + i * 160}" y="6" width="100" height="26" fill="none" stroke="currentColor" stroke-width="${n === 'drop' ? 1.5 : 1.25}"/><text x="${70 + i * 160}" y="23" text-anchor="middle" font-size="11.5"${n === 'drop' ? ' font-weight="700"' : ''}>${n}</text><line class="r" x1="${70 + i * 160}" y1="32" x2="${70 + i * 160}" y2="256" stroke="currentColor" stroke-dasharray="3 3"/>`).join('')
+  + '<text class="m" x="228" y="56" text-anchor="middle" font-size="10.5">seed</text><line x1="70" y1="64" x2="382" y2="64" stroke="currentColor" stroke-width="1.25"/><path d="M386 64l-8 -4v8Z"/>'
+  + '<text class="m" x="228" y="92" text-anchor="middle" font-size="10.5">add(to, amount)</text><line x1="70" y1="100" x2="382" y2="100" stroke="currentColor" stroke-width="1.25"/><path d="M386 100l-8 -4v8Z"/>'
+  + '<text class="m" x="308" y="128" text-anchor="middle" font-size="10.5">credit(to, amount)</text><line x1="230" y1="136" x2="382" y2="136" stroke="currentColor" stroke-width="1.25"/><path d="M386 136l-8 -4v8Z"/>'
+  + '<g class="d"><text x="470" y="164" text-anchor="middle" font-size="10.5">allocationOf(me)</text><line x1="550" y1="172" x2="398" y2="172" stroke="currentColor" stroke-width="1.25" stroke-dasharray="4 3"/><path d="M394 172l8 -4v8Z"/></g>'
+  + '<text class="m" x="470" y="200" text-anchor="middle" font-size="10.5">claim()</text><line x1="550" y1="208" x2="398" y2="208" stroke="currentColor" stroke-width="1.25"/><path d="M394 208l8 -4v8Z"/>'
+  + '<text class="m" x="470" y="236" text-anchor="middle" font-size="10.5">transfer asset</text><line x1="390" y1="244" x2="542" y2="244" stroke="currentColor" stroke-width="1.25"/><path d="M546 244l-8 -4v8Z"/>'
+  + '</svg><div class="cap">fig 1 · one entry, from funding to payment</div>';
+const figSolv = () => '<svg class="fig" width="560" height="164" viewBox="0 0 560 164" fill="currentColor" role="img" aria-label="the solvency bar: funded is everything paid in; inside it, what has been claimed and what is still owed; the rest is surplus">'
+  + '<path class="d" d="M30 40v-6H530v6" fill="none" stroke="currentColor" stroke-width="1"/><text x="280" y="26" text-anchor="middle" font-size="11" font-weight="700">funded · everything paid in</text>'
+  + '<rect class="bg" x="30" y="52" width="500" height="24" stroke="currentColor" stroke-width="1.25"/>'
+  + '<defs><pattern id="fig-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="currentColor" stroke-width="1"/></pattern></defs>'
+  + '<rect x="170" y="52" width="200" height="24" fill="url(#fig-hatch)"/><line x1="370" y1="52" x2="370" y2="76" stroke="currentColor" stroke-width="1"/><rect class="t0" x="30" y="52" width="140" height="24"/><rect class="bg" x="216" y="58" width="108" height="13"/>'
+  + '<text class="pa" x="100" y="68" text-anchor="middle" font-size="10.5">claimed</text><text x="270" y="68" text-anchor="middle" font-size="10.5">unclaimed · owed</text><text x="450" y="68" text-anchor="middle" font-size="10.5">surplus</text>'
+  + '<path class="d" d="M170 84v6H530v-6" fill="none" stroke="currentColor" stroke-width="1"/><text class="m" x="350" y="106" text-anchor="middle" font-size="10">balance = unclaimed + surplus</text>'
+  + '<text class="m" x="30" y="134" font-size="10">a listing may grow unclaimed only into the surplus</text>'
+  + '<text class="m" x="30" y="150" font-size="10">sweep takes only the surplus until the deadline, and the whole balance after it</text>'
+  + '</svg><div class="cap">fig 2 · solvency — the one invariant: the table never promises more than the drop holds</div>';
+/* `Entry` and `Snapshot` as `src/Drop.sol` declares them, dedented; `test/docs.test.mjs` compares
+   the two byte for byte. One line with escapes, because the minifier strips leading whitespace from
+   every source line, template literals included. */
+const STRUCTS = 'struct Entry {\n    address to;\n    uint128 allocated;\n    uint128 claimed;\n    uint32 revokedAt;\n}\n\nstruct Snapshot {\n    address token;\n    address owner;\n    string name;\n    uint32 deadline;\n    bool frozen;\n    bool strict;\n    uint256 balance;\n    uint256 unclaimed;\n    uint256 claimed;\n    uint256 count;\n    Entry[] page;\n}';
+/* Every chain in `NETWORKS`, then the dev chain's own row. Nothing is deployed to a public chain
+   yet, so there is no address of record to print: a row carries addresses only when it is the chain
+   this document was built for. Status follows `enabled`, the same answer the network menu links
+   from, so the two never disagree (Rake's `contractRows`). */
+const DEV_CHAIN = ['31337', '31338'].includes(String(CFG.chainId));
+const contractChains = () => NETWORKS.map(id => isHere(id) ? { id, factory: CFG.factory, app: CFG.app } : { id })
+  .concat(DEV_CHAIN ? [{ id: CFG.chainId, factory: CFG.factory, app: CFG.app }] : []);
+const CTAB_HEAD = '<tr><th>chain</th><th>factory</th><th>app</th><th>status</th></tr>';
+const contractRows = () => contractChains().map(c => {
+  const on = enabled(c.id);
+  return `<tr${on ? '' : ' class="off"'}><td>${cname(c.id)}</td>`
+    + ['factory', 'app'].map(k => c[k] ? `<td>${ext('address', c[k], esc(short(c[k])))}</td>` : '<td class="dim">—</td>').join('')
+    + `<td>${on ? 'live' : 'pending deployment'}</td></tr>`;
+}).join('');
+/* Where the support form pays: DNZN's distribution on Rake, the one Rake's own app features and
+   the address all of DNZN's incoming funds pass through. It is a salted CREATE2 clone, so the
+   address is the same on every chain Rake is deployed to and holds nothing elsewhere; the form is
+   therefore offered only where it has code. `null` is "not read yet" and paints nothing. */
+const SUPPORT = '0xB611Ff193DA8Fa9391C0A3DAa29C3c9a0F4D5199';
+const giveHTML = () => S.give === 'on' ? `<p>If this work is useful to you, please consider supporting its authors. A payment goes to DNZN's distribution on <a href="https://github.com/dnznlabs/rake" target="_blank" rel="noopener noreferrer">Rake</a>, ${ext('address', SUPPORT, esc(short(SUPPORT)))}, and is divided by its published table like any other.</p>
+  <div class="give">${ethIn('id="give-amt" placeholder="amount" aria-label="amount in ETH"')}<button class="btn sec sm" id="give-go">send</button></div>
+  <div id="txs"></div>`
+  : S.give === 'none' ? `<p>The support form is not available on ${cname(CFG.chainId)}: DNZN's distribution is not deployed here.</p>`
+  : '';
 function docs() {
-  const rows = CONTRACTS.map(([name, a]) => `<tr><td><b>${name}</b></td><td>${ext('address', a, a)}</td></tr>`).join('');
-  V.innerHTML = `<div class="doc"><div class="eyebrow"><a href="#/">home</a> // docs</div>
-  <h1>How it works</h1>
-  <p>This page talks to nothing but your wallet. Every value it shows is read from ${cname(CFG.chainId)} through the wallet's own connection.</p>
-  <h2>Contracts</h2>
-  <div class="scroll"><table class="dtab"><tr><th>contract</th><th>address</th></tr>${rows}</table></div>
-  <h2>Verify it yourself</h2>
-  <pre>cast call ${CFG.factory} "implementation()(address)" --rpc-url $RPC</pre>
-  </div>`;
+  V.innerHTML = `<div class="docgrid"><nav class="rail" aria-label="sections">${eyebrow('sections')}`
+  + SECTIONS.map(s => `<a href="#/docs#${s[0]}">${s[1].toLowerCase()}</a>`).join('') + `</nav>
+  <article class="doc">${eyebrow(`docs · ${CFG.commit}`)}<h1>Drop Claims</h1>
+
+  <h2 id="s-disclaimer">Disclaimer</h2>
+  <p>Alpha software. The contracts behind this page are reviewed, not audited: Slither runs on every change and the disposition of each of its results is recorded in <a href="${REPO}/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>, and the contracts will be read by the shared two-model agent method before any mainnet deployment. No third party has audited them, and they are offered with no warranty of any kind.</p>
+  <p>The contracts are immutable, and that cuts both ways. Nobody can alter a drop's rules behind your back; nobody can repair one either. A bug that is found is not patched — the remedy is new code at a new address, and a drop that already exists keeps the code it was created with. Weigh that before you fund a drop, and before you ask a recipient to rely on one.</p>
+  <p>The alpha marks come off in one release — a re-upload of this page and an edit to the README, with no redeploy — once ninety days have passed since the mainnet milestone closed with no <code>bug</code> issue filed and no accepted security finding.</p>
+
+  <h2 id="s-what">Overview</h2>
+  <p>A drop is a contract that holds one asset — ETH or one ERC-20 token — and a table of recipients with the amount each may take. The owner funds the drop and lists the recipients; anyone may read the table; a listed recipient takes its entry with one call. The table is stored in the contract, not referenced by it: there is no root to verify and no file to fetch, and the contract refuses to list more than it holds.</p>
+  <p><b>For recipients.</b> Your only interaction is <code>claim()</code> on the drop. It takes no value, no approval and no arguments, and it sends what is left of your entry to your own address. Nobody else can claim for you except the drop's owner, and that payment still goes to you. See <a href="#/docs#claim">claiming</a>.</p>
+  <p><b>Paying in from a contract.</b> A contract must send ETH to a drop with <code>call</code>. A payment made with <code>transfer</code> or <code>send</code> can fail; see <a href="#/docs#fund">funding a drop</a>.</p>
+  <p>This page reads ${cname(CFG.chainId)} through that chain's public endpoint, with or without a wallet. A wallet is asked only for its account and to sign and send.</p>
+  <p class="links">${iconLink(REPO, 'github', 'source on GitHub', 'github.com/dnznlabs/drop')}${iconLink(SITE, 'robot', 'dnzn.dev', 'dnzn.dev')}</p>
+
+  <h2 id="s-economics">Economics</h2>
+  <p>Drop is free software. The source is published under the MIT licence, the contracts take no fee — not on creation, not on listing and never on a claim — and neither this app nor the widget charges for its use. The only cost of a drop is the network's gas: for the owner, once per listed address; for each recipient, once per claim. A claim that asks for payment is not this contract.</p>
+  <div id="give">${giveHTML()}</div>
+
+  <h2 id="s-credits">Credits</h2>
+  <p>The design of these contracts derives from <a href="https://multisig.software" target="_blank" rel="noopener noreferrer">multisig.software</a> by Src Co / z0r0z: the factory, the PUSH0 clones and the sender-bound salt, by way of <a href="https://github.com/dnznlabs/rake" target="_blank" rel="noopener noreferrer">Rake</a>. The low-level patterns follow <a href="https://github.com/Vectorized/solady" target="_blank" rel="noopener noreferrer">Solady</a>.</p>
+  <p>Drop is a fully on-chain contract-hosted dapp, also after z0r0z's work: this page is served by the <code>html()</code> view of a contract, as <a href="https://eip.tools/eip/8244" target="_blank" rel="noopener noreferrer">ERC-8244</a> proposes, and gateways reach the same contract through ERC-5219. There is no server behind it.</p>
+
+  <h2 id="s-why">Purpose</h2>
+  <p>Most distribution tooling stores a Merkle root on chain and the list somewhere else. That is the right trade for a million addresses and the wrong one for forty: the list cannot be read from the contract, the contract cannot know what it owes, and changing one entry means rebuilding the tree. For small lists that change — a season's contributors, a round of refunds, prizes, grants, a rewards sink fed by another contract — the list belongs in the contract.</p>
+  <p>Putting it there buys three things. Anyone can read who is listed and for how much, from the same place the funds are. The contract can enforce that it never owes more than it holds. And the claim is a call with no arguments, with nothing for a recipient to supply and nothing for an impostor to imitate.</p>
+  <p>The contract takes no fee, holds no administrative key other than the owner's, and cannot be upgraded.</p>
+
+  <h2 id="s-how">Mechanism</h2>
+  <p>The owner funds the drop by sending it the asset, then lists entries with <code>add</code>. Each listing is checked: the balance must cover everything unclaimed, the new entries included, or the whole batch is refused. A recipient calls <code>claim</code>; the drop pays what is left of the entry and reduces what it owes by the same amount.</p>
+  ${figSeq()}
+  <p>The one invariant is solvency: the balance is never less than the sum of what is unclaimed. Every write that could break it is refused. What the drop holds beyond that sum is its surplus, and the surplus is all the owner may list against or take out before the deadline.</p>
+  ${figSolv()}
+
+  <h2 id="s-create">Creating a drop</h2>
+  <p>A drop is defined by a name, an asset, an owner and an optional deadline.</p>
+  <p>The asset is ETH or one ERC-20 token, and is fixed for the life of the drop.</p>
+  <p>The owner is the address permitted to list, change, revoke, freeze and sweep. The create screen defaults to the connected wallet. A multisig, a DAO or any other contract may be the owner.</p>
+  <p>The deadline, if one is set, is the moment after which the owner may sweep the whole balance rather than only the surplus. With it comes one further choice, made once at creation and never changed: a <i>strict</i> drop refuses claims after the deadline, while a drop that is not strict keeps them open until the owner sweeps. A strict drop requires a deadline. Without a deadline, unclaimed entries remain claimable indefinitely.</p>
+  <p>The address of a drop is determined before it is deployed and is displayed on the create screen, so that it can be written into another contract in advance. The create screen refuses an address at which code already exists. ETH sent with the creation transaction funds an ETH drop. Do not pay a predicted address before the drop is deployed there: wait for code at the address, then pay.</p>
+
+  <h2 id="s-fund">Funding a drop</h2>
+  <p>An ETH drop is funded by sending ETH to its address; a token drop by transferring the token to it. Anyone may send. Funds must be present before recipients can be listed against them, and funds that no entry is owed are the drop's surplus.</p>
+  <p>A wallet, or a contract that uses <code>call</code>, can send ETH to an ETH drop. A contract's bare <code>.transfer()</code> or <code>.send()</code> cannot: both forward a stipend of 2,300 gas, which does not cover receipt. The payment simply reverts, so nothing is lost. A token drop refuses ETH outright.</p>
+
+  <h2 id="s-list">Listing recipients</h2>
+  <p><code>add</code> takes a list of addresses and a list of amounts and lists each address once. It is refused if any address is already listed, if any amount is zero, or if the drop cannot cover the total. It is not additive: an address has one entry, so a line pasted twice is refused rather than doubled. The paste editor on a drop's page applies the same checks, in the contract's order, before any transaction is sent.</p>
+  <p>Each new entry costs about 69,043 gas, so two hundred recipients cost about 13.9 million. A drop has no limit on the number of recipients; what is limited is how many one transaction can list. This page divides a longer list into several transactions, sent in sequence and stopping at the first that fails. The size of each is <code class="brk">floor((gasLimit / 2 − 66,000) / 69,643)</code> entries, which is 214 per transaction at a block gas limit of thirty million. It is an estimate until it is measured on each chain. Changes and revocations are divided at the same size; their own cost per entry has not yet been measured.</p>
+  <p>The cost is what bounds a drop in practice: every recipient is paid for by the owner at listing. Drop suits lists of tens to a few thousand; a list of a million addresses is better served by a Merkle root, which this contract does not have.</p>
+
+  <h2 id="s-claim">Claiming</h2>
+  <p>A listed recipient calls <code>claim()</code> and pays the gas. The call takes no value, no approval and no arguments, so there is nothing to sign but the claim, and the payment goes only to the listed address. These guarantees are in the contract, not on this page.</p>
+  <p>An entry has a total and a claimed part, and a claim pays the difference. An entry that has been claimed becomes claimable again if the owner later raises its total or an operator pays into it. Re-entry into a claim is refused.</p>
+  <p>Only the owner may call <code>claimFor(address)</code>, which pays an entry to its listed address on that recipient's behalf. It is the recourse for a recipient that cannot send its own transaction. A drop whose ownership has been renounced has no such path: a recipient that cannot call <code>claim()</code> itself cannot be paid.</p>
+  <p>A recipient that is a contract must be able to receive ETH, or a claim of ETH is refused with <code>PayFailed</code>. The entry remains claimable.</p>
+
+  <h2 id="s-change">Changing a drop</h2>
+  <p>Until the table is frozen, the owner may change it. The drop itself imposes no delay on a change: it takes effect in the transaction that makes it. Where the owner is a multisig, a DAO or another contract, that owner's own rules still apply — signatures to collect, a vote, a timelock — so a change may be slow to arrive and visible in advance, but nothing in the drop requires it.</p>
+  <p><code>set</code> takes a list of addresses and a list of totals, and replaces each entry's total. The total includes whatever the entry has already claimed, so it may not be lower than that amount. An address may appear twice in one list, in which case the later total stands. <code>set</code> is under the same solvency check as <code>add</code>.</p>
+  <p><code>revoke</code> takes a list of addresses and withdraws what is unclaimed on each: the entry's total becomes what it has already claimed, and the difference returns to the surplus. The entry remains in the table, marked as revoked. A claimed amount is never taken back. Because a revoked address is still listed, <code>add</code> refuses it; <code>set</code> is what opens it again.</p>
+  <p><code>freeze</code> makes the table permanent: no listing, change or revocation afterwards, and operators can no longer pay in. Claims continue, and the owner may still pay an entry with <code>claimFor</code>. Freezing cannot be undone; it turns the table from a promise into a record.</p>
+  <p><code>sweep</code> takes funds out. Before the deadline it reaches only the surplus; after the deadline it reaches the whole balance, unclaimed entries included. A drop with no deadline never releases what is owed.</p>
+
+  <h2 id="s-operators">Operators</h2>
+  <p>The owner may name operators and may remove them. An operator can do one thing: <code>credit(to, amount)</code>, which brings the amount with the call — as ETH, or as the token pulled from the operator — and adds it to the recipient's entry, listing the address if it was not listed. Because the funds arrive with the entry, solvency holds by construction, and this is the one additive write in the contract. An operator cannot list, change, revoke, sweep or freeze.</p>
+  <p>This is how another contract pays into a drop. A contract that owes many addresses small amounts over time pays each into the drop as it falls due, and each recipient collects everything it has earned with one claim. The owner may still revoke what an operator paid in before it is claimed: the owner of a drop is sovereign over its unclaimed funds until the table is frozen.</p>
+
+  <h2 id="s-owner">Ownership</h2>
+  <p>An ownership change takes two steps. The owner names the new owner with <code>transferOwnership</code>, which only nominates the address. The owner keeps every power until the nominated address calls <code>acceptOwnership()</code>; only the nominee's call succeeds, and it takes effect in that transaction. Ownership is held separately on each chain.</p>
+  <p>A nomination can be withdrawn until it is accepted, by naming the current owner. A transfer waiting to be accepted is read from <code>pendingOwner()</code>, which this page displays beside the owner.</p>
+  <p>Transferring ownership to the zero address renounces it. That needs no acceptance and takes effect at once. Thereafter nobody can list, change, revoke, freeze, sweep or call <code>claimFor</code>; recipients can still claim.</p>
+
+  <h2 id="s-widget">The widget</h2>
+  <p>The widget is a script that displays a drop on any web page: its table, its totals and, given an address, that address's own entry, read directly from the chain. It is read-only. It never sends a transaction, so a claim can only start on the contract's own page, which is the one place a recipient should trust.</p>
+
+  <h2 id="s-limits">Limits</h2>
+  <p>Until the table is frozen, the owner is trusted with every unclaimed entry: it may revoke any of them without delay and sweep the surplus at any time. The contract protects recipients against insolvency; it does not protect them against the owner.</p>
+  <p>After the deadline the owner may sweep the whole balance, frozen or not. A frozen drop with no deadline holds what is never claimed permanently.</p>
+  <p>A token that charges a fee on transfer, or whose balance can fall on its own, such as a rebasing token, is not supported: the solvency check assumes a transfer moves what it says.</p>
+  <p>The cost of listing grows with the number of recipients. There is no Merkle path.</p>
+  <p>A recipient that cannot receive ETH cannot claim ETH.</p>
+  <p>Every address and amount is public, and remains in the chain's history after it is changed. A revocation is a visible mark against an address.</p>
+  <p>A contract that pays in with <code>transfer</code> or <code>send</code> fails. Pay in with <code>call</code> instead.</p>
+  <p>The contracts cannot be upgraded. A defect is remedied by deploying a new drop.</p>
+  <p>The contracts have not been audited; what has been reviewed, and how, is in <a href="${REPO}/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>. Security issues should be reported privately through the repository's <a href="${REPO}/security/advisories/new" target="_blank" rel="noopener noreferrer">advisory form</a>.</p>
+
+  <h2 id="s-developers">For developers</h2>
+  <p>The source is published at <a href="${REPO}" target="_blank" rel="noopener noreferrer">github.com/dnznlabs/drop</a> under the MIT licence. Both contracts reside in one file with no imports. Every function, event and error is documented in <a href="${REPO}/blob/main/docs/REFERENCE.md" target="_blank" rel="noopener noreferrer">docs/REFERENCE.md</a>. This page is itself served by the <code>html()</code> view of a contract; see <a href="#/docs#credits">credits</a>. The deployed addresses are listed under <a href="#/docs#contracts">contracts</a>.</p>
+  <p>A drop is read with two calls: <code>snapshot(offset, limit)</code> returns the whole drop and one page of its table, and <code>allocationOf(address)</code> returns one entry. They return these two structs, which this page and the widget decode:</p>
+  <pre>${STRUCTS}</pre>
+
+  <h2 id="s-contracts">Contracts</h2>
+  <p>Two contracts are deployed: <code>DropFactory</code>, which creates every drop and is unowned, and <code>App</code>, which serves this page. A drop has no fixed address; each one is created through the factory.</p>
+  <p>The status column is which chains this app offers: <i>live</i> means the <code>App</code> there serves this page. Chains marked <i>pending deployment</i> are planned, and have no addresses yet.</p>
+  <div class="scroll"><table class="dtab" id="ctab">${CTAB_HEAD}${contractRows()}</table></div>
+  <p>The implementation every drop delegates to is created by the factory and can be read from it:</p>
+  <pre class="snip">cast call ${esc(CFG.factory)} "implementation()(address)" --rpc-url $RPC</pre>
+  </article></div>`;
+  giveLoad();
+  liveCheck();
+}
+/* Reads what the support form needs and repaints only its own block, so the article never waits on
+   the chain. The route check is by element: a navigation replaces `#give`, and a late answer then
+   has nowhere to land. */
+async function giveLoad() {
+  let state = 'none';
+  try {
+    if (pageRead()) {
+      const code = await pageRead().request({ method: 'eth_getCode', params: [SUPPORT, 'latest'] });
+      if (code && code !== '0x') state = 'on';
+    }
+  } catch (e) { state = S.give || 'none'; }
+  S.give = state;
+  const el = document.getElementById('give');
+  if (el) { el.innerHTML = giveHTML(); giveBind(); }
+}
+/* The support form under Economics (Rake's `giveBind` at a5ab262, 3224–3238): a plain payment to the
+   DNZN's distribution, any amount, nothing pre-filled. It goes through `tx` like every write, so it is
+   preflighted and confirmed, and `tx` is what refuses when no wallet is connected. */
+function giveBind() {
+  const go = document.getElementById('give-go'), amt = document.getElementById('give-amt');
+  if (!go) return;
+  const send = async () => {
+    const v = Model.units(amt.value, 18);
+    if (!v) { txSay('send', 'enter an amount of ETH', 'bad'); return; }
+    go.disabled = true;
+    const r = await tx(SUPPORT, '', [], { value: v, label: `send Ξ${esc(amt.value.trim())}` });
+    go.disabled = false;
+    if (r.ok) { amt.value = ''; txSay('send', 'received — thank you', ''); }
+  };
+  go.onclick = send;
+  amt.onkeydown = e => { if (e.key === 'Enter') send(); };
 }
 
 /* ---- routing --------------------------------------------------------------------------------- */
@@ -2207,13 +2389,22 @@ function chainBar() {
 }
 /* A route entry re-pulls the head rather than serving the boot value; `refresh` is a route entry.
    The 24-hour floor goes with it: it is measured against a particular head. */
-function route() {
+/* `#/docs` and `#/docs#<section>` are one route. The id is everything after the second `#`; one that
+   names no section scrolls to the top, as no id does. */
+const DOCS_RE = /^#\/docs(?:#(.*))?$/;
+function docScroll(id) { const el = id ? document.getElementById('s-' + id) : null; if (el) el.scrollIntoView(); else scrollTo(0, 0); }
+function route(e) {
   const h = location.hash || '#/';
+  /* A hash change between two sections of a painted article only scrolls: a repaint would drop the
+     support form's field and its status line. A refresh, or a wallet event, is not a hashchange and
+     repaints as any route entry does. */
+  const dm = DOCS_RE.exec(h);
+  if (dm && e && e.type === 'hashchange' && V.querySelector('.docgrid')) { docScroll(dm[1]); return Promise.resolve(); }
   ROUTE++;
   HEAD = null;
   DAYFLOOR = null;
   DAY_EXACT = true;
-  chrome(!(h === '#/docs' || h === '#/create'));
+  chrome(!(dm || h === '#/create'));
   const p = routeIn(h, ROUTE);
   track(p);
   return p;
@@ -2221,8 +2412,9 @@ function route() {
 async function routeIn(h, tok) {
   const stale = () => moved(h) || tok !== ROUTE;
   document.getElementById('nav-drops').className = h.startsWith('#/drops') ? 'on' : '';
-  document.getElementById('nav-docs').className = h === '#/docs' ? 'on' : '';
-  if (h === '#/docs') { docs(); scrollTo(0, 0); return; }
+  const dm = DOCS_RE.exec(h);
+  document.getElementById('nav-docs').className = dm ? 'on' : '';
+  if (dm) { docs(); docScroll(dm[1]); return; }
   /* Rake #403: not "no wallet found" — `readProvider` returns the chain's public endpoint whenever
      there is one, so this fires only with no endpoint and no wallet. The wrong-chain refusal is not
      here either: every read is this document's chain, and `tx()` refuses the writes. */

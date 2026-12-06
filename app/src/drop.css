@@ -95,7 +95,6 @@
 .rf{display:inline-flex;color:var(--dim)}.rf:hover{color:var(--accent)}.rf.on{color:var(--rule);cursor:default}
 .asof[hidden],.rf[hidden]{display:none}
 #wallet-menu{min-width:220px}.menu a{display:block;padding:9px 12px;font:12px/1.5 var(--sans);color:var(--ink);text-decoration:none}.menu a:hover{color:var(--accent)}
-.hero .alpha{padding:14px 0 0}
 /* The network menu's groups, from Rake's theme.css at a5ab262, 202–205 (Drop's theme.css is the
    mockup's byte for byte): a heading per group, the chain in use inverted, the rest links, and the
    chains still to come greyed. */
@@ -119,3 +118,6 @@ footer{padding-bottom:16px}
 .uses+.help.after{margin-top:14px}
 .drawer .tabs{margin:0 0 20px;max-width:280px}
 .solv .status{display:inline}
+/* A contracts-table row for a chain this app is not on yet. Rake's theme.css carries this rule; the
+   base here predates it, so it is a candidate for design-base. */
+.dtab tr.off td,.dtab tr.off a{color:var(--dim)}

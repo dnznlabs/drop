@@ -159,3 +159,137 @@ test('every signature the page sends is one the contract has', () => {
   assert.ok(sent.length >= 10, `only ${sent.length} signatures found — the anchor moved`);
   assert.deepEqual(unknown, []);
 });
+
+/* ---- the `#/docs` page ------------------------------------------------------------------------
+   Modelled on dnznlabs/rake `test/docs.test.mjs` at a5ab262, 88–189. The article's text is a draft
+   the Product Owner rewrites at signoff (decision 18), so these pin facts and structure, never a
+   sentence's wording. */
+const HTML = read('app/src/index.html');
+const section = (id, next) => {
+  const at = HTML.indexOf(`<h2 id="s-${id}">`);
+  assert.ok(at >= 0, `the docs page has no ${id} heading`);
+  return HTML.slice(at, HTML.indexOf(`<h2 id="s-${next}">`, at));
+};
+
+test('the rail and the headings are the same seventeen sections, in one order', () => {
+  const m = HTML.match(/const SECTIONS\s*=\s*(\[[\s\S]*?\]);/);
+  assert.ok(m, 'SECTIONS is not an array literal in app/src/index.html');
+  const sections = new Function(`return ${m[1]}`)();
+
+  const ids = [...HTML.matchAll(/<h2 id="s-([a-z]+)">/g)].map(m => m[1]);
+
+  assert.equal(sections.length, 17);
+  assert.deepEqual(ids, sections.map(s => s[0]));
+  assert.ok(ids.includes('widget'), 'the widget section is what #/docs#widget reaches');
+  // Decision 24: the Disclaimer is first in the rail and in the article; either alone could drift.
+  assert.equal(sections[0][0], 'disclaimer', 'the rail does not open with the Disclaimer');
+  assert.equal(ids[0], 'disclaimer', 'the article does not open with the Disclaimer');
+});
+
+test('the Disclaimer says the four things decision 24 names, and when the marks come off', () => {
+  const dis = section('disclaimer', 'what');
+
+  // (1) alpha, (2) reviewed by the two methods and not audited, (3) no warranty, (4) immutable.
+  assert.match(dis, /Alpha software\./);
+  assert.match(dis, /two-model agent method/);
+  assert.match(dis, /Slither/);
+  assert.match(dis, /not audited/);
+  assert.match(dis, /no warranty/);
+  assert.match(dis, /immutable/);
+  assert.match(dis, /not patched/);
+  assert.match(dis, /new address/);
+  assert.ok(dis.includes('${REPO}/blob/main/SECURITY.md'), 'the Disclaimer does not link SECURITY.md');
+  // The removal rule: ninety days, no bug issue, no accepted finding, and no redeploy.
+  assert.match(dis, /ninety days/);
+  assert.match(dis, /<code>bug<\/code> issue/);
+  assert.match(dis, /accepted security finding/);
+  assert.match(dis, /no redeploy/);
+});
+
+test('the page\'s struct block is the contract\'s two declarations, byte for byte', () => {
+  const sol = SOL.split('\n');
+  const entry = sol.findIndex(l => l.trim() === 'struct Entry {');
+  const snapshot = sol.findIndex(l => l.trim() === 'struct Snapshot {');
+  const closeAfter = from => sol.findIndex((l, i) => i > from && l.trim() === '}');
+  const indent = sol[entry].match(/^\s*/)[0];
+  const decl = from => sol.slice(from, closeAfter(from) + 1).map(l => l.startsWith(indent) ? l.slice(indent.length) : l).join('\n');
+  const m = HTML.match(/const STRUCTS = ('(?:[^'\\]|\\.)*');/);
+  assert.ok(m, 'STRUCTS is not a one-line string literal in app/src/index.html');
+
+  const shown = new Function(`return ${m[1]}`)();
+
+  // The page shows the two declarations without the doc comments that sit between them in the source.
+  assert.equal(shown, `${decl(entry)}\n\n${decl(snapshot)}`);
+  assert.ok(HTML.includes('<pre>${STRUCTS}</pre>'), 'the docs page does not paint STRUCTS');
+});
+
+/* Decision 26's sentence, which the page owes since #13. The page itself names no decision: the
+   article is for an owner and a recipient, not for the roadmap's readers (ruled 2026-12-06). */
+test('the funding section says which sends reach an ETH drop, and the article cites no decision', () => {
+  const fund = section('fund', 'list');
+  const article = HTML.slice(HTML.indexOf('function docs() {'), HTML.indexOf('async function giveLoad'));
+
+  assert.ok(fund.includes('<code>.transfer()</code>'), 'the funding section does not name .transfer()');
+  assert.ok(fund.includes('<code>.send()</code>'), 'the funding section does not name .send()');
+  assert.ok(fund.includes('<code>call</code>'), 'the funding section does not say what works instead');
+  assert.match(fund, /token drop refuses ETH/);
+  assert.doesNotMatch(article, /decision/i);
+  assert.doesNotMatch(article, /ROADMAP/);
+});
+
+test('the contracts table is the network menu\'s chains and prints no address of its own', () => {
+  const at = HTML.indexOf('const contractChains');
+  assert.ok(at >= 0, 'the docs page has no contractChains');
+  const src = HTML.slice(at, HTML.indexOf('function docs()', at));
+
+  // Built from NETWORKS and `enabled`, the menu's own list and answer, so the two cannot disagree.
+  assert.match(src, /contractChains = \(\) => NETWORKS\.map\(/);
+  assert.match(src, /const on = enabled\(c\.id\)/);
+  /* Nothing of Drop's is deployed to a public chain, so its addresses can only come from `CFG`. The
+     one literal the docs carry is where the support form pays, pinned below. */
+  const docsSrc = HTML.slice(HTML.indexOf('/* ---- docs'), HTML.indexOf('/* ---- routing'));
+  assert.deepEqual(docsSrc.match(/0x[0-9a-fA-F]{40}/g), ['0xB611Ff193DA8Fa9391C0A3DAa29C3c9a0F4D5199']);
+});
+
+test('the page has no whole word "tip", and the docs name no local endpoint', () => {
+  const docsSrc = HTML.slice(HTML.indexOf('/* ---- docs'), HTML.indexOf('/* ---- routing'));
+
+  assert.doesNotMatch(HTML, /\btip\b/i);
+  assert.doesNotMatch(docsSrc, /localhost|127\.0\.0\.1/);
+});
+
+test('the docs route takes a section id, and the support form sends through tx()', () => {
+  const docsSrc = HTML.slice(HTML.indexOf('/* ---- docs'), HTML.indexOf('/* ---- routing'));
+
+  assert.ok(HTML.includes('const DOCS_RE = /^#\\/docs(?:#(.*))?$/;'), 'the docs route does not accept #/docs#<id>');
+  /* The support form pays DNZN's distribution on Rake (ruled 2026-12-06), never the featured drop,
+     and only where that address has code. */
+  assert.ok(docsSrc.includes("const SUPPORT = '0xB611Ff193DA8Fa9391C0A3DAa29C3c9a0F4D5199';"));
+  assert.match(docsSrc, /await tx\(SUPPORT, '', \[\], \{ value: v,/);
+  assert.match(docsSrc, /params: \[SUPPORT, 'latest'\]/);
+  assert.doesNotMatch(docsSrc, /eth_sendTransaction/);
+  assert.doesNotMatch(docsSrc.slice(docsSrc.indexOf('const SUPPORT'), docsSrc.indexOf('function docs()')), /S\.featured/);
+});
+
+// Ruled 2026-12-06: Runner is not public, so nothing the page shows a visitor may name it.
+test('the page does not mention Runner', () => {
+  assert.doesNotMatch(HTML.replace(/\/\*[\s\S]*?\*\//g, ''), /runner/i);
+  assert.doesNotMatch(read('app/src/layout.html'), /runner/i);
+});
+
+/* Decision 30: the page names the commit it was built from, in the footer and the docs eyebrow, and
+   no longer reads a version from the chain. One substitution, two readers, as Rake pinned its
+   version string. */
+test('the page names its build commit in two places and reads no version from the chain', () => {
+  assert.equal((HTML.match(/__COMMIT__/g) || []).length, 1, 'the page does not carry exactly one __COMMIT__');
+  assert.ok(HTML.includes("commit: '__COMMIT__'"), "__COMMIT__ is not CFG's commit value");
+  assert.ok(HTML.includes('href="${REPO}/tree/${CFG.commit}"'), 'the footer does not link the commit on GitHub');
+  assert.ok(HTML.includes('eyebrow(`docs · ${CFG.commit}`)'), 'the docs eyebrow does not paint the commit');
+  assert.ok(read('app/src/layout.html').includes('id="ver"'), 'the layout carries no #ver span');
+  assert.doesNotMatch(HTML, /'version\(\)'/);
+  assert.doesNotMatch(HTML, /\d\.\d+alpha/);
+  // The make targets are what supply it, through the helper that refuses a tree that is not HEAD.
+  const mk = read('mk/20-dapp.mk');
+  assert.equal((mk.match(/--set COMMIT=\$\$c/g) || []).length, 2);
+  assert.match(mk, /node app\/commit\.mjs \$\(COMMIT_FLAGS\)\) \|\| exit 1/);
+});
