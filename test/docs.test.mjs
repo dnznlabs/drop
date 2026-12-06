@@ -143,3 +143,19 @@ for (const heading of ['### Functions', '### Events', '### Errors', '## DropFact
     assert.deepEqual(names, [...new Set(names)], `${heading} names something twice`);
   });
 }
+
+/* The page's writes against the contract: every `sig:` a write control names is a function the
+   `cast`-generated fixture lists. A signature the contract no longer has builds, passes the model's
+   tests and reverts in the wallet, which is how `set` shipped one PR behind its list form. */
+test('every signature the page sends is one the contract has', () => {
+  // Arrange
+  const known = new Set(read('test/fixtures/abi/selectors.txt').trim().split('\n').map(l => l.split(' ')[0]));
+  const sent = [...read('app/src/index.html').matchAll(/sig: '([^']+)'/g)].map(m => m[1]);
+
+  // Act
+  const unknown = sent.filter(s => !known.has(s));
+
+  // Assert
+  assert.ok(sent.length >= 10, `only ${sent.length} signatures found — the anchor moved`);
+  assert.deepEqual(unknown, []);
+});

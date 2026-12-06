@@ -1977,19 +1977,19 @@ const prows = (rows, note, right) => (rows.length ? `<div class="erows">${rows.m
 const paste = (id, key, lab, ph, help) => field(lab, `<textarea id="${id}" class="paste" rows="5" aria-label="${lab}" placeholder="${ph}">${esc(ED[key])}</textarea>`, help);
 function setHTML(d) {
   const st = setState(d), s = Model.solvency(d.snap);
-  const n = Math.max(1, st.rows.length), many = VIEW === 'vault' && n > 1;
+  const n = Math.max(1, Model.chunk(st.rows, S.cap).length), many = VIEW === 'vault' && n > 1;
   const sign = st.net < 0n ? '−' : '+', abs = st.net < 0n ? -st.net : st.net;
   const eg = d.snap.token === ZERO ? ['0.005', '0.01'] : ['120', '80'];
-  /* The contract changes one row per call, so a paste is one transaction per line. Rows that give
-     back go first: each call must leave the drop solvent on its own, and the total can be covered
-     only by what an earlier line returned. */
-  const order = () => [...st.rows].sort((a, b) => (a.net < b.net ? -1 : a.net > b.net ? 1 : 0)).map(r => [r.addr, r.amount]);
+  /* The contract judges a batch on its total (decision 28), so order matters only across batches:
+     rows that give back go first, because each transaction must leave the drop solvent on its own
+     and a later batch can be covered only by what an earlier one returned. */
+  const order = () => Model.chunk([...st.rows].sort((a, b) => (a.net < b.net ? -1 : a.net > b.net ? 1 : 0)), S.cap).map(c => [c.map(r => r.addr), c.map(r => r.amount)]);
   return paste('s-text', 'stext', 'rows to change', `0x… ${eg[0]}&#10;0x… ${eg[1]}`, `Paste from a sheet. New amounts in ${esc(unitWord(d))}.`)
     + prows(st.rows, r => (r.was == null ? '' : `now ${amt(d, r.was)}`), r => (r.amount > 0n ? esc(amt(d, r.amount)) : '—'))
     + `<div class="solv"><div><div class="k">net change</div><b>${st.net ? sign : ''}${esc(amt(d, abs))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b></div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.net))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
-    + (n > 1 ? `<div class="help">${n} rows are ${n} transactions, sent in turn — the contract changes one row per call</div>` : '')
-    + `<div class="acts">${wctl('set', `Set (${n} transaction${n === 1 ? '' : 's'})`, { to: d.addr, sig: 'set(address,uint256)', label: 'set', locked: !st.ok || many, batches: order, done: ok => { if (ok) ED.stext = ''; } })}`
-    + `<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? 'a vault submits one transaction at a time — paste one line' : st.why)}</span></div>`;
+    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap} — add's cap; set's own per-entry cost is unmeasured</div>` : '')
+    + `<div class="acts">${wctl('set', `Set (${n} transaction${n === 1 ? '' : 's'})`, { to: d.addr, sig: 'set(address[],uint256[])', label: 'set', locked: !st.ok || many, batches: order, done: ok => { if (ok) ED.stext = ''; } })}`
+    + `<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? `a vault submits one transaction at a time — paste at most ${S.cap} lines` : st.why)}</span></div>`;
 }
 function revokeHTML(d) {
   const st = revState(d);
