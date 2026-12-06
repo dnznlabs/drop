@@ -268,7 +268,7 @@ about the sender-bound salt (`app.js` 550), since the address cannot be predicte
 
 - Fields, each a `field(label, input, help)` (Rake 1587): **name** · **token** (blank for ETH; a
   `.res` line reading *ETH · recipients claim ether*, or for an address the soft probe of
-  `symbol()(string)` and `decimals()(uint8)` in parallel, `try/catch`, *→ GRIT · 0 decimals*, falling
+  `symbol()(string)` and `decimals()(uint8)` in parallel, `try/catch`, *→ DEV · 0 decimals*, falling
   back to *an ERC-20 — it did not answer symbol() or decimals(); amounts will show at 18 decimals under
   its address*; measured: `MockERC20` reverts both with `data "0x"`, so this fallback is the path the
   recorded run exercises) · **owner** (defaults to `ACC`; `addrField` for a name, step 6; the mockup's

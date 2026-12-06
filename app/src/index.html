@@ -2134,7 +2134,7 @@ function createView() {
   const tokenLine = isE ? 'ETH · recipients claim ether' : isAddr(D.token) ? (D.tokenRes || 'reading the token…') : '';
   V.innerHTML = eyebrow('create a drop')
     + '<h1>Who gets what.</h1>'
-    + field('name', `<input id="c-name" aria-label="name" value="${esc(D.name)}" placeholder="e.g. grit · season one">`, "The drop's display name, stored on chain — shown everywhere it appears.")
+    + field('name', `<input id="c-name" aria-label="name" value="${esc(D.name)}" placeholder="e.g. contributors · season one">`, "The drop's display name, stored on chain — shown everywhere it appears.")
     + field('token <span class="opt">· blank for ETH</span>', `<input id="c-token" aria-label="token" value="${esc(D.token)}" placeholder="0x… an ERC-20, or leave empty for ETH"><div class="res" id="c-tokenres">${esc(tokenLine)}</div>`, 'Fixed for the life of the drop. One asset per drop. Fee-on-transfer and rebasing tokens are not supported: the solvency check assumes a transfer moves what it says.')
     + field('owner', `<input id="c-owner" aria-label="owner" value="${esc(D.owner)}" placeholder="0x… or a name"><div class="res" id="c-ownerres"></div>`, 'The only address that can add, set, revoke, freeze and sweep. Defaults to the connected wallet. A vault address here owns the drop from its first block, and the salt stays yours.')
     + '<div class="two">'

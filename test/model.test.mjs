@@ -37,7 +37,7 @@ const ETH = 10n ** 18n;
    solvent drop with no deadline, so each case below changes exactly the one thing it is about. */
 const snap = (over = {}) => ({ deadline: 0n, strict: false, balance: ETH, unclaimed: 0n, claimed: 0n, count: 0n, page: [], ...over });
 const entry = (allocated, claimed, revokedAt = 0n) => ({ allocated, claimed, revokedAt });
-const GRIT = { token: A2, symbol: 'GRIT', decimals: 18 };
+const DEV = { token: A2, symbol: 'DEV', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
@@ -138,9 +138,9 @@ test('amount: ETH four decimals, truncated, with the dust floor', () => {
 });
 
 test('amount: a token prints the grouped integer and the symbol at its decimals', () => {
-  assert.equal(Model.amount(2980n * ETH, GRIT), '2,980 GRIT');
-  assert.equal(Model.amount(ETH / 2n, GRIT), '< 1 GRIT');
-  assert.equal(Model.amount(0n, GRIT), '0 GRIT');
+  assert.equal(Model.amount(2980n * ETH, DEV), '2,980 DEV');
+  assert.equal(Model.amount(ETH / 2n, DEV), '< 1 DEV');
+  assert.equal(Model.amount(0n, DEV), '0 DEV');
   /* Its own decimals, not eighteen. */
   assert.equal(Model.amount(2980n * 10n ** 6n, { token: A2, symbol: 'USDC', decimals: 6 }), '2,980 USDC');
 });
