@@ -41,13 +41,13 @@ const GRIT = { token: A2, symbol: 'GRIT', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
-  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chunk', 'dateToDeadline', 'parseRows', 'revertMessage', 'salt', 'solvency', 'units', 'verdict']);
+  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chunk', 'dateToDeadline', 'parseRows', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict']);
   /* The file declares no other callable: the inlined build has no module boundary, so a stray
      helper would land in index.html's scope under whatever name it was given. */
   const declared = source.split('\n').filter(line => line.includes('function ')).length;
   assert.equal(declared, exported.length);
-  /* The two type strings are exports too, and the thirteen are the whole surface. */
-  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chunk', 'dateToDeadline', 'parseRows', 'revertMessage', 'salt', 'solvency', 'units', 'verdict']);
+  /* The two type strings are exports too, and the fourteen are the whole surface. */
+  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chunk', 'dateToDeadline', 'parseRows', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict']);
 });
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {
@@ -270,4 +270,20 @@ test('dateToDeadline: the day\'s last second, none, past, garbage', () => {
   assert.equal(Model.dateToDeadline('2026-12-05', now), null, 'today is refused');
   assert.equal(Model.dateToDeadline('2026-02-30', now), null);
   assert.equal(Model.dateToDeadline('tomorrow', now), null);
+});
+
+test('settle: retries a throw and a not-yet, stops at the first ok, gives up after tries', async () => {
+  // Arrange
+  const answers = ['throw', false, true, true];
+  let reads = 0, seen = false, slept = 0;
+  const read = async () => { const a = answers[reads++]; if (a === 'throw') throw new Error('header not found'); seen = a; };
+  const sleep = async () => { slept++; };
+  // Act
+  const settled = await Model.settle(read, () => seen, 10, 1000, sleep);
+  const never = await Model.settle(async () => {}, () => false, 3, 1000, sleep);
+  // Assert
+  assert.equal(settled, true);
+  assert.equal(reads, 3);
+  assert.equal(never, false);
+  assert.equal(slept, 2 + 2);
 });

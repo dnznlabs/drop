@@ -254,6 +254,18 @@ const Model = (() => {
     return `${Math.floor(d / DAY)}d ago`;
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, chunk, dateToDeadline };
+  /* Ported from dnznlabs/state-collection `app/src/model.js` at e1ba0d9. `read` until `ok`, at most
+     `tries` times: after a receipt the RPC that answers may not have the block yet, and a throw is a
+     retry, not a failure. False means it never settled. */
+  async function settle(read, ok, tries, ms, sleep) {
+    for (let i = 0; i < tries; i++) {
+      if (i) await sleep(ms);
+      try { await read(); } catch (e) { continue; }
+      if (ok()) return true;
+    }
+    return false;
+  }
+
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, chunk, dateToDeadline, settle };
 })();
 export default Model;

@@ -90,7 +90,7 @@ async function disconnect() {
   try { await P.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] }); } catch (e) {}
   ACC = null; who(); route();
 }
-const call = async (to, sig, args, types) => Eth.dec(types, await P.request({ method: 'eth_call', params: [{ to, data: Eth.enc(sig, args) }, 'latest'] }));
+const call = async (to, sig, args, types, at = 'latest') => Eth.dec(types, await P.request({ method: 'eth_call', params: [{ to, data: Eth.enc(sig, args) }, at] }));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // A deadline, not a failure: a timed-out transaction may still land. POLL_ERR tells a dead RPC from a slow block.
 const POLL_MS = 120000;
@@ -135,6 +135,7 @@ async function tx(to, sig, args, opts) {
   }
   if (rc.status !== '0x1') { txSay(label, `reverted · ${ext('tx', hash, short(hash))}`, 'bad'); return { ok: false, stage: 'reverted', hash, text: 'reverted' }; }
   txSay(label, `landed in block ${parseInt(rc.blockNumber, 16)} · ${ext('tx', hash, short(hash))}`);
+  S.at = rc.blockNumber;
   return { ok: true, hash, receipt: rc };
 }
 /* The dev `rpcProvider` throws the JSON-RPC `error` itself, so the bytes are at `error.data`; a
@@ -384,7 +385,7 @@ const verb = (n, name, what, callers) => `<div><i>${n}</i><b>${name}</b><span>${
 /* `snapshot(offset, limit)`'s page size. One call on anvil at 50 rows; what a public RPC's response
    cap allows is M04's measurement, not this milestone's. */
 const PAGE = 50;
-const S = { featured: null, cap: null, blockTime: 0, loaded: false, error: null, tab: 'yours', all: false, drop: null, acts: null, actsError: null, mineBlocks: {}, txLine: '' };
+const S = { featured: null, cap: null, blockTime: 0, loaded: false, error: null, tab: 'yours', all: false, drop: null, acts: null, actsError: null, mineBlocks: {}, txLine: '', at: null };
 /* The contract judges by `block.timestamp`. An idle anvil's latest block is older than the wall
    clock, and after the seed's clock move it is ahead of it; the max is right in both cases, and on
    a public chain the two agree to a block. */
@@ -413,13 +414,13 @@ async function load() {
 /* One drop, read in the order a page can trust: code first, so an address with nothing deployed is
    a read state and never a decode error; then the snapshot; then the viewer's own row from the
    contract rather than from the page, so a viewer past the page is still answered. */
-async function loadDrop(addr) {
-  const code = await P.request({ method: 'eth_getCode', params: [addr, 'latest'] });
+async function loadDrop(addr, at = 'latest') {
+  const code = await P.request({ method: 'eth_getCode', params: [addr, at] });
   if (!code || code === '0x') return { addr, missing: true };
-  const [tuple] = await call(addr, 'snapshot(uint256,uint256)', [0, PAGE], [Model.SNAPSHOT_T]);
+  const [tuple] = await call(addr, 'snapshot(uint256,uint256)', [0, PAGE], [Model.SNAPSHOT_T], at);
   const d = { addr, snap: asSnap(tuple), unit: null, mine: null, pending: ZERO };
   /* The struct does not carry the nominee; the accept bar needs it. */
-  try { [d.pending] = await call(addr, 'pendingOwner()', [], ['address']); } catch (e) {}
+  try { [d.pending] = await call(addr, 'pendingOwner()', [], ['address'], at); } catch (e) {}
   if (d.snap.token !== ZERO) {
     /* A token names itself, or it does not: both reads are optional and neither failure is the
        page's problem. The seed is ETH-only, so this path is the model test's. */
@@ -430,10 +431,23 @@ async function loadDrop(addr) {
     d.unit = { token: d.snap.token, symbol: sym, decimals: dec };
   }
   if (ACC) {
-    const [mine] = await call(addr, 'allocationOf(address)', [ACC], [Model.ENTRY_T]);
+    const [mine] = await call(addr, 'allocationOf(address)', [ACC], [Model.ENTRY_T], at);
     d.mine = asEntry(mine);
   }
   return d;
+}
+/* After a landed write the next read is pinned to its receipt's block (`S.at`), as state-collection
+   does: a wallet answers `latest` from its own cached head, which can trail the receipt for seconds,
+   and a node that has not seen the block throws rather than answering from an older one. So the read
+   is retried until the drop is there, then the pin is spent and later reads are `latest` again. */
+const SETTLE_TRIES = 10;
+async function settledDrop(addr) {
+  const at = S.at;
+  if (!at) return { d: await loadDrop(addr), at: 'latest' };
+  S.at = null;
+  let d = null;
+  if (await Model.settle(async () => { d = await loadDrop(addr, at); }, () => d && !d.missing, SETTLE_TRIES, 1000, sleep)) return { d, at };
+  return { d: await loadDrop(addr), at: 'latest', behind: parseInt(at, 16) };
 }
 
 /* The view, decided once per detail load. The `isOwner` probe is a raw `P.request`, not `call`: an
@@ -664,11 +678,11 @@ const CREATED = 'Created(address,address,address)';
 
 /* One window. A public RPC that refuses the range wants Rake's windowed reader, which is M04's
    port; anvil is this milestone's whole chain. */
-async function loadActs(d) {
+async function loadActs(d, to = 'latest') {
   const from = S.mineBlocks[d.addr.toLowerCase()] || CFG.factoryBlock || '0x0';
   const logs = await P.request({
     method: 'eth_getLogs',
-    params: [{ address: d.addr, topics: [EVENTS.map(([sig]) => topic(sig))], fromBlock: from, toBlock: 'latest' }],
+    params: [{ address: d.addr, topics: [EVENTS.map(([sig]) => topic(sig))], fromBlock: from, toBlock: to }],
   });
   /* A log carries no timestamp, so the blocks it names are read once each, in parallel: an age the
      page prints has to be the chain's, and `ago` fed an absent `when` would read the whole unix
@@ -718,11 +732,11 @@ function histRows(d, acts) {
   }).join('')}</div>`;
 }
 /* The table is already painted when this answers, so a failure replaces the list and nothing else. */
-async function paintActs(d) {
+async function paintActs(d, at) {
   const slot = document.getElementById('acts');
   if (!slot) return;
   try {
-    S.acts = await loadActs(d);
+    S.acts = await loadActs(d, at);
     S.actsError = null;
   } catch (e) {
     S.actsError = (e && e.message) || String(e);
@@ -885,11 +899,12 @@ async function reloadDrop(w, ok) {
   const h = location.hash, addr = S.drop.addr;
   if (w && w.done) w.done(ok);
   try {
-    const [d, blk] = await Promise.all([loadDrop(addr), P.request({ method: 'eth_getBlockByNumber', params: ['latest', false] })]);
+    const { d, at } = await settledDrop(addr);
+    const blk = await P.request({ method: 'eth_getBlockByNumber', params: [at, false] });
     S.blockTime = parseInt(blk.timestamp, 16);
     const view = await ownerView(d);
     let acts = S.acts;
-    try { acts = await loadActs(d); S.actsError = null; } catch (e) { S.actsError = (e && e.message) || String(e); }
+    try { acts = await loadActs(d, at); S.actsError = null; } catch (e) { S.actsError = (e && e.message) || String(e); }
     if (moved(h)) return;
     S.drop = d; VIEW = view; S.acts = acts;
     detail(d);
@@ -1268,7 +1283,13 @@ function createView() {
     const r = await tx(CFG.factory, 'create(string,address,address,uint32,bool,bytes32)',
       [D.name.trim(), isE ? ZERO : Eth.checksum(D.token), Eth.checksum(D.owner), ok.dl, D.strict, D.salt],
       { value: ok.seed || 0n, label: 'create' });
-    if (r.ok) { const to = D.predicted; addRecent(to); DRAFT = null; location.hash = '#/drops/' + to; return; }
+    /* The hash moves only after the receipt, and `LAST` moves with it so the route keeps the landed
+       line and the receipt's block: the drop page then reads at that block until the drop is there. */
+    if (r.ok) {
+      const to = D.predicted, landed = S.txLine;
+      txSay('create', `landed in block ${parseInt(r.receipt.blockNumber, 16)} · opening the drop once your RPC has that block…`);
+      S.txLine = landed; addRecent(to); DRAFT = null; LAST = '#/drops/' + to; location.hash = LAST; return;
+    }
     createCheck();
   };
   createPredict();
@@ -1302,7 +1323,7 @@ async function route() {
   if (wrongChain()) { V.innerHTML = `<div class="notice">Your wallet is on ${cname(CHAIN)}. This app lives on ${cname(CFG.chainId)}. <button id="sw">Switch network</button>.</div>`; document.getElementById('sw').onclick = switchChain; return; }
   if (S.error) { V.innerHTML = notice(`could not read the factory at ${CFG.factory}: ${esc(S.error)}`, 'err'); return; }
   if (!S.loaded) return;
-  if (h !== LAST) { S.txLine = ''; LAST = h; }
+  if (h !== LAST) { S.txLine = ''; S.at = null; LAST = h; }
   if (h === '#/create') { createView(); scrollTo(0, 0); return; }
   if (h === '#/drops') { S.all = false; AT = null; await list(); if (moved(h)) return; scrollTo(0, 0); return; }
 
@@ -1312,12 +1333,17 @@ async function route() {
      that was open, never to the next one. */
   if (AT !== target) { S.all = false; S.acts = null; S.actsError = null; AT = target; resetOwnerUI(); }
   let d;
-  try { d = await loadDrop(target); } catch (e) {
+  let at = 'latest', behind;
+  try { ({ d, at, behind } = await settledDrop(target)); } catch (e) {
     if (moved(h)) return;
     V.innerHTML = notice(`could not read the drop at ${ext('address', target, short(target))} on ${cname(CFG.chainId)}: ${esc((e && e.message) || String(e))}`, 'err');
     return;
   }
   if (moved(h)) return;
+  if (d.missing && behind) {
+    V.innerHTML = notice(`the transaction landed in block ${behind}, but your RPC has not shown ${ext('address', target, short(target))} yet — reload in a moment.`, 'warn');
+    return;
+  }
   if (d.missing) {
     V.innerHTML = notice(`could not read a drop at ${ext('address', target, short(target))} on ${cname(CFG.chainId)} — nothing is deployed there.`, 'err');
     return;
@@ -1329,7 +1355,7 @@ async function route() {
     addRecent(target);
     detail(d);
     scrollTo(0, 0);
-    paintActs(d);
+    paintActs(d, at);
     return;
   }
   VIEW = 'visitor';

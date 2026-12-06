@@ -45,6 +45,7 @@
 .claim .hd .eyebrow{margin:0 0 4px}
 .claim .amt{font-size:28px;font-weight:700;letter-spacing:-.015em}.claim .amt.dim{color:var(--dim)}.claim .amt.ac{color:var(--accent)}
 .claim .verdict{font-weight:700;font-size:14px}.claim .verdict.ok{color:var(--accent)}.claim .verdict.no{color:var(--err)}.claim .verdict.warn{color:var(--amber)}.claim .verdict.dim{color:var(--dim)}
+.notice.warn{color:var(--amber)}
 .claim .acts{padding:12px 0 0}
 .cannot{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px;font:12px/1.7 var(--sans);color:var(--muted)}
 .cannot b{display:block;font:700 12px var(--mono);color:var(--ink);margin-bottom:2px}

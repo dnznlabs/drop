@@ -174,7 +174,10 @@ idiom. Runner's queues are Drop's first operator.
   never `message` — the dev `rpcProvider` throws the JSON-RPC error itself (`e.data`), a wallet wraps
   it one deeper (`e.data.data`), and anvil's `message` for a used salt is the four bytes as text.
   Owner writes are `wctl`, anyone's are `sctl`; a landed write re-reads the drop and its logs before
-  repainting, never patching from the receipt.
+  repainting, never patching from the receipt. That re-read is pinned to the receipt's block and
+  retried (`Model.settle`, from state-collection): a wallet answers `latest` from a cached head that
+  can trail the receipt, which once opened a just-created drop as "nothing is deployed there". Create
+  changes the hash only after the receipt and keeps the landed line across it.
 - **The paste editor refuses what `add` would**, through `Model.parseRows`, in the contract's order,
   before any call. A batch longer than `S.cap` (`Model.batchCap` of the block gas limit, 214 on anvil)
   is sent as `Model.chunk` transactions in sequence, stopping at the first that fails. The cap is an
