@@ -41,13 +41,13 @@ const GRIT = { token: A2, symbol: 'GRIT', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
-  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'solvency', 'verdict']);
+  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chunk', 'dateToDeadline', 'parseRows', 'revertMessage', 'salt', 'solvency', 'units', 'verdict']);
   /* The file declares no other callable: the inlined build has no module boundary, so a stray
      helper would land in index.html's scope under whatever name it was given. */
   const declared = source.split('\n').filter(line => line.includes('function ')).length;
   assert.equal(declared, exported.length);
-  /* The two type strings are exports too, and the seven are the whole surface. */
-  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'solvency', 'verdict']);
+  /* The two type strings are exports too, and the thirteen are the whole surface. */
+  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chunk', 'dateToDeadline', 'parseRows', 'revertMessage', 'salt', 'solvency', 'units', 'verdict']);
 });
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {
@@ -172,4 +172,101 @@ test('ago', () => {
   assert.equal(Model.ago(now - 5 * 3600, now), '5h ago');
   assert.equal(Model.ago(now - 13 * 86400, now), '13d ago');
   assert.equal(Model.ago(now - 120, now), '2m ago');
+});
+
+test('revertMessage: one key per error the two contracts declare', () => {
+  // Arrange: every error signature in docs/REFERENCE.md, which docs.test.mjs pins to src/.
+  const ref = readFileSync(join(here, '../docs/REFERENCE.md'), 'utf8');
+  const drop = ref.slice(ref.indexOf('### Errors'), ref.indexOf('### The structs'));
+  const factory = ref.slice(ref.indexOf('## DropFactory'), ref.indexOf('## Gas'));
+  const sigs = text => [...text.matchAll(/^\| `(\w+)\(([^)]*)\)` \| (?:error \| )?/gm)]
+    .filter(m => /^[A-Z]/.test(m[1]) && (text === drop || /\| error \|/.test(m[0])))
+    .map(m => `${m[1]}(${m[2].split(',').map(p => p.trim().split(' ')[0]).filter(Boolean).join(',')})`);
+  const dropSigs = sigs(drop), factorySigs = sigs(factory);
+  assert.equal(dropSigs.length, 12);
+  assert.equal(factorySigs.length, 2);
+  // Act
+  const keys = [...dropSigs, ...factorySigs].map(s => '0x' + Eth.sel(s));
+  // Assert: every selector reads as a sentence, and no sentence is for an error that does not exist.
+  for (const k of keys) assert.doesNotMatch(Model.revertMessage(k + '0'.repeat(64), w => String(w)), /^reverted/, k);
+  assert.equal(new Set(keys).size, 14);
+  const table = source.match(/'0x[0-9a-f]{8}':/g).map(k => k.slice(1, 11)).sort();
+  assert.deepEqual(table, [...keys].sort());
+});
+
+test('revertMessage: Underfunded decodes its shortfall in the drop\'s unit', () => {
+  const data = '0x2a08cb46' + Eth.pad(950000000000000000n);
+  const text = Model.revertMessage(data, w => Model.amount(w, null));
+  assert.ok(text.startsWith('Ξ0.9500 short'), text);
+});
+
+test('revertMessage: empty, bare and unknown', () => {
+  assert.equal(Model.revertMessage(''), 'reverted');
+  assert.equal(Model.revertMessage(null), 'reverted');
+  assert.equal(Model.revertMessage('0x'), 'reverted');
+  assert.equal(Model.revertMessage('0xdeadbeef'), 'reverted (0xdeadbeef)');
+});
+
+test('units: ETH and token decimals, and what is refused', () => {
+  assert.equal(Model.units('0.005', 18), 5000000000000000n);
+  assert.equal(Model.units('120', 0), 120n);
+  assert.equal(Model.units('1.5', 0), null);
+  assert.equal(Model.units('', 18), null);
+  assert.equal(Model.units('0', 18), 0n);
+  assert.equal(Model.units('abc', 18), null);
+});
+
+test('salt: the sender then the index', () => {
+  assert.equal(Model.salt('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266', 7),
+    '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000007');
+});
+
+test('parseRows: the four refusals, in the contract\'s order', () => {
+  // Arrange
+  const listed = new Set([A1.toLowerCase()]);
+  const A3 = '0x90F79bf6EB2c4f870365E785982E1f101E93b906';
+  // Act / Assert: a bad line wins over everything after it.
+  let r = Model.parseRows(`nope 1\n${A2} 0.1`, 18, listed, ETH);
+  assert.equal(r.ok, false);
+  assert.equal(r.why, '1 line cannot be read');
+  assert.equal(r.rows[0].bad, 'not an address');
+  // A duplicate, case-insensitive.
+  r = Model.parseRows(`${A2} 0.1\n${A2.toLowerCase()} 0.2`, 18, listed, ETH);
+  assert.equal(r.why, 'an address is listed twice — the contract refuses it');
+  assert.equal(r.rows[1].dup, true);
+  // Already listed.
+  r = Model.parseRows(`${A1}, 0.1`, 18, listed, ETH);
+  assert.equal(r.rows[0].exists, true);
+  assert.match(r.why, /already listed/);
+  // Past the surplus: the shortfall is need − surplus.
+  r = Model.parseRows(`${A2} 0.5\n${A3}\t0.24`, 18, listed, 240000000000000000n);
+  assert.equal(r.ok, false);
+  assert.ok(r.why.startsWith('Ξ0.5000 short'), r.why);
+  // Clean and covered.
+  r = Model.parseRows(`  ${A2.toLowerCase()} 0.1 \n\n${A3};0.2`, 18, listed, ETH);
+  assert.equal(r.ok, true);
+  assert.equal(r.need, 300000000000000000n);
+  assert.equal(r.rows[0].addr, A2);
+  assert.equal(r.why, '2 new entries · Ξ0.3000 from the surplus');
+  // Too many decimals and a zero amount are each their own reason.
+  assert.equal(Model.parseRows(`${A2} 1.5`, 0, listed, ETH).rows[0].bad, "more decimals than this drop's unit allows");
+  assert.equal(Model.parseRows(`${A2} 0`, 18, listed, ETH).rows[0].bad, 'needs an amount above zero');
+  assert.equal(Model.parseRows('', 18, listed, ETH).why, 'paste addresses and amounts, one pair per line');
+});
+
+test('chunk: 215 at 214 is two, 214 is one, none is none', () => {
+  const rows = n => Array.from({ length: n }, (_, i) => i);
+  assert.deepEqual(Model.chunk(rows(215), 214).map(c => c.length), [214, 1]);
+  assert.deepEqual(Model.chunk(rows(214), 214).map(c => c.length), [214]);
+  assert.deepEqual(Model.chunk([], 214), []);
+  assert.deepEqual(Model.chunk(rows(3), 2), [[0, 1], [2]]);
+});
+
+test('dateToDeadline: the day\'s last second, none, past, garbage', () => {
+  const now = Date.UTC(2026, 11, 5, 12) / 1000;
+  assert.equal(Model.dateToDeadline('2026-12-06', now), Date.UTC(2026, 11, 6, 23, 59, 59) / 1000);
+  assert.equal(Model.dateToDeadline('', now), 0);
+  assert.equal(Model.dateToDeadline('2026-12-04', now), null);
+  assert.equal(Model.dateToDeadline('2026-02-30', now), null);
+  assert.equal(Model.dateToDeadline('tomorrow', now), null);
 });
