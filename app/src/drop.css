@@ -30,7 +30,7 @@
 .glyph.c.revoked{border-color:var(--amber)}.glyph.c.revoked::after{content:"";position:absolute;left:-30%;right:-30%;top:50%;border-top:1.5px solid var(--amber);transform:rotate(-45deg)}
 /* Four ticks under the bar: claimed, unclaimed, surplus, funded. The accent appears on the claimed
    figure and its swatch, and nowhere else in the strip. */
-.ticks.rt .tick{flex:1}.ticks.rt .tick b.ac{color:var(--accent)}.ticks.rt .tick b .of{font-weight:400;color:var(--dim);font-size:12px}
+.ticks.rt .tick{flex:1}.ticks.rt .tick b.ac{color:var(--accent)}
 /* The recipient row is the ledger's row with the glyph in front of the address and the amount on the
    right; the status word takes the state colour. */
 .row.rcp{border-left:2px solid transparent;padding-left:10px}

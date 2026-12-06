@@ -35,7 +35,7 @@ const ETH = 10n ** 18n;
 
 /* A snapshot as index.html names it, with only the fields the model reads. The defaults are a
    solvent drop with no deadline, so each case below changes exactly the one thing it is about. */
-const snap = (over = {}) => ({ deadline: 0n, strict: false, balance: ETH, unclaimed: 0n, count: 0n, page: [], ...over });
+const snap = (over = {}) => ({ deadline: 0n, strict: false, balance: ETH, unclaimed: 0n, claimed: 0n, count: 0n, page: [], ...over });
 const entry = (allocated, claimed, revokedAt = 0n) => ({ allocated, claimed, revokedAt });
 const GRIT = { token: A2, symbol: 'GRIT', decimals: 18 };
 
@@ -52,12 +52,12 @@ test('the module exports exactly the functions this file imports', () => {
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {
   const [snapshot] = Eth.dec([Model.SNAPSHOT_T], fixture('snapshot.return'));
-  const [, , name, , , strict, , , count, page] = snapshot;
+  const [, , name, , , strict, , , , count, page] = snapshot;
   assert.equal(name, 'featured drop');
   assert.equal(strict, false);
   assert.equal(count, 3n);
   assert.equal(page.length, 3);
-  /* `[9]` is an array of 4-arrays, which is the shape index.html names its positions over. */
+  /* `[10]` is an array of 4-arrays, which is the shape index.html names its positions over. */
   assert.equal(page[0].length, 4);
 });
 
@@ -156,7 +156,9 @@ test('solvency: funded ⊃ allocated ⊃ claimed from one snapshot', () => {
   const s = Model.solvency(snap({
     balance: 750000000000000000n,
     unclaimed: 500000000000000000n,
-    page: [entry(250000000000000000n, 250000000000000000n)],
+    claimed: 250000000000000000n,
+    /* The contract's total wins over the page (#50): a page that is not the whole table. */
+    page: [],
   }));
   assert.equal(s.funded, ETH);
   assert.equal(s.allocated, 750000000000000000n);

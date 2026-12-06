@@ -30,7 +30,7 @@ A3=0x90F79bf6EB2c4f870365E785982E1f101E93b906
 SALT=0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000001
 
 ENTRY='(address,uint128,uint128,uint32)'
-SNAPSHOT="(address,address,string,uint32,bool,bool,uint256,uint256,uint256,${ENTRY}[])"
+SNAPSHOT="(address,address,string,uint32,bool,bool,uint256,uint256,uint256,uint256,${ENTRY}[])"
 
 # The arguments of `create`, encoded without its selector: the create flow's call, with a dynamic
 # string first and the `bool` fifth, as Seed.s.sol sends it.
@@ -57,7 +57,7 @@ write snapshot.args "$("$CAST" abi-encode 'f(uint256,uint256)' 0 50)"
 # as Seed.s.sol leaves it — one claimed, one revoked, one open — with `frozen` then `strict`, both
 # false.
 write snapshot.return "$("$CAST" abi-encode "f($SNAPSHOT)" \
-  "(0x0000000000000000000000000000000000000000,$A0,\"featured drop\",1794762040,false,false,750000000000000000,500000000000000000,3,[($A1,250000000000000000,250000000000000000,0),($A2,0,0,1792170040),($A3,500000000000000000,0,0)])")"
+  "(0x0000000000000000000000000000000000000000,$A0,\"featured drop\",1794762040,false,false,750000000000000000,500000000000000000,250000000000000000,3,[($A1,250000000000000000,250000000000000000,0),($A2,0,0,1792170040),($A3,500000000000000000,0,0)])")"
 
 # One row on its own: the revoked entry, whose `revokedAt` is the only non-zero member.
 write allocationOf.return "$("$CAST" abi-encode "f($ENTRY)" "($A2,0,0,1792170040)")"
@@ -93,6 +93,7 @@ sigs=(
   "frozen()"
   "strict()"
   "unclaimed()"
+  "totalClaimed()"
   "isOperator(address)"
 )
 : >"$out/selectors.txt"

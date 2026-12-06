@@ -42,6 +42,7 @@ transfer and logs `Seeded`, a token drop and the implementation itself refuse on
 | `frozen()` | view | whether edit rights have been renounced |
 | `strict()` | view | whether claims close at the deadline. Chosen once at `create` and never after — there is no setter, because strictness is part of what the recipient was promised, like the deadline itself (decision 3) |
 | `unclaimed()` | view | Σ (allocated − claimed) over the table: the solvency term |
+| `totalClaimed()` | view | Σ claimed over the table: everything claims have paid out, which `snapshot()` returns as `claimed` (#50). It shares `unclaimed`'s slot, both `uint128`, so a claim writes one slot; it wraps rather than refuse a claim past 2^128 base units, and an `add`, `set` or `credit` that would take `unclaimed` past 2^128 − 1 reverts |
 | `isOperator(address operator)` | view | whether an address may call `credit` |
 
 ### Events
@@ -101,6 +102,7 @@ struct Snapshot {
     bool strict;
     uint256 balance;
     uint256 unclaimed;
+    uint256 claimed;
     uint256 count;
     Entry[] page;
 }
@@ -127,19 +129,19 @@ follows that proxy, `FACTORY_SALT` and its own bytes — never a deployer's nonc
 
 ## Gas
 
-Measured at `67fd7d9` on 2026-12-06 with `forge test --match-contract DropGasTest`, forge 1.7.1 /
+Measured at `27b9bfc` on 2026-12-06 with `forge test --match-contract DropGasTest`, forge 1.7.1 /
 solc 0.8.34. The figures are `snapshots/DropGasTest.json`, which `test/DropGas.t.sol` writes through
 `vm.snapshotGasLastCall` and CI re-checks with `FORGE_SNAPSHOT_CHECK=true`, so this table cannot
 drift from the contract.
 
 | new entries in one `add` | gas |
 |:--|--:|
-| 1 | 114,508 |
-| 10 | 735,788 |
-| 100 | 6,948,659 |
+| 1 | 114,717 |
+| 10 | 736,105 |
+| 100 | 6,950,056 |
 
 The marginal cost of one more entry, `(add_100 − add_10) / 90` under integer division, is
-**69,031 gas**. `(add_10 − add_1) / 9` agrees at 69,031, so the curve is linear to within a gas per
+**69,043 gas**. `(add_10 − add_1) / 9` agrees at 69,043, so the curve is linear to within a gas per
 entry across that range.
 
 Each figure is *execution* gas of the call through the clone: it excludes the transaction's 21,000
@@ -158,6 +160,8 @@ here.
 One further measurement: on a drop that is not `strict`, a `claim` costs about 2,176 gas more than it
 did before the flag existed, of which 2,000 is the cold `SLOAD` of the flag's slot-0 word — a word
 `_claim` did not read before. A flag in any slot `claim` did not already read would cost the same.
+
+The running claimed total (#50) adds 281 gas to a claim (`claimFor` 35,872 → 36,153, execution gas in `test_claimForOwnerOnly`) and 12 to each `add` entry: it shares `unclaimed`'s slot, which a claim already reads and writes.
 
 ## Verifying a deployment
 

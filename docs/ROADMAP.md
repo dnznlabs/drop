@@ -226,6 +226,18 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     form of each verb (six functions that must refuse identically, for the sake of typing a call
     by hand); an additive owner path (reading a row before setting it is one call).
 
+29. **The drop keeps a running claimed total, and `snapshot()` returns it.** Ruled by Denizen on
+    2026-12-06, in session, on #50: option 1, packed. `totalClaimed` is a `uint128` sharing
+    `unclaimed`'s slot (now also `uint128`), `_claim` adds to it, and `Snapshot` gains `claimed`
+    directly after `unclaimed`, so funded, claimed and the solvency bar are exact at any table size
+    from one read. The cost is 281 gas a claim and 12 an `add` entry (`docs/REFERENCE.md` § Gas).
+    This changes the `Snapshot` struct that M01 criterion 3 fixed; nothing is deployed, so it is an
+    amendment, not a migration. `totalClaimed` wraps rather than refuse a claim past 2^128 base
+    units; an `add`, `set` or `credit` that would take `unclaimed` past 2^128 − 1 reverts.
+    Rejected: the dapp paging the whole table and summing (a call per 50 rows on every load), and
+    labelling the first page's sums (wrong past 50 rows). Not covered: the *count* of recipients
+    claimed and revoked is still read off the page and says so.
+
 ## Findings carried forward
 
 Measurements made during a task that amend the spec but are not rulings, each with a `carried` issue

@@ -97,7 +97,7 @@ idiom. Runner's queues are Drop's first operator.
 - `src/Drop.sol` holds both contracts: `Drop`, the primitive, and `DropFactory`, which deploys the
   implementation in its constructor and creates PUSH0 clones through CREATE2. `snapshot()`,
   `allocationOf()` and `credit(address,uint256)` are fixed (M01 criterion 3, `docs/ROADMAP.md`
-  decisions 1 and 25); a rename is a roadmap change (decision 6), not an edit. `strict` is chosen
+  decisions 1 and 25; decision 29 added `Snapshot.claimed`); a rename is a roadmap change (decision 6), not an edit. `strict` is chosen
   once at `create` and has no setter (decision 3).
 - `make addresses` lists `App` and `DropFactory`. The implementation is created inside the factory's
   constructor and is not a transaction in the broadcast log; read it with
