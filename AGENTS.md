@@ -105,6 +105,8 @@ differ; regenerate with `devbox run -- slither . --triage-mode`).
   `allocationOf()` and `credit(address,uint256)` are fixed (M01 criterion 3, `docs/ROADMAP.md`
   decisions 1 and 25; decision 29 added `Snapshot.claimed`); a rename is a roadmap change
   (decision 6), not an edit. `strict` is chosen once at `create` and has no setter (decision 3).
+  Both contracts answer a pure `version()`, `v1.0` (decision 31); Drop's sits at the end of the
+  contract so that adding it moved no line Slither's triage names above it.
 - `make addresses` lists `App` and `DropFactory`. The implementation is created inside the factory's
   constructor and is not a transaction in the broadcast log; read it with
   `cast call <factory> "implementation()(address)"`.

@@ -36,7 +36,8 @@ way (49 contracts) gives the same 7 gated and 15 full results and **zero results
 `scripts/forge`**, so the shipped `Deploy.s.sol` and `DeployApp.s.sol` are clean and the fast
 configuration loses nothing.
 
-Line numbers are `src/Drop.sol` at `8ac1b73`. No result is a `fix`: no `src/` byte moves in the PR
+Line numbers are `src/Drop.sol` at `8ac1b73`, except row 5's, which moved eight lines when `Drop`
+gained `version()` at its end (decision 31); the other six rows sit above that function and did not move. No result is a `fix`: no `src/` byte moves in the PR
 that added the step.
 
 | # | Detector | Location | Impact | Disposition | Why |
@@ -45,7 +46,7 @@ that added the step.
 | 2 | `uninitialized-local` | `revoke` `:228` (`sum`) | Medium | `false positive` | An accumulator whose zero start is its definition; it is subtracted from `unclaimed` after the loop. |
 | 3 | `uninitialized-local` | `add` `:181` (`sum`) | Medium | `false positive` | The same: the batch total, zero before the first row, passed to `_solvent`. |
 | 4 | `reentrancy-benign` | `credit` `:264-301`, writes after `_pull` `:282` | Low | `design` | The external call is `transferFrom` on the drop's own token, which the owner chose at `create`. `credit` is `nonReentrant`, as are `claim`, `claimFor` and `sweep`, the other paths that move funds; the owner's writes refuse the token as a caller, since it is not the owner. The writes after the call are what the call paid for: listing the row and raising it by the amount that arrived, so solvency holds by construction. `test_tokenReturnConventions` and `test_creditUnderfundedReverts` cover the pull's return handling. |
-| 5 | `reentrancy-events` | `DropFactory.create` `:518-548`, `Created` at `:547` after `init` `:546` | Low | `false positive` | No foreign code runs: the callee is the clone the factory placed by CREATE2 a few statements earlier, delegating to the implementation the factory deployed in its constructor. `init` makes no external call; it writes storage and emits `Seeded`. |
+| 5 | `reentrancy-events` | `DropFactory.create` `:526-556`, `Created` at `:555` after `init` `:554` | Low | `false positive` | No foreign code runs: the callee is the clone the factory placed by CREATE2 a few statements earlier, delegating to the implementation the factory deployed in its constructor. `init` makes no external call; it writes storage and emits `Seeded`. |
 | 6 | `timestamp` | `sweep` `:330` | Low | `design` | The deadline is a wall-clock promise, so the comparison is the point; the line already carries `forge-lint: disable-next-line(block-timestamp)`. A validator's few seconds of drift moves when the owner may sweep the whole balance by those seconds, nothing more. |
 | 7 | `timestamp` | `_live` `:421` | Low | `design` | The strict deadline, the same comparison as `sweep`'s so the two agree on the block in which a strict drop closes. Same lint marker, same drift argument. |
 

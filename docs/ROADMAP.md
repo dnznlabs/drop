@@ -254,6 +254,15 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     `v0.1`; nothing is deployed, so no address of record moves. `Drop` and `DropFactory` carry no
     version of their own.
 
+31. **`Drop` and `DropFactory` answer `version()`, and it is `v1.0`.** Ruled by Denizen on
+    2026-12-06, in session: "yes add the 1.0 versions". A pure `version()` on both, the name
+    `App.version()` already has, so one call asks any of the three contracts. A clone answers what
+    its implementation does. The reason is decision 30's: the page may come to serve more than one
+    factory version, and asking a drop is better than a table of factory addresses. It is a new
+    function on the fixed surface of M01 criterion 3, added while nothing is deployed; no existing
+    selector, struct or event changes, and `add`'s measured gas does not move. A later version is a
+    new factory with a new string, never an edit to a deployed one.
+
 ## Findings carried forward
 
 Measurements made during a task that amend the spec but are not rulings, each with a `carried` issue

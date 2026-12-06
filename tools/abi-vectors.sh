@@ -95,6 +95,7 @@ sigs=(
   "unclaimed()"
   "totalClaimed()"
   "isOperator(address)"
+  "version()"
 )
 : >"$out/selectors.txt"
 for sig in "${sigs[@]}"; do

@@ -110,7 +110,7 @@ test('add calldata decodes through its selector', () => {
 
 test('every selector cast recorded matches Eth.sel', () => {
   const lines = readFileSync(join(dir, 'selectors.txt'), 'utf8').trim().split('\n');
-  assert.equal(lines.length, 27, `selectors.txt has ${lines.length} lines — regenerate it`);
+  assert.equal(lines.length, 28, `selectors.txt has ${lines.length} lines — regenerate it`);
   for (const line of lines) {
     const i = line.lastIndexOf(' ');
     const sig = line.slice(0, i), expected = line.slice(i + 1);

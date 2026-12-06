@@ -25,3 +25,4 @@ strict() 0xec104f6b
 unclaimed() 0x669416b8
 totalClaimed() 0xd54ad2a1
 isOperator(address) 0x6d70f7ae
+version() 0x54fd4d50

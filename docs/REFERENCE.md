@@ -34,6 +34,7 @@ transfer and logs `Seeded`, a token drop and the implementation itself refuse on
 | `acceptOwnership()` | pending owner | takes ownership after `transferOwnership` named the caller, and clears the pending transfer; `Unauthorized` for anyone else |
 | `snapshot(uint256 offset, uint256 limit)` | view | the whole drop and one page of the table in listing order: the header, the money, the count and the page. An `offset` past the end or a zero `limit` is an empty page, never a revert |
 | `allocationOf(address to)` | view | one row; an unlisted address reads as zeros with `to` filled |
+| `version()` | pure | the version of this contract's code, `v1.0`; the same on the implementation and on every clone (decision 31) |
 | `owner()` | view | who may list, revoke, sweep and freeze; the zero address means renounced |
 | `pendingOwner()` | view | who has been named as the next owner; the zero address means no transfer is pending |
 | `token()` | view | the one asset, `address(0)` for ETH. Set once in `init` |
@@ -115,6 +116,7 @@ struct Snapshot {
 | `create(string name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)` | anyone | deploys and initialises a drop at `predict(salt)`; payable, and the seed rides `init` rather than the CREATE2, so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent deposit. The salt's top 20 bytes must equal the sender |
 | `predict(bytes32 salt)` | view | the address `create` would reach, before it is deployed. No prefix check: the dapp predicts before it knows who will send |
 | `implementation()` | view | the `Drop` every clone delegates to, created inside this factory's constructor |
+| `version()` | pure | the version of this factory and of the `Drop` it deploys, `v1.0` (decision 31) |
 | `Created(address indexed drop, address indexed owner, address indexed token)` | event | a drop was deployed |
 | `DeploymentFailed()` | error | the CREATE2 found code at that address — after burning the whole gas limit forwarded to it, so read `predict(salt)` with `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does |
 | `SaltDoesNotStartWith()` | error | the salt's top 20 bytes are not the sender |
@@ -178,7 +180,7 @@ cast code <drop> --rpc-url $RPC
 # 0x5f5f365f5f37365f73<implementation>5af43d5f5f3e6029573d5ffd5b3d5ff3
 ```
 
-The clone is 45 bytes whatever it points at. The implementation is 7,107 bytes at `b75fa43` by
+The clone is 45 bytes whatever it points at. The implementation is 7,664 bytes since `version()` (decision 31; 7,107 at `b75fa43`) by
 `forge build --sizes`; t02's 6,881 is historical, from before the `strict` flag. A drop's own
 settings are read from the clone, not the implementation — `cast call <drop> "strict()(bool)"` and
 `"deadline()(uint32)"` are the two that decide whether claims ever close.

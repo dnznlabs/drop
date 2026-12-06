@@ -65,6 +65,21 @@ contract DropFactoryTest is Test {
 
     // ------------------------------------------------ M01 criterion 2, t02 rows
 
+    /// Decision 31: the factory, the implementation and a clone all answer one version.
+    function test_versionIsOnePointZeroEverywhere() public {
+        bytes32 salt = _salt(alice, 7);
+        vm.prank(alice);
+        address drop = factory.create("versioned", address(0), alice, 0, false, salt);
+
+        string memory atFactory = factory.version();
+        string memory atImpl = Drop(payable(factory.implementation())).version();
+        string memory atClone = Drop(payable(drop)).version();
+
+        assertEq(atFactory, "v1.0");
+        assertEq(atImpl, "v1.0");
+        assertEq(atClone, "v1.0");
+    }
+
     function test_create2AddressStableAcrossChains() public {
         bytes32 salt = _salt(alice, 1);
         address predicted = factory.predict(salt);
