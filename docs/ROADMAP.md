@@ -273,6 +273,10 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     shows both side by side. Both draw *view the drop →* to the copy of the dapp that served the
     script, or to `data-link`'s. The page keeps its alpha marks; the widget, which a host's visitors
     see, has none.
+33. **The widget's budget may grow a chunk at a time.** Amends M02 criterion 7. Ruled by Denizen on
+    2026-12-06, in session, when the full form left 314 bytes under 10,240: "size is fine - if we
+    have to go up another chunk it is what it is". `WIDGET_MAX` stays the gate every build checks;
+    a widget that needs more raises it in the same change, by a ruling, never to make a build pass.
 
 ## Findings carried forward
 

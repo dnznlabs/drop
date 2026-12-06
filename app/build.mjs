@@ -116,7 +116,8 @@ const undev = text => (dev ? text : text.replace(/\/\*DEV\*\/[\s\S]*?\/\*DEV\*\/
    snippet offers a cross-origin script tag, and `integrity` is what makes it safe to paste. Computed
    here and substituted, never typed (Rake's app/build.mjs at a5ab262, 142–194).
    The budget (M02 criterion 7, the design brief § 1) gates every build rather than sitting in a
-   handoff: one SSTORE2 chunk holds 24,000 bytes, so the limit that bites is the design's. */
+   handoff: one SSTORE2 chunk holds 24,000 bytes, so the limit that bites is the design's. Decision 33:
+   it may be raised by a ruling when the widget needs more, never to make a build pass. */
 const WIDGET_MAX = 10240;
 const widget = minify(substitute(undev(readFileSync(join(here, 'src/widget.js'), 'utf8')), 'app/src/widget.js'));
 const widgetBytes = Buffer.byteLength(widget);
