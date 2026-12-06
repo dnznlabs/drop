@@ -22,10 +22,10 @@ transfer and logs `Seeded`, a token drop and the implementation itself refuse on
 |:--|:--|:--|
 | `init(address token_, address owner_, string name_, uint32 deadline_, bool strict_)` | factory | initialises a clone, once, as part of the create transaction; `Unauthorized` unless the caller is the factory, the clone is uninitialised and this is not the implementation; `BadEntry` on a zero owner, on value into a token drop, or on `strict_` with no deadline; payable, and the seed rides it, logging `Seeded` when non-zero. A renounced drop stays initialised: the flag, not the owner, is the once-guard |
 | `add(address[] to, uint256[] amount)` | owner, not frozen, not expired | lists new recipients; `BadEntry` if the lengths differ, on a zero address or a zero amount, `AlreadyListed` if an address is already in the table — a revoked row is still listed, and `set` is the path that re-opens it. One balance read per batch, so the `Underfunded` shortfall named is the batch's |
-| `set(address to, uint256 amount)` | owner, not frozen, not expired | overwrites one row's allocation and clears its revocation; `NotListed` if the address was never added, `BadEntry` if the amount is below what that row has already claimed (decision 1: claimed is final) |
+| `set(address[] to, uint256[] amount)` | owner, not frozen, not expired | overwrites each row's allocation and clears its revocation; `BadEntry` if the lengths differ or on a zero amount, `NotListed` if an address was never added, `BadEntry` if an amount is below what that row has already claimed (decision 1: claimed is final). One balance read per batch, as `add` has, so a batch that lowers one row and raises another is judged on its total. An address named twice is set twice and the later amount stands (decision 28) |
 | `revoke(address[] to)` | owner, not frozen | takes back what is unclaimed on each row, setting `allocated = claimed` and stamping `revokedAt`; `NothingToClaim` for a row with nothing unclaimed, whether claimed out or already revoked. The claimed amount is never touched. Open after a strict deadline |
 | `claim()` | anyone, not expired | pays the caller `allocated − claimed` and marks the row claimed; `NothingToClaim` when that is zero — a double claim, a revoked row and an unlisted address are one error, and `allocationOf` tells the three apart. State is written before the push, so a `PayFailed` unwinds and the entry stays claimable (decision 21) |
-| `claimFor(address to)` | anyone, not expired | the same, for another address; it is still paid to `to` |
+| `claimFor(address to)` | owner, not expired | the same, for another address, at its request; it is still paid to `to`, and stays open on a frozen drop. `NotOwner` for anyone else, the recipient included (decision 27) |
 | `credit(address to, uint256 amount)` | operators, not frozen, not expired | adds to a row with the funds attached, appending the address if it was not listed and clearing any revocation; the one additive path (decision 23). `NotOperator` first, `TableFrozen` second so a frozen drop refuses the funds rather than stranding them, `Expired` third (decision 4's order, extended). Solvency holds by construction: the funds arrived with the call |
 | `setOperator(address operator, bool allowed)` | owner, not frozen | sets or clears an operator; `BadEntry` on the zero address. Operators are revocable, and `freeze` cuts them off through `credit`'s guard rather than by clearing the map. Open after a strict deadline |
 | `freeze()` | owner, not frozen | renounces edit rights permanently; irreversible, and claims continue (decision 10). Open after a strict deadline |
@@ -64,7 +64,7 @@ transfer and logs `Seeded`, a token drop and the implementation itself refuse on
 
 | error | thrown by | when |
 |:--|:--|:--|
-| `NotOwner()` | add, set, revoke, setOperator, freeze, sweep, transferOwnership | the caller is not the owner |
+| `NotOwner()` | add, set, revoke, claimFor, setOperator, freeze, sweep, transferOwnership | the caller is not the owner |
 | `NotOperator()` | credit | the caller is not an operator; the owner is not one by holding the drop, and `setOperator(owner, true)` makes it one |
 | `Unauthorized()` | init, acceptOwnership, receive | not the factory, already initialised, the implementation itself, not the pending owner, or ETH sent to a token drop or to the implementation |
 | `Locked()` | claim, claimFor, credit, sweep | re-entered while a push was still in flight |
@@ -73,7 +73,7 @@ transfer and logs `Seeded`, a token drop and the implementation itself refuse on
 | `AlreadyListed()` | add | the address is already in the table; a revoked row is still listed, and `set` re-opens it |
 | `NotListed()` | set, revoke | the address was never added |
 | `NothingToClaim()` | claim, claimFor, revoke | nothing is unclaimed for that address — a double claim, a revoked row or an unlisted address |
-| `Underfunded(uint256 shortfall)` | add, set, credit, sweep | the drop cannot cover what the table would owe, or the sweep exceeds its cap. From `add` the shortfall is the batch's, because the balance is read once per batch |
+| `Underfunded(uint256 shortfall)` | add, set, credit, sweep | the drop cannot cover what the table would owe, or the sweep exceeds its cap. From `add` and `set` the shortfall is the batch's, because the balance is read once per batch |
 | `PayFailed()` | claim, claimFor, sweep | the push failed, which unwinds the state so the entry stays claimable |
 | `Expired()` | claim, claimFor, credit, add, set | the drop is `strict` and `block.timestamp > deadline`. The owner's exits stay open; see § Gas for what the flag costs a drop that never uses it |
 
@@ -127,16 +127,16 @@ follows that proxy, `FACTORY_SALT` and its own bytes — never a deployer's nonc
 
 ## Gas
 
-Measured at `b75fa43` on 2026-11-15 with `forge test --match-contract DropGasTest`, forge 1.7.1 /
+Measured at `67fd7d9` on 2026-12-06 with `forge test --match-contract DropGasTest`, forge 1.7.1 /
 solc 0.8.34. The figures are `snapshots/DropGasTest.json`, which `test/DropGas.t.sol` writes through
 `vm.snapshotGasLastCall` and CI re-checks with `FORGE_SNAPSHOT_CHECK=true`, so this table cannot
 drift from the contract.
 
 | new entries in one `add` | gas |
 |:--|--:|
-| 1 | 114,461 |
-| 10 | 735,741 |
-| 100 | 6,948,612 |
+| 1 | 114,508 |
+| 10 | 735,788 |
+| 100 | 6,948,659 |
 
 The marginal cost of one more entry, `(add_100 − add_10) / 90` under integer division, is
 **69,031 gas**. `(add_10 − add_1) / 9` agrees at 69,031, so the curve is linear to within a gas per

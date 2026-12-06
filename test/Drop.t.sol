@@ -132,13 +132,18 @@ contract DropTest is Test {
                 vm.prank(owner);
                 try d.add(tos, amounts) {} catch {}
             } else if (step == 1) {
+                // Two rows a call, both from a pool of four, so the batch total and an address named
+                // twice are both drawn often.
+                address[] memory tos = _two(who, pool[(seed >> 24) % 4]);
+                uint256[] memory amounts = _two(amount, ((seed >> 32) % 3 ether) + 1);
                 vm.prank(owner);
-                try d.set(who, amount) {} catch {}
+                try d.set(tos, amounts) {} catch {}
             } else if (step == 2) {
                 address[] memory tos = _one(who);
                 vm.prank(owner);
                 try d.revoke(tos) {} catch {}
             } else if (step == 3) {
+                vm.prank(owner);
                 try d.claimFor(who) {} catch {}
             } else if (step == 4) {
                 vm.prank(operator);
@@ -219,7 +224,7 @@ contract DropTest is Test {
             if (revoked[i] && uint256(keccak256(abi.encode(seed, "set", i))) % 2 == 1) {
                 reset[i] = true;
                 vm.prank(owner);
-                d.set(all[i], 2 ether);
+                d.set(_one(all[i]), _one(2 ether));
             }
         }
 
@@ -296,7 +301,7 @@ contract DropTest is Test {
 
         vm.prank(owner);
         vm.expectRevert(Drop.NotListed.selector);
-        d.set(bob, 1);
+        d.set(_one(bob), _one(1));
 
         _add(d, alice, 2 ether);
         vm.prank(alice);
@@ -306,19 +311,51 @@ contract DropTest is Test {
         // Decision 1: claimed is final.
         vm.prank(owner);
         vm.expectRevert(Drop.BadEntry.selector);
-        d.set(alice, 1 ether);
+        d.set(_one(alice), _one(1 ether));
 
         vm.prank(owner);
-        d.set(alice, 2 ether);
+        d.set(_one(alice), _one(2 ether));
         assertEq(d.unclaimed(), 0, "setting back to the claimed amount owes nothing");
 
         vm.prank(owner);
-        d.set(alice, 3 ether);
+        d.set(_one(alice), _one(3 ether));
         assertEq(d.unclaimed(), 1 ether);
 
         Drop.Entry memory e = d.allocationOf(alice);
         assertEq(e.allocated, 3 ether);
         assertEq(e.claimed, 2 ether);
+    }
+
+    function test_setBatch() public {
+        Drop d = _ethDrop(1 ether, 0);
+        _add(d, alice, 0.5 ether);
+        _add(d, bob, 0.3 ether);
+
+        vm.prank(owner);
+        vm.expectRevert(Drop.BadEntry.selector);
+        d.set(_two(alice, bob), _one(0.1 ether));
+
+        // One balance read per batch: alice gives back what bob takes, so a batch that single
+        // calls in this order could not cover lands whole.
+        vm.prank(owner);
+        d.set(_two(bob, alice), _two(0.9 ether, 0.1 ether));
+        assertEq(d.unclaimed(), 1 ether);
+
+        // The shortfall named is the batch's, and a refused batch changes no row.
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(Drop.Underfunded.selector, 0.3 ether));
+        d.set(_two(alice, bob), _two(0.2 ether, 1.1 ether));
+        assertEq(d.allocationOf(alice).allocated, 0.1 ether);
+
+        vm.prank(owner);
+        vm.expectRevert(Drop.NotListed.selector);
+        d.set(_two(alice, carol), _two(0.2 ether, 0.1 ether));
+
+        // Named twice: the later amount stands.
+        vm.prank(owner);
+        d.set(_two(alice, alice), _two(0.05 ether, 0.02 ether));
+        assertEq(d.allocationOf(alice).allocated, 0.02 ether);
+        assertEq(d.unclaimed(), 0.92 ether);
     }
 
     function test_addSetPastSurplusRevertsWithShortfall() public {
@@ -335,10 +372,10 @@ contract DropTest is Test {
 
         vm.prank(owner);
         vm.expectRevert(abi.encodeWithSelector(Drop.Underfunded.selector, 0.4 ether));
-        d.set(alice, 1.4 ether);
+        d.set(_one(alice), _one(1.4 ether));
 
         vm.prank(owner);
-        d.set(alice, 1 ether);
+        d.set(_one(alice), _one(1 ether));
         assertEq(d.unclaimed(), 1 ether);
 
         address[] memory one = _one(bob);
@@ -370,9 +407,9 @@ contract DropTest is Test {
         d.claim();
         assertEq(alice.balance, before + 1 ether);
 
-        // A stranger may pay for the push, which still lands on the listed address. Its `receive`
+        // The owner may push an entry, which still lands on the listed address. Its `receive`
         // writes storage, so the push forwarded far more than a 2,300-gas stipend (decision 21).
-        vm.prank(stranger);
+        vm.prank(owner);
         d.claimFor(address(r));
         assertEq(address(r).balance, 1 ether);
         assertEq(r.received(), 1, "the recipient's receive ran");
@@ -382,11 +419,13 @@ contract DropTest is Test {
         vm.expectRevert(Drop.NothingToClaim.selector);
         d.claim();
 
+        vm.prank(owner);
         vm.expectRevert(Drop.NothingToClaim.selector);
         d.claimFor(bob);
 
         vm.prank(owner);
         d.revoke(_one(carol));
+        vm.prank(owner);
         vm.expectRevert(Drop.NothingToClaim.selector);
         d.claimFor(carol);
 
@@ -460,17 +499,41 @@ contract DropTest is Test {
         assertEq(address(d).balance, 10 ether);
     }
 
+    /// @dev Decision 9, amended: only the owner may push an entry. A stranger, an operator and the
+    /// recipient itself are refused, and the recipient's own path is `claim()`.
+    function test_claimForOwnerOnly() public {
+        Drop d = _ethDrop(10 ether, 0);
+        _add(d, bob, 1 ether);
+        vm.prank(owner);
+        d.setOperator(operator, true);
+
+        address[3] memory refused = [stranger, operator, bob];
+        for (uint256 i; i < refused.length; ++i) {
+            vm.prank(refused[i]);
+            vm.expectRevert(Drop.NotOwner.selector);
+            d.claimFor(bob);
+        }
+        assertEq(d.allocationOf(bob).claimed, 0, "nothing was paid");
+
+        vm.prank(owner);
+        d.claimFor(bob);
+        assertEq(bob.balance, 1 ether, "paid to the listed address, not the owner");
+        assertEq(owner.balance, 0);
+    }
+
     function test_rejectingRecipientPayFailedStaysClaimable() public {
         Drop d = _ethDrop(10 ether, 0);
         RejectingRecipient r = new RejectingRecipient();
         _add(d, address(r), 1 ether);
 
+        vm.prank(owner);
         vm.expectRevert(Drop.PayFailed.selector);
         d.claimFor(address(r));
         assertEq(d.allocationOf(address(r)).claimed, 0);
         assertEq(d.unclaimed(), 1 ether, "the entry is still owed");
 
         r.setAccept(true);
+        vm.prank(owner);
         d.claimFor(address(r));
         assertEq(address(r).balance, 1 ether);
         assertEq(d.allocationOf(address(r)).claimed, 1 ether);
@@ -499,7 +562,7 @@ contract DropTest is Test {
 
         vm.prank(owner);
         vm.expectRevert(Drop.TableFrozen.selector);
-        d.set(alice, 2 ether);
+        d.set(_one(alice), _one(2 ether));
 
         address[] memory victims = _one(alice);
         vm.prank(owner);
@@ -522,6 +585,7 @@ contract DropTest is Test {
         vm.prank(alice);
         d.claim();
         assertEq(alice.balance, 1 ether);
+        vm.prank(owner);
         d.claimFor(bob);
         assertEq(bob.balance, 1 ether);
 
@@ -565,7 +629,7 @@ contract DropTest is Test {
         d.add(tos, amounts);
         vm.prank(operator);
         vm.expectRevert(Drop.NotOwner.selector);
-        d.set(alice, 1 ether);
+        d.set(_one(alice), _one(1 ether));
         vm.prank(operator);
         vm.expectRevert(Drop.NotOwner.selector);
         d.revoke(tos);
@@ -813,7 +877,7 @@ contract DropTest is Test {
         _add(d, alice, 1 ether);
         vm.prank(owner);
         vm.expectRevert(Drop.BadEntry.selector);
-        d.set(alice, 0);
+        d.set(_one(alice), _one(0));
 
         vm.prank(owner);
         d.setOperator(operator, true);
@@ -1007,7 +1071,7 @@ contract DropTest is Test {
         d.add(victims, amounts);
 
         vm.prank(owner);
-        d.set(alice, 2 ether);
+        d.set(_one(alice), _one(2 ether));
         Drop.Entry memory e = d.allocationOf(alice);
         assertEq(e.revokedAt, 0, "set re-opened the row");
         assertEq(e.allocated, 2 ether);

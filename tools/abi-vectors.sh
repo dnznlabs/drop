@@ -40,7 +40,7 @@ write create.args "$("$CAST" abi-encode "f(string,address,address,uint32,bool,by
 # The writes the dapp has to encode. `add` is the seed's table: two dynamic arrays.
 write add.calldata "$("$CAST" calldata 'add(address[],uint256[])' \
   "[$A1,$A2,$A3]" "[250000000000000000,250000000000000000,500000000000000000]")"
-write set.calldata "$("$CAST" calldata 'set(address,uint256)' "$A3" 600000000000000000)"
+write set.calldata "$("$CAST" calldata 'set(address[],uint256[])' "[$A3,$A1]" "[600000000000000000,250000000000000000]")"
 write revoke.calldata "$("$CAST" calldata 'revoke(address[])' "[$A2]")"
 write claimFor.calldata "$("$CAST" calldata 'claimFor(address)' "$A1")"
 # Decision 25's selector, 0xef6506db.
@@ -73,7 +73,7 @@ sigs=(
   "implementation()"
   "init(address,address,string,uint32,bool)"
   "add(address[],uint256[])"
-  "set(address,uint256)"
+  "set(address[],uint256[])"
   "revoke(address[])"
   "claim()"
   "claimFor(address)"

@@ -86,6 +86,7 @@ contract DropStrictTest is Test {
         vm.expectRevert(Drop.Expired.selector);
         d.claim();
 
+        vm.prank(owner);
         vm.expectRevert(Drop.Expired.selector);
         d.claimFor(bob);
 
@@ -101,6 +102,7 @@ contract DropStrictTest is Test {
         vm.warp(DEADLINE + 365 days);
         vm.prank(alice);
         d.claim();
+        vm.prank(owner);
         d.claimFor(bob);
 
         assertEq(alice.balance, 1 ether);
@@ -121,7 +123,7 @@ contract DropStrictTest is Test {
 
         vm.prank(owner);
         vm.expectRevert(Drop.Expired.selector);
-        d.set(alice, 2 ether);
+        d.set(_one(alice), _one2(2 ether));
 
         vm.prank(operator);
         vm.expectRevert(Drop.Expired.selector);
@@ -164,13 +166,14 @@ contract DropStrictTest is Test {
         d.add(_one(carol), _one2(1 ether));
 
         vm.prank(owner);
-        d.set(alice, 2 ether);
+        d.set(_one(alice), _one2(2 ether));
 
         vm.prank(operator);
         d.credit{value: 1 ether}(bob, 1 ether);
 
         vm.prank(alice);
         d.claim();
+        vm.prank(owner);
         d.claimFor(bob);
 
         assertEq(alice.balance, 2 ether, "the amount a not-strict drop pays");

@@ -3,7 +3,7 @@ predict(bytes32) 0x0e787cce
 implementation() 0x5c60da1b
 init(address,address,string,uint32,bool) 0x5dda90c4
 add(address[],uint256[]) 0x2315550e
-set(address,uint256) 0x3825d828
+set(address[],uint256[]) 0x78b32798
 revoke(address[]) 0x05f203d9
 claim() 0x4e71d92d
 claimFor(address) 0xddeae033
