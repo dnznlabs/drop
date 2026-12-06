@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import Model from '../app/src/model.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => readFileSync(join(root, p), 'utf8');
@@ -24,16 +25,18 @@ const GAS = JSON.parse(read('snapshots/DropGasTest.json'));
 /* The first markdown table under `heading`, up to the next heading: the rows after the `|:--` rule,
    each split on its pipes with the backticks taken off. Reading to the next heading rather than to
    the first blank line is what lets a section carry a sentence before its table. */
-function table(heading) {
+function tables(heading) {
   const at = REF.indexOf(`\n${heading}\n`);
   assert.ok(at >= 0, `${heading} is not a heading in docs/REFERENCE.md`);
   const after = REF.slice(at + heading.length + 2);
   const end = after.search(/\n#{1,6} /);
   const body = end >= 0 ? after.slice(0, end) : after;
-  const lines = body.split('\n').filter(l => l.startsWith('|'));
-  assert.ok(lines.length > 2 && /^\|:--/.test(lines[1]), `${heading} has no table under it`);
-  return lines.slice(2).map(l => l.split('|').slice(1, -1).map(c => c.trim().replace(/^`|`$/g, '')));
+  /* Blocks of consecutive `|` lines; a blank line or prose ends one. */
+  const blocks = body.split(/\n(?!\|)/).map(b => b.split('\n').filter(l => l.startsWith('|'))).filter(b => b.length);
+  assert.ok(blocks.length && blocks.every(b => b.length > 2 && /^\|:--/.test(b[1])), `${heading} has no table under it`);
+  return blocks.map(b => b.slice(2).map(l => l.split('|').slice(1, -1).map(c => c.trim().replace(/^`|`$/g, ''))));
 }
+const table = heading => tables(heading)[0];
 const nameOf = sig => sig.replace(/\(.*/, '');
 
 /* The names a `contract` body declares with `event ` / `error `, which sit one level in. Read
@@ -128,6 +131,44 @@ test('the gas table and the marginal figure are the recorded measurements', () =
   );
   /* A figure with no commit and no date is not a measurement. */
   assert.match(REF, /Measured at `[0-9a-f]{7,40}` on \d{4}-\d{2}-\d{2}/);
+});
+
+const fmt = v => Number(v).toLocaleString('en-US');
+const marginal = key => Math.floor((Number(GAS[`${key}_100`]) - Number(GAS[`${key}_10`])) / 90);
+
+test('the set and revoke tables and their marginal figures are the recorded measurements', () => {
+  const [set, revoke] = tables('### `set` and `revoke`');
+  assert.deepEqual(set, ['1', '10', '100'].map(n => [n, fmt(GAS[`set_${n}`]), fmt(GAS[`setReopen_${n}`])]));
+  assert.deepEqual(revoke, ['1', '10', '100'].map(n => [n, fmt(GAS[`revoke_${n}`])]));
+  for (const key of ['set', 'setReopen', 'revoke']) {
+    assert.ok(REF.includes(`**${fmt(marginal(key))} gas**`), `no bold marginal ${fmt(marginal(key))} for ${key}`);
+  }
+});
+
+test("each of Model's per-entry constants is its measured marginal plus its calldata", () => {
+  const m = read('app/src/model.js').match(/const PER_ENTRY = \{ add: (\d+)n, set: (\d+)n, revoke: (\d+)n \}/);
+  assert.ok(m, 'model.js has no PER_ENTRY of three verbs');
+  const per = { add: Number(m[1]), set: Number(m[2]), revoke: Number(m[3]) };
+  /* add's rule, as § The batch cap states it: about 600 for an address and an amount, 400 alone.
+     `set` takes the costlier of its two cases. */
+  assert.equal(per.add, marginal('add') + 600);
+  assert.equal(per.set, Math.max(marginal('set'), marginal('setReopen')) + 600);
+  assert.equal(per.revoke, marginal('revoke') + 400);
+
+  const rows = table('### The batch cap');
+  assert.deepEqual(rows.map(r => r[0]), ['add', 'set', 'revoke']);
+  for (const [verb, perEntry, cap] of rows) {
+    assert.equal(perEntry, fmt(per[verb]), verb);
+    assert.equal(cap, String(Model.batchCap(30000000, verb)), verb);
+  }
+});
+
+test('the docs page gives every verb its cap at thirty million and calls none unmeasured', () => {
+  const docsSrc = HTML.slice(HTML.indexOf('/* ---- docs'), HTML.indexOf('/* ---- routing'));
+  for (const v of ['add', 'set', 'revoke']) {
+    assert.match(docsSrc, new RegExp(`\\b${Model.batchCap(30000000, v)}\\b[^<]*per transaction at`), v);
+  }
+  assert.doesNotMatch(HTML, /unmeasured|not yet been measured/);
 });
 
 for (const heading of ['### Functions', '### Events', '### Errors', '## DropFactory']) {

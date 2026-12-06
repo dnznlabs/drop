@@ -661,7 +661,8 @@ async function load() {
     pageRead().request({ method: 'eth_getBlockByNumber', params: ['latest', false] }),
   ]);
   S.featured = featured;
-  S.cap = Model.batchCap(BigInt(blk.gasLimit));
+  /* One cap per verb: each has its own measured cost per entry (`docs/REFERENCE.md` § Gas). */
+  S.cap = Object.fromEntries(['add', 'set', 'revoke'].map(v => [v, Model.batchCap(BigInt(blk.gasLimit), v)]));
   S.blockTime = parseInt(blk.timestamp, 16);
   S.loaded = true;
 }
@@ -1821,20 +1822,20 @@ const addState = d => Model.parseRows(ED.text, decOf(d), listedOf(d), Model.solv
 function addHTML(d) {
   const st = addState(d), s = Model.solvency(d.snap);
   const clean = st.rows.filter(r => !r.bad && !r.dup && !r.exists);
-  const n = Math.max(1, Model.chunk(clean, S.cap).length);
+  const n = Math.max(1, Model.chunk(clean, S.cap.add).length);
   const short_ = st.need > s.surplus ? st.need - s.surplus : 0n;
   const vaultMany = VIEW === 'vault' && n > 1;
   const rows = st.rows.length ? `<div class="erows">${st.rows.map((r, i) => `<div class="prow${r.bad ? ' bad' : r.dup ? ' dup' : ''}"><span>${isAddr(r.addr) ? ext('address', r.addr, short(r.addr)) : esc(r.addr || '—')}${r.bad ? ` <span class="dim">· ${esc(r.bad)}</span>` : r.dup ? ' · listed twice in this paste' : r.exists ? ' <span class="dim">· already listed</span>' : ''}</span><span class="n">${r.amount > 0n ? esc(amt(d, r.amount)) : '—'}</span><button class="rm" data-rm="${i}" aria-label="remove line">×</button></div>`).join('')}</div>` : '';
-  const cap = clean.length ? `<div class="help">${clean.length} entr${clean.length === 1 ? 'y' : 'ies'} in ${n} batch${n === 1 ? '' : 'es'} of at most ${S.cap} — the cap is derived from the chain's block gas limit and M01's per-entry measurement, an estimate until measured against a public RPC (M04)</div>` : '';
+  const cap = clean.length ? `<div class="help">${clean.length} entr${clean.length === 1 ? 'y' : 'ies'} in ${n} batch${n === 1 ? '' : 'es'} of at most ${S.cap.add} — the cap is derived from the chain's block gas limit and M01's per-entry measurement, an estimate until measured against a public RPC (M04)</div>` : '';
   return field('recipients', `<textarea id="a-text" class="paste" rows="6" aria-label="recipients" placeholder="0x… ${d.snap.token === ZERO ? '0.005' : '120'}&#10;0x… ${d.snap.token === ZERO ? '0.01' : '80'}">${esc(ED.text)}</textarea>`, `Paste from a sheet. Amounts in ${esc(unitWord(d))}. ${NAME_GATE[0].toUpperCase() + NAME_GATE.slice(1)}.`)
     + rows
     + `<div class="solv"><div><div class="k">to allocate</div><b>${esc(amt(d, st.need))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b>${short_ ? ` <span class="status warn">· ${esc(amt(d, short_))} short</span>` : ''}</div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.need))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
     + cap
     + `<div class="acts">${wctl('add', `Add (${n} transaction${n === 1 ? '' : 's'})`, {
       to: d.addr, sig: 'add(address[],uint256[])', label: 'add', locked: !st.ok || vaultMany,
-      batches: () => Model.chunk(clean, S.cap).map(c => [c.map(r => r.addr), c.map(r => r.amount)]),
+      batches: () => Model.chunk(clean, S.cap.add).map(c => [c.map(r => r.addr), c.map(r => r.amount)]),
       done: ok => { if (ok) ED.text = ''; },
-    })}<span class="status${st.ok && !vaultMany ? '' : ' bad'}" id="a-why">${esc(vaultMany ? `a vault submits one transaction at a time — paste at most ${S.cap} lines` : st.why)}</span></div>`;
+    })}<span class="status${st.ok && !vaultMany ? '' : ' bad'}" id="a-why">${esc(vaultMany ? `a vault submits one transaction at a time — paste at most ${S.cap.add} lines` : st.why)}</span></div>`;
 }
 /* `set` and `revoke` take a paste, as `add` does, and every line is judged against the row the
    contract holds (`Model.parseSet`, `Model.parseRevoke`), read by `allocationOf` — so a row past the
@@ -1846,31 +1847,31 @@ const prows = (rows, note, right) => (rows.length ? `<div class="erows">${rows.m
 const paste = (id, key, lab, ph, help) => field(lab, `<textarea id="${id}" class="paste" rows="5" aria-label="${lab}" placeholder="${ph}">${esc(ED[key])}</textarea>`, help);
 function setHTML(d) {
   const st = setState(d), s = Model.solvency(d.snap);
-  const n = Math.max(1, Model.chunk(st.rows, S.cap).length), many = VIEW === 'vault' && n > 1;
+  const n = Math.max(1, Model.chunk(st.rows, S.cap.set).length), many = VIEW === 'vault' && n > 1;
   const sign = st.net < 0n ? '−' : '+', abs = st.net < 0n ? -st.net : st.net;
   const eg = d.snap.token === ZERO ? ['0.005', '0.01'] : ['120', '80'];
   /* The contract judges a batch on its total (decision 28), so order matters only across batches:
      rows that give back go first, because each transaction must leave the drop solvent on its own
      and a later batch can be covered only by what an earlier one returned. */
-  const order = () => Model.chunk([...st.rows].sort((a, b) => (a.net < b.net ? -1 : a.net > b.net ? 1 : 0)), S.cap).map(c => [c.map(r => r.addr), c.map(r => r.amount)]);
+  const order = () => Model.chunk([...st.rows].sort((a, b) => (a.net < b.net ? -1 : a.net > b.net ? 1 : 0)), S.cap.set).map(c => [c.map(r => r.addr), c.map(r => r.amount)]);
   return paste('s-text', 'stext', 'rows to change', `0x… ${eg[0]}&#10;0x… ${eg[1]}`, `Paste from a sheet. Each amount, in ${esc(unitWord(d))}, is the entry's new total, counting what it has already claimed.`)
     + prows(st.rows, r => (r.was == null ? '' : `total now ${amt(d, r.was)}` + (r.claimed > 0n ? ` · ${amt(d, r.claimed)} claimed · ${amt(d, r.due)} claimable after` : '')), r => (r.amount > 0n ? esc(amt(d, r.amount)) : '—'))
     + `<div class="solv"><div><div class="k">net change</div><b>${st.net ? sign : ''}${esc(amt(d, abs))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b></div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.net))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
-    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap} — add's cap; set's own per-entry cost is unmeasured</div>` : '')
+    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap.set} — the cap is derived from the chain's block gas limit and the measured cost of one change, an estimate until measured against a public RPC (M04)</div>` : '')
     + `<div class="acts">${wctl('set', `Set (${n} transaction${n === 1 ? '' : 's'})`, { to: d.addr, sig: 'set(address[],uint256[])', label: 'set', locked: !st.ok || many, batches: order, done: ok => { if (ok) ED.stext = ''; } })}`
-    + `<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? `a vault submits one transaction at a time — paste at most ${S.cap} lines` : st.why)}</span></div>`;
+    + `<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? `a vault submits one transaction at a time — paste at most ${S.cap.set} lines` : st.why)}</span></div>`;
 }
 function revokeHTML(d) {
   const st = revState(d);
-  const n = Math.max(1, Model.chunk(st.rows, S.cap).length), many = VIEW === 'vault' && n > 1;
+  const n = Math.max(1, Model.chunk(st.rows, S.cap.revoke).length), many = VIEW === 'vault' && n > 1;
   return paste('r-text', 'rtext', 'entries to revoke', '0x…&#10;0x…', 'Paste from a sheet. Anything after the address is ignored.')
     + prows(st.rows, () => '', r => (r.amount > 0n ? esc(amt(d, r.amount)) : '—'))
-    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap} — add's cap; revoke's own per-entry cost is unmeasured</div>` : '')
+    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap.revoke} — the cap is derived from the chain's block gas limit and the measured cost of one revocation, an estimate until measured against a public RPC (M04)</div>` : '')
     + `<div class="acts">${wctl('revoke', `Revoke (${n} transaction${n === 1 ? '' : 's'})`, {
       to: d.addr, sig: 'revoke(address[])', label: 'revoke', sec: true, locked: !st.ok || many,
-      batches: () => Model.chunk(st.rows.map(r => r.addr), S.cap).map(c => [c]),
+      batches: () => Model.chunk(st.rows.map(r => r.addr), S.cap.revoke).map(c => [c]),
       done: ok => { if (ok) ED.rtext = ''; },
-    })}<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? `a vault submits one transaction at a time — paste at most ${S.cap} lines` : st.why)}</span></div>`;
+    })}<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? `a vault submits one transaction at a time — paste at most ${S.cap.revoke} lines` : st.why)}</span></div>`;
 }
 /* A row's own `set` or `revoke` link opens the editor on that verb with the address on a line. */
 function editRow(d, mode, addr) {
@@ -2318,7 +2319,7 @@ function docs() {
 
   <h2 id="s-list">Listing recipients</h2>
   <p><code>add</code> takes a list of addresses and a list of amounts and lists each address once. It is refused if any address is already listed, if any amount is zero, or if the drop cannot cover the total. It is not additive: an address has one entry, so a line pasted twice is refused rather than doubled. The paste editor on a drop's page applies the same checks, in the contract's order, before any transaction is sent.</p>
-  <p>Each new entry costs about 69,043 gas, so two hundred recipients cost about 13.9 million. A drop has no limit on the number of recipients; what is limited is how many one transaction can list. This page divides a longer list into several transactions, sent in sequence and stopping at the first that fails. The size of each is <code class="brk">floor((gasLimit / 2 − 66,000) / 69,643)</code> entries, which is 214 per transaction at a block gas limit of thirty million. It is an estimate until it is measured on each chain. Changes and revocations are divided at the same size; their own cost per entry has not yet been measured.</p>
+  <p>Each new entry costs about 69,043 gas, so two hundred recipients cost about 13.9 million. A drop has no limit on the number of recipients; what is limited is how many one transaction can list. This page divides a longer list into several transactions, sent in sequence and stopping at the first that fails. The size of each is <code class="brk">floor((gasLimit / 2 − 66,000) / 69,643)</code> entries, which is 214 per transaction at a block gas limit of thirty million. It is an estimate until it is measured on each chain. Changes and revocations are divided the same way at their own cost: about 32,516 gas a change, since re-opening a revoked entry costs the most, and about 31,832 a revocation, which is 459 and 469 per transaction at thirty million. Above a block of 33,554,432 gas, no transaction may carry more than 16,777,216, so the size stops growing there.</p>
   <p>The cost is what bounds a drop in practice: every recipient is paid for by the owner at listing. Drop suits lists of tens to a few thousand; a list of a million addresses is better served by a Merkle root, which this contract does not have.</p>
 
   <h2 id="s-claim">Claiming</h2>

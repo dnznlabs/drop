@@ -28,9 +28,13 @@ const Model = (() => {
   /* One unit of the fourth decimal: the floor below which an ETH amount prints as `< Ξ0.0001`
      rather than as four zeros, so dust never reads as nothing (`runner` #32). */
   const DUST = 10n ** 14n;
-  /* The cap's two constants, `docs/REFERENCE.md` § Gas: 69,043 measured per entry plus about 600 of
-     calldata, and 21,000 of base plus 45,000 fixed. */
-  const PER_ENTRY = 69643n, FIXED = 66000n;
+  /* The cap's constants, `docs/REFERENCE.md` § Gas: each verb's measured marginal per entry plus its
+     calldata (about 600 for an address and an amount, about 400 for an address alone), and 21,000
+     of base plus 45,000 fixed. `set`'s is its re-open case, the costlier, since one list may mix
+     open and revoked rows. */
+  const PER_ENTRY = { add: 69643n, set: 32516n, revoke: 31832n }, FIXED = 66000n;
+  /* EIP-7825 (Final, Fusaka): no transaction may carry more than 2²⁴ gas, whatever the block holds. */
+  const TX_GAS_MAX = 16777216n;
 
   /* The integer part grouped in threes. The input is a BigInt, so a drop of any size prints
      exactly — `Number` would start lying at 2⁵³ wei, which is under 0.01 ETH. */
@@ -100,13 +104,17 @@ const Model = (() => {
     return { k: 'open', cls: 'ok', text: 'claimable now' };
   }
 
-  /** How many entries one `add` can carry under a block gas limit: half the block, less the fixed
-     cost, over the per-entry cost. Half, because a batch that fills a whole block is one the
-     builder can always find a reason to drop. BigInt arithmetic because a gas limit arrives as
-     one; a `Number` out, because it is a row count. */
-  function batchCap(gasLimit) {
-    const half = BigInt(gasLimit) / 2n;
-    return half <= FIXED ? 0 : Number((half - FIXED) / PER_ENTRY);
+  /** How many entries one `add`, `set` or `revoke` can carry under a block gas limit: the smaller of
+     half the block and EIP-7825's per-transaction cap, less the fixed cost, over the verb's
+     per-entry cost. Half, because a batch that fills a whole block is one the builder can always
+     find a reason to drop. No byte bound: under 2²⁴ gas the largest batch is 513 changes, about
+     33 KB, well inside geth's 128 KB pool limit. BigInt arithmetic because a gas limit arrives as
+     one; a `Number` out, because it is a row count. An unknown verb throws rather than guess. */
+  function batchCap(gasLimit, verb = 'add') {
+    const per = PER_ENTRY[verb];
+    if (!per) throw new Error(`no cap for ${verb}`);
+    const half = BigInt(gasLimit) / 2n, gas = half < TX_GAS_MAX ? half : TX_GAS_MAX;
+    return gas <= FIXED ? 0 : Number((gas - FIXED) / per);
   }
 
   /** The solvency bar's three figures and its two widths, from one snapshot.

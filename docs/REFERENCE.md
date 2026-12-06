@@ -131,7 +131,7 @@ follows that proxy, `FACTORY_SALT` and its own bytes — never a deployer's nonc
 
 ## Gas
 
-Measured at `27b9bfc` on 2026-12-06 with `forge test --match-contract DropGasTest`, forge 1.7.1 /
+Measured at `cee6c7c` on 2026-12-06 with `forge test --match-contract DropGasTest`, forge 1.7.1 /
 solc 0.8.34. The figures are `snapshots/DropGasTest.json`, which `test/DropGas.t.sol` writes through
 `vm.snapshotGasLastCall` and CI re-checks with `FORGE_SNAPSHOT_CHECK=true`, so this table cannot
 drift from the contract.
@@ -152,8 +152,8 @@ amount at 16 gas a non-zero byte, varying with the bytes. A transaction listing 
 therefore costs roughly `21,000 + 45,000 + 69,000 × n`, a figure *derived* from the three
 measurements rather than measured as a transaction. At 200 recipients that is about 13.9M gas, which
 fits one 30M-gas block; how many entries one `add` should carry is a per-chain choice against that
-chain's block gas limit and its public RPC's gas caps, and the dapp makes it in M02 from this figure
-([#27](https://github.com/dnznlabs/drop/issues/27)), not here. This replaces the project overview's
+chain's block gas limit and its public RPC's gas caps; the dapp derives one on anvil below, and the
+per-chain choice is M04's ([#66](https://github.com/dnznlabs/drop/issues/66)). This replaces the project overview's
 per-entry estimate and its 5M-gas figure for 200 recipients: that estimate counted only the three
 cold slots a new row writes — the `Account`, the `_listed` element and the `_index` entry, at 22,100
 gas each — and not the rest of the call, which is why it came to about a third of what is measured
@@ -168,6 +168,54 @@ in `test_claimForOwnerOnly`; 65 of it is the saturation check). It adds a fixed 
 call, the read-modify-write of the now-packed slot and the bound check, plus 12 per entry:
 `add_1` rose 209, `add_10` 317 and `add_100` 1,397. It shares `unclaimed`'s slot, which a claim
 already reads and writes.
+
+### `set` and `revoke`
+
+Measured as `add` is, one call per test, on rows listed in `setUp()` so that the measured call finds
+them cold. Listing them inside the test body leaves them warm: `set_10` then measures 51,926 against
+the cold 131,226.
+
+| entries in one `set` | raises a listed row | re-opens a revoked row |
+|:--|--:|--:|
+| 1 | 25,151 | 62,381 |
+| 10 | 131,226 | 349,626 |
+| 100 | 1,192,047 | 3,222,147 |
+
+Raising a row costs **11,786 gas** an entry, `(set_100 − set_10) / 90`; re-opening one costs
+**31,916 gas**, `(setReopen_100 − setReopen_10) / 90`. The difference is the `Account` word going
+from zero to non-zero: `revoke` leaves `allocated` and `claimed` both zero on a row nothing was
+claimed from, and `set` writes it back.
+
+| entries in one `revoke` | gas |
+|:--|--:|
+| 1 | 41,810 |
+| 10 | 324,698 |
+| 100 | 3,153,598 |
+
+Revoking costs **31,432 gas** an entry, `(revoke_100 − revoke_10) / 90`, most of it the `revokedAt`
+slot written from zero.
+
+### The batch cap
+
+The dapp divides a longer list into several transactions of at most
+
+`floor((min(gasLimit / 2, 16,777,216) − 66,000) / perEntry)`
+
+entries, where `perEntry` is the verb's marginal figure plus its calldata, about 600 gas for an
+address and an amount and about 400 for an address alone. `set` takes its re-open figure, the
+costlier, because one list may mix open and revoked rows.
+
+| verb | per entry | cap at a 30,000,000 block |
+|:--|--:|--:|
+| `add` | 69,643 | 214 |
+| `set` | 32,516 | 459 |
+| `revoke` | 31,832 | 469 |
+
+Half the block, because a batch that fills a whole block is one a builder can always find a reason
+to drop. 16,777,216 is [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825)'s cap on one
+transaction's gas (Final, in Fusaka); it binds above a 33,554,432 block. No byte bound is applied:
+under that cap the largest batch is 513 changes, about 33 KB, well inside go-ethereum's 128 KB
+`txMaxSize` (`core/txpool/legacypool`).
 
 ## Verifying a deployment
 
