@@ -459,7 +459,9 @@ function who() {
 const V = document.getElementById('view');
 
 /* ---- text, storage, rows -------------------------------------------------------------------- */
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/* The bidi controls are dropped first, as in the widget (Rake's R15): an owner-chosen name could
+   otherwise reverse the line, or the `title`, it sits in. */
+const esc = s => String(s == null ? '' : s).replace(/[\u202A-\u202E\u2066-\u2069]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const isAddr = v => /^0x[0-9a-fA-F]{40}$/.test(String(v || '').trim());
 // EIP-55: one case throughout carries no checksum and passes; mixed case has to be the checksum itself.
 const checksumOk = v => { const h = String(v).trim().slice(2); return h === h.toLowerCase() || h === h.toUpperCase() || Eth.checksum(String(v).trim()) === String(v).trim(); };

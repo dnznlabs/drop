@@ -76,14 +76,16 @@ var CSS = '.dp{font:inherit;color:inherit;--dp-ac:oklch(.47 .09 190);--dp-am:#B8
 + '.dp a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor}';
 
 /* The bidi controls are dropped, not escaped: U+202A–U+202E and U+2066–U+2069 reorder what follows
-   them, so an owner-chosen name could reverse the line it sits in (Rake's R15). */
-function esc(s){return String(s).replace(/[‪-‮⁦-⁩]/g,'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+   them, so an owner-chosen name could reverse the line it sits in (Rake's R15). Written as `\u`
+   escape text, as Rake's are, so a reader and a grep both see them. */
+function esc(s){return String(s).replace(/[\u202A-\u202E\u2066-\u2069]/g,'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function short(a){return a.slice(0,6)+'…'+a.slice(-4)}
 function cname(id){return CHAINS[id]||'chain '+id}
 function group(n){return String(n).replace(/\B(?=(\d{3})+$)/g,',')}
 /* `Model.amount`, in small: ETH truncated to four decimals with the dust floor, a token in whole
    units at its decimals. A token whose `decimals()` or `symbol()` did not answer prints the raw
-   integer and no symbol, which is true where a guessed scale would not be. */
+   integer and no symbol, which is true where a guessed scale would not be. Plain text, like
+   `Model.amount`'s: the symbol is the token deployer's, so `paint`'s `A` escapes every amount. */
 function amount(v,u){
  if(u){if(u.decimals==null||u.symbol==null)return group(v);
   var w=v/10n**BigInt(u.decimals);return v===0n?'0 '+u.symbol:w===0n?'< 1 '+u.symbol:group(w)+' '+u.symbol}
@@ -195,7 +197,7 @@ function paint(el,addr,cid,s,e,u){
  /* `http:`/`https:` only: a script scheme in `data-link` would run in the host's origin. */
  try{var l=new URL(el.getAttribute('data-link')||(SRC?new URL('./',SRC).href:location.href),location.href);
   if(l.protocol==='http:'||l.protocol==='https:')href=l.href.split('#')[0]+'#/drops/'+addr}catch(x){}
- var A=function(x){return amount(x,u)},tot=s.unclaimed+s.claimed,sw=function(c){return '<i class="dp-g'+c+'"></i>'};
+ var A=function(x){return esc(amount(x,u))},tot=s.unclaimed+s.claimed,sw=function(c){return '<i class="dp-g'+c+'"></i>'};
  var me=v?'<span>'+(v.v!=null?'<b>'+A(v.v)+'</b> ':'')+'<span'+(v.c?' class="dp-'+v.c+'"':'')+'>'+v.t+'</span></span>':'';
  var flags=(s.frozen?' · frozen':'')+(s.strict&&s.deadline&&now>s.deadline?' · closed':'');
  var go=href?' · <a href="'+esc(href)+'"'+(SRC?' target="_blank" rel="noopener noreferrer"':'')+'>view the drop →</a>':'';

@@ -44,7 +44,7 @@ function widget() {
   };
   const win = {};
   const api = new Function('window', 'document',
-    `${body}\nreturn { decode, decodeEntry, SNAP, ALLOC, esc, amount, solv, status };`)(win, doc);
+    `${body}\nreturn { decode, decodeEntry, SNAP, ALLOC, esc, amount, solv, status, paint };`)(win, doc);
   assert.deepEqual(Object.keys(win.DropWidget), ['mount', 'refresh'], "the widget's public surface changed");
   return api;
 }
@@ -214,7 +214,9 @@ test('the widget reads and never writes, and never asks for an account', () => {
 });
 
 /* 11 */
-const BIDI = ['‪', '‫', '‬', '‭', '‮', '⁦', '⁧', '⁨', '⁩'];
+/* Escape text, not the characters: raw LRE or RLO in a source line reorders it in an editor or a
+   diff (Rake's R15 note), so a reader could not see what is being tested. */
+const BIDI = ['\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\u2066', '\u2067', '\u2068', '\u2069'];
 test("one classic script with no module surface, and esc drops each of the nine bidi controls", () => {
   const { esc } = widget();
 
@@ -223,6 +225,28 @@ test("one classic script with no module surface, and esc drops each of the nine 
   assert.equal(SRC.match(/@inline/g), null, 'the widget is a second bundle, not an inlined file');
   for (const c of BIDI) assert.equal(esc(`a${c}b`), 'ab', `esc kept U+${c.codePointAt(0).toString(16).toUpperCase()}`);
   assert.equal(esc(`${BIDI.join('')}<b>`), '&lt;b&gt;');
+});
+
+test("the page's esc drops the same nine (Rake's R15, its page half)", () => {
+  const line = read('app/src/index.html').split('\n').find(l => l.startsWith('const esc = s =>'));
+  const esc = new Function(`${line}; return esc;`)();
+
+  for (const c of BIDI) assert.equal(esc(`a${c}b`), 'ab', `the page's esc kept U+${c.codePointAt(0).toString(16).toUpperCase()}`);
+  assert.equal(esc(`${BIDI.join('')}<b>"`), '&lt;b&gt;&quot;');
+});
+
+test("a token's symbol is the deployer's text, and reaches the sheet escaped", () => {
+  const { paint } = widget();
+  const evil = '<img src=x onerror=alert(1)>"';
+  const s = { name: 'n', count: 2, claimed: 10n ** 18n, unclaimed: 10n ** 18n, balance: 2n * 10n ** 18n, frozen: false, strict: false, deadline: 0 };
+  const e = { to: '0x' + '1'.repeat(40), allocated: 2n * 10n ** 18n, claimed: 10n ** 18n, revokedAt: 0 };
+
+  for (const variant of [null, 'compact']) {
+    const el = { innerHTML: '', getAttribute: k => (k === 'data-variant' ? variant : null), querySelectorAll: () => [] };
+    paint(el, '0x' + 'a'.repeat(40), '1', s, e, { decimals: 18, symbol: evil });
+    assert.ok(!el.innerHTML.includes('<img'), `${variant || 'full'}: a symbol wrote a tag: ${el.innerHTML}`);
+    assert.ok(el.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;&quot;'), `${variant || 'full'}: the symbol is not shown, escaped`);
+  }
 });
 
 /* 12 */

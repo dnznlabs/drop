@@ -132,6 +132,9 @@ Asked for by Denizen in the same session, after the first build:
   part, 100 revoked. It showed the activity list unpaged (about 48,000 px): the list is now paged 50
   events at a time, and the recipient table's pager is drawn above and below the list as well.
 - 14 px under the recipient lookup.
+- From Lakos's review: every amount the widget paints is escaped (`A` in `paint`), since a token's
+  `symbol()` is its deployer's text; the page's `esc` drops the bidi controls as the widget's does
+  (Rake's R15, its page half); and both write the controls as `\u` escape text, as do the tests.
 
 ## Not done
 
