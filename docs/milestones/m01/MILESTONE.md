@@ -81,6 +81,10 @@ quote.
    `["token","owner","name","deadline","frozen","strict","balance","unclaimed","count","page"]`;
    `page` members `["to","allocated","claimed","revokedAt"]`; `allocationOf` outputs the same four;
    `pendingOwner` in the struct 0, as its own getter 1.
+   *Superseded 2026-12-06 by decision 29 (`docs/ROADMAP.md`, #50):* `claimed` now follows
+   `unclaimed`, so the command prints
+   `["token","owner","name","deadline","frozen","strict","balance","unclaimed","claimed","count","page"]`.
+   The output above is what held when M01 closed; the struct's fixed contract is `test/docs.test.mjs`.
 4. **Gas is tracked and the per-entry cost of `add` is a number.** `.gas-snapshot` is tracked,
    `forge snapshot --check --no-match-test 'testFuzz_'` exits 0, `.github/workflows/ci.yml` runs that
    exact command (the two fuzz tests spend gas in proportion to the seed-drawn input, so their rows

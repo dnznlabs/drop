@@ -557,6 +557,40 @@ contract DropTest is Test {
         assertEq(d.unclaimed(), type(uint128).max, "the refused row left the figure as it was");
     }
 
+    /// `credit` takes `add`'s bound and its error, not an arithmetic panic.
+    function test_creditUnclaimedPastUint128Reverts() public {
+        Drop d = _ethDrop(0, 0);
+        // Not uint256's max: the credited wei would overflow the balance before the contract runs.
+        vm.deal(address(d), type(uint128).max);
+        _add(d, alice, type(uint128).max);
+        vm.prank(owner);
+        d.setOperator(operator, true);
+        vm.deal(operator, 1);
+
+        vm.prank(operator);
+        vm.expectRevert(Drop.BadEntry.selector);
+        d.credit{value: 1}(bob, 1);
+        assertEq(d.unclaimed(), type(uint128).max, "the refused credit left the figure as it was");
+    }
+
+    /// Past 2^128 − 1 paid out, the total pins at the maximum rather than wrap, and the claim pays.
+    function test_totalClaimedSaturates() public {
+        Drop d = _ethDrop(0, 0);
+        vm.deal(address(d), uint256(type(uint128).max) + 3 ether);
+        _add(d, alice, type(uint128).max);
+        vm.prank(alice);
+        d.claim();
+        assertEq(d.totalClaimed(), type(uint128).max, "exactly the maximum is not yet saturation");
+
+        _add(d, bob, 3 ether);
+        vm.prank(bob);
+        d.claim();
+
+        assertEq(bob.balance, 3 ether, "the total never blocks a claim");
+        assertEq(d.unclaimed(), 0, "the shared slot's other half is intact");
+        assertEq(d.totalClaimed(), type(uint128).max, "saturated, not wrapped");
+    }
+
     function test_freezeStopsMutationsNotClaims() public {
         Drop d = _ethDrop(10 ether, 0);
         _add(d, alice, 1 ether);

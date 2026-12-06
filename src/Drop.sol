@@ -20,7 +20,7 @@ contract Drop {
     }
 
     /// @notice The whole drop in one read: the header, the money and one page of the table.
-    /// @dev The field order is the ABI M02 decodes and is fixed by M01 criterion 3.
+    /// @dev The field order is the ABI M02 decodes: M01 criterion 3, as amended by decision 29.
     struct Snapshot {
         address token;
         address owner;
@@ -101,8 +101,9 @@ contract Drop {
     /// @notice Σ (allocated − claimed) over the table. The solvency term.
     uint128 public unclaimed;
     /// @notice Σ claimed over the table: everything claims have paid out (#50). It shares
-    /// `unclaimed`'s slot, so a claim writes one slot it already writes. It wraps rather than
-    /// reverts past 2^128 base units, because a total that refused a claim would strand the row.
+    /// `unclaimed`'s slot, so a claim writes one slot it already writes. It saturates at
+    /// `type(uint128).max` rather than revert, because a total that refused a claim would strand the
+    /// row, and rather than wrap, because a wrapped total is a small, plausible, wrong figure.
     uint128 public totalClaimed;
     mapping(address => bool) public isOperator;
 
@@ -286,6 +287,10 @@ contract Drop {
             _index[to] = _listed.length;
         }
 
+        // `add` and `set`'s bound, checked here rather than through `_solvent`, which would read the
+        // balance a second time.
+        if (uint256(unclaimed) + a > type(uint128).max) revert BadEntry();
+
         Account storage acc = _accounts[to];
         acc.allocated += a;
         if (acc.revokedAt != 0) acc.revokedAt = 0;
@@ -398,9 +403,10 @@ contract Drop {
 
         acc.claimed = acc.allocated;
         unclaimed -= due;
-        // Bounded by what the drop has ever paid out; see `totalClaimed` for why it may wrap.
+        // Saturates; see `totalClaimed`. A sum below the old total is the wrap.
         unchecked {
-            totalClaimed += due;
+            uint128 t = totalClaimed + due;
+            totalClaimed = t < totalClaimed ? type(uint128).max : t;
         }
 
         if (!_push(to, due)) revert PayFailed();
