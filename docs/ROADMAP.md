@@ -263,6 +263,17 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     selector, struct or event changes, and `add`'s measured gas does not move. A later version is a
     new factory with a new string, never an edit to a deployed one.
 
+32. **The widget has a full and a compact form, always links to its drop, and carries no alpha
+    mark.** Amends decision 24. Ruled by Denizen on 2026-12-06, in session: "with rake we have two
+    versions, regular and compact … i honestly thought the feature as we have it on the main page
+    WAS the regular widget … the one you built here, compact. side by side like in rake", "the one
+    you built doesn't have a link to the drop?", "drop the "alpha" from it". The default sheet is
+    the landing's featured block — the tall bar and its four figures, claimed, unclaimed, surplus
+    and funded; `data-variant="compact"` is the name, a thin bar and one line of totals. `#/docs`
+    shows both side by side. Both draw *view the drop →* to the copy of the dapp that served the
+    script, or to `data-link`'s. The page keeps its alpha marks; the widget, which a host's visitors
+    see, has none.
+
 ## Findings carried forward
 
 Measurements made during a task that amend the spec but are not rulings, each with a `carried` issue
@@ -281,6 +292,13 @@ page size against RPC gas caps (M02 measures against anvil, M04 against a public
    [#27](https://github.com/dnznlabs/drop/issues/27), labelled `m02`. One further figure from the
    same task, recorded with decision 3: `strict` costs a not-strict `claim` about 2,176 gas, the cold
    read of the flag.
+
+2. **The widget mounts on a `<div>`.** Found in m02-t04, from Rake's widget at `a5ab262`. The
+   design brief § 4.8 puts `data-drop` on the `<script>` tag. Drop takes Rake's form instead: one
+   `<script>` with `integrity`, then a `<div data-drop>` per mount, so a page can show several drops
+   under one pinned hash. The brief's attribute names are kept, with `data-for` and `data-variant`
+   added; the link and the variants are decision 32's. No milestone acts on it; it is recorded
+   because the brief is frozen and the two now differ.
 
 ## Not on the roadmap
 

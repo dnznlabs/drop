@@ -24,11 +24,14 @@
 /*@inline wallet.js@*/
 </script>
 <script>
+/*@inline widget.js@*/
+</script>
+<script>
 /* Everything this script draws is styled by class alone: theme.css and layout.html are the design,
    and replacing those two files reskins the app without touching this one.
    Addresses and the chain are substituted by app/build.mjs; a deployed contract's token is its name,
    uppercased, between double underscores. DEV-fenced blocks are stripped unless the build is --dev. */
-const CFG = { chainId: '__CHAIN_ID__', app: '__APP__', factory: '__DROPFACTORY__', featuredSalt: '__FEATURED_SALT__', factoryBlock: '__DROPFACTORY_BLOCK__', commit: '__COMMIT__' };
+const CFG = { chainId: '__CHAIN_ID__', app: '__APP__', factory: '__DROPFACTORY__', featuredSalt: '__FEATURED_SALT__', factoryBlock: '__DROPFACTORY_BLOCK__', commit: '__COMMIT__', widgetSri: '__WIDGET_SRI__' };
 /* Ported from dnznlabs/rake `app/src/index.html` at a5ab262, 36–50: the chains, the networks the menu
    lists (ROADMAP's M04 and M05 rows, which are Rake's), and the same route on another chain. Drop is
    live nowhere yet, so `ENABLED` is empty: a chain goes live when `liveCheck` finds `App` holding a
@@ -456,7 +459,9 @@ function who() {
 const V = document.getElementById('view');
 
 /* ---- text, storage, rows -------------------------------------------------------------------- */
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/* The bidi controls are dropped first, as in the widget (Rake's R15): an owner-chosen name could
+   otherwise reverse the line, or the `title`, it sits in. */
+const esc = s => String(s == null ? '' : s).replace(/[\u202A-\u202E\u2066-\u2069]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const isAddr = v => /^0x[0-9a-fA-F]{40}$/.test(String(v || '').trim());
 // EIP-55: one case throughout carries no checksum and passes; mixed case has to be the checksum itself.
 const checksumOk = v => { const h = String(v).trim().slice(2); return h === h.toLowerCase() || h === h.toUpperCase() || Eth.checksum(String(v).trim()) === String(v).trim(); };
@@ -639,7 +644,7 @@ const verb = (n, name, what, callers) => `<div><i>${n}</i><b>${name}</b><span>${
 /* `snapshot(offset, limit)`'s page size. One call on anvil at 50 rows; what a public RPC's response
    cap allows is M04's measurement, not this milestone's. */
 const PAGE = 50;
-const S = { featured: null, give: null, cap: null, blockTime: 0, loaded: false, error: null, tab: 'yours', all: false, tbl: null, lk: '', drop: null, acts: null, actsError: null, mineBlocks: {}, txLine: '', at: null, h: null };
+const S = { featured: null, give: null, cap: null, blockTime: 0, loaded: false, error: null, tab: 'yours', all: false, tbl: null, lk: '', drop: null, acts: null, actOff: 0, actsError: null, mineBlocks: {}, txLine: '', at: null, h: null };
 /* The contract judges by `block.timestamp`. An idle anvil's latest block is older than the wall
    clock, and after the seed's clock move it is ahead of it; the max is right in both cases, and on
    a public chain the two agree to a block. */
@@ -802,13 +807,25 @@ function ledger(d) {
   const mine = off ? [] : page.filter(e => isYou(e.addr)), rest = off ? page : page.filter(e => !isYou(e.addr));
   if (!open && count > 8) return `<button class="link" id="more">show the ${count} recipients</button>`;
   const rows = `<div class="ledger">${[...mine, ...rest].map(e => rcpRow(d, e)).join('')}</div>`;
-  const fold = count > 8 ? '<button class="link" id="fold">hide the list</button>' : '';
-  if (count <= PAGE) return rows + (fold ? `<div class="pager">${fold}</div>` : '');
-  return rows + '<div class="pager">'
-    + (off > 0 ? '<button class="link" id="pg-prev">← previous</button>' : '')
-    + `<span class="dim">rows ${off + 1}–${off + page.length} of ${count}</span>`
-    + (off + PAGE < count ? '<button class="link" id="pg-next">next →</button>' : '')
-    + fold + '</div>';
+  const fold = count > 8 ? '<button class="link" data-pg="fold">hide the list</button>' : '';
+  const bar = count <= PAGE ? (fold ? `<div class="pager">${fold}</div>` : '') : pager('rows', off, page.length, count, fold);
+  return bar + rows + bar;
+}
+/* One pager, drawn above and below a long list, so neither end of it is a scroll away from the
+   controls. Its buttons are `data-pg`, not ids, because there are two of each. */
+const pager = (what, off, n, count, extra = '') => '<div class="pager">'
+  + (off > 0 ? '<button class="link" data-pg="prev">← previous</button>' : '')
+  + `<span class="dim">${what} ${off + 1}–${off + n} of ${count}</span>`
+  + (off + n < count ? '<button class="link" data-pg="next">next →</button>' : '')
+  + extra + '</div>';
+/* Wires both copies of a pager inside `slot`. A press on the lower one brings the list's top back
+   into view, since the page it opens starts there. */
+function bindPager(slot, on) {
+  if (!slot) return;
+  slot.querySelectorAll('[data-pg]').forEach((b, i, all) => {
+    const low = b.closest('.pager') !== all[0].closest('.pager');
+    b.onclick = async () => { await on(b.dataset.pg); if (low) slot.scrollIntoView(); };
+  });
 }
 function meta(d) {
   const dl = Number(d.snap.deadline);
@@ -862,7 +879,7 @@ function claimHTML(d) {
       + `<span class="status">you pay the gas; the drop sends ${esc(amt(d, due))} to ${esc(short(Wallet.acc()))} in the same transaction</span></div>`
       + '<div class="cannot">a claim takes nothing from you: no value, no approval, and it can pay only the listed address.</div>';
   } else if (v.k === 'claimed') {
-    h += `<div class="acts"><span class="status">done. ${esc(amt(d, e.claimed))} went to ${esc(short(Wallet.acc()))}; a claim is final and the entry stays in the table as the record.</span></div>`;
+    h += `<div class="acts"><span class="status">done. ${esc(amt(d, e.claimed))} went to ${esc(short(Wallet.acc()))}.</span></div>`;
   }
   return h + '</div>';
 }
@@ -1386,7 +1403,7 @@ async function paintActs(d, at) {
    the ledger and the meta, which take the claim age, the revoked figures and the operators from it. */
 function paintLogBuilt(d) {
   const slot = document.getElementById('acts');
-  if (slot) slot.innerHTML = actsHTML(d);
+  if (slot) { slot.innerHTML = actsHTML(d); bindActs(d); }
   const head_ = document.getElementById('acts-head');
   if (head_) head_.textContent = dayHead('every seed, add, set, revoke, claim and sweep');
   const panel = document.getElementById('claim-slot');
@@ -1407,7 +1424,13 @@ function paintLogBuilt(d) {
   bindWrites(reloadDrop);
   nameSweep();
 }
-const actsHTML = d => (S.acts.length ? histRows(d, S.acts)
+/* The activity list, newest first, `PAGE` events at a time, from what the logs read holds: paging
+   reads nothing. `S.acts` stays in block order, which `logFor` and `operatorsNow` rely on. */
+const actsHTML = d => (S.acts.length ? (() => {
+  const off = S.actOff = Math.min(S.actOff || 0, Math.floor((S.acts.length - 1) / PAGE) * PAGE), rows = S.acts.slice().reverse().slice(off, off + PAGE);
+  const bar = S.acts.length > PAGE ? pager('events', off, rows.length, S.acts.length) : '';
+  return bar + histRows(d, rows) + bar;
+})()
   : notice(emptyLine('nothing has happened here yet.', 'nothing has happened here in the last 24 hours.')))
   + partialLine() + moreLine();
 
@@ -1592,13 +1615,18 @@ async function list() {
     + (items.partial != null ? `<div class="notice">this scan reached back to block ${items.partial}; a drop created before it is not listed.</div>` : '');
 }
 
+function bindActs(d) {
+  const slot = document.getElementById('acts');
+  bindPager(slot, k => {
+    S.actOff = Math.max(0, S.actOff + (k === 'next' ? PAGE : -PAGE));
+    slot.innerHTML = actsHTML(d); bindActs(d); bindOlder(); nameSweep();
+  });
+}
 function bindLedger(d) {
   const g = id => document.getElementById(id);
   const paint = () => { const led = g('ledger-slot'); if (led) { led.innerHTML = ledger(d); bindLedger(d); bindWrites(reloadDrop); nameSweep(); } };
   const m = g('more');
   if (m) m.onclick = () => { S.all = true; paint(); };
-  const f = g('fold');
-  if (f) f.onclick = () => { S.all = false; S.tbl = null; paint(); };
   const go = async off => {
     if (off === 0) { S.tbl = null; paint(); return; }
     const [t] = await call(d.addr, 'snapshot(uint256,uint256)', [off, PAGE], [Model.SNAPSHOT_T]);
@@ -1607,9 +1635,8 @@ function bindLedger(d) {
     paint();
   };
   const off = S.tbl ? S.tbl.off : 0;
-  const prev = g('pg-prev'), next = g('pg-next');
-  if (prev) prev.onclick = () => go(Math.max(0, off - PAGE)).catch(e => txSay('page', esc(e.message || String(e)), 'bad'));
-  if (next) next.onclick = () => go(off + PAGE).catch(e => txSay('page', esc(e.message || String(e)), 'bad'));
+  bindPager(g('ledger-slot'), k => k === 'fold' ? (S.all = false, S.tbl = null, paint())
+    : go(k === 'prev' ? Math.max(0, off - PAGE) : off + PAGE).catch(e => txSay('page', esc(e.message || String(e)), 'bad')));
   const lk = g('lk');
   if (lk && !lk.dataset.bound) {
     lk.dataset.bound = '1';
@@ -1674,6 +1701,7 @@ function detail(d) {
     editRow(d, mode, addr);
   };
   bindLedger(d);
+  bindActs(d);
   bindOwner(d);
   bindOlder();
   bindWrites(reloadDrop);
@@ -1748,7 +1776,8 @@ function manageHTML(d) {
   }
   if (!OWNS()) return '';
   return '<div class="manage">'
-    + head(VIEW === 'vault' ? `you are a signer on ${ext('address', d.snap.owner, esc(short(d.snap.owner)))}, which owns this drop — every owner write is calldata to submit through it` : d.snap.frozen ? 'you own this drop · the table is frozen' : 'you own this drop')
+    + head((VIEW === 'vault' ? `you are a signer on ${ext('address', d.snap.owner, esc(short(d.snap.owner)))}, which owns this drop — every owner write is calldata to submit through it` : d.snap.frozen ? 'you own this drop · the table is frozen' : 'you own this drop')
+      + ` · <a href="#/docs#widget/${d.addr}">get the widget →</a>`)
     + ownerBar(d)
     + `<div id="drawer-slot">${DRAWER && !d.snap.frozen ? drawerHTML(d) : ''}</div>`
     + freezeHTML(d) + opsHTML(d) + ownershipHTML(d) + '</div>';
@@ -2201,7 +2230,40 @@ const contractRows = () => contractChains().map(c => {
    the address all of DNZN's incoming funds pass through. It is a salted CREATE2 clone, so the
    address is the same on every chain Rake is deployed to and holds nothing elsewhere; the form is
    therefore offered only where it has code. `null` is "not read yet" and paints nothing. */
+/* `widget.js` is the second document `App` serves (Rake's `widgetDocs()` at a5ab262, 3070–3130, with
+   Drop's mount). The live sheet is the featured drop read through this page's own endpoint; the
+   snippets offer the `data-rpc` form first, because a host cannot count on a visitor's wallet, and
+   the wallet form second. `src` names the gateway form Rake's does, which resolves once M05
+   publishes it; `integrity` is the build's hash of the bytes this document was built with, and
+   `crossorigin` must ride with it or the browser refuses the script rather than checking it. */
+function widgetDocs() {
+  const id = CFG.chainId, rpc = PUBLIC_RPC[id], shown = WDROP || S.featured, addr = shown || '0x…';
+  const src = `https://drop.dnzn.dev/${id}/widget.js`;
+  // Entities, so the build's inline-script check sees no tag; the indent is built, since the minifier strips it.
+  const at = (k, v) => '\n  ' + k + (v === undefined ? '' : `="${v}"`);
+  const tag = r => `&lt;script src="${esc(src)}"\n  integrity="${esc(CFG.widgetSri)}"\n  crossorigin="anonymous"&gt;&lt;/script&gt;\n&lt;div`
+    + at('data-drop', esc(addr)) + at('data-chain', esc(id)) + (r ? at('data-rpc', esc(r)) : '') + '\n&gt;&lt;/div&gt;';
+  const what = WDROP ? `the drop at ${esc(short(WDROP))}` : S.featured ? 'the featured drop' : 'the drop named in <code>data-drop</code>';
+  const mnt = v => `<div><div class="cap">${v}</div><div class="wdg" data-drop="${esc(shown)}" data-chain="${esc(id)}"${rpc ? ` data-rpc="${esc(rpc)}"` : ''}${v === 'compact' ? ' data-variant="compact"' : ''}></div></div>`;
+  /* Rake's preview field: any drop, previewed by moving the hash, so the preview is a link too. */
+  const live = `<div class="wdemo"><div class="load"><input id="wd-in" value="${esc(shown || '')}" placeholder="0x… or a name" aria-label="drop to preview"><button class="btn sec" id="wd-go">preview</button></div><div class="res" id="wd-res"></div>`
+    + (shown ? `<div class="cap">live · ${WDROP ? `the drop at ${esc(short(WDROP))}` : 'the featured drop'}</div><div class="wdgrid">${mnt('full')}${mnt('compact')}</div>` : '') + '</div>';
+  const snippets = rpc
+    ? `<p>Paste the following into any page. It displays ${what} on ${cname(id)}, read through an RPC endpoint, so visitors need no wallet. The endpoint is the host's to choose; the one below is a public ${cname(id)} endpoint, so that the example works as pasted.</p>
+  <pre class="snip">${tag(rpc)}</pre>
+  <p>To read through the visitor's wallet instead, omit <code>data-rpc</code>. The widget then shows a failure state if no wallet is present or the wallet is on another chain.</p>
+  <pre class="snip">${tag()}</pre>`
+    : `<p>Paste the following into any page. It displays ${what} on ${cname(id)}, read through the visitor's wallet, and shows a failure state if no wallet is present or the wallet is on another chain. ${cname(id)} has no known public endpoint, so there is no <code>data-rpc</code> form to offer.</p>
+  <pre class="snip">${tag()}</pre>`;
+  return `${live}
+  ${snippets}
+  <p><code>data-for="0x…"</code> shows that address's own amount and status: claimable, claimed, claimed in part, revoked, not listed, or closed once a strict drop's deadline has passed. Without it, the wallet form shows the account the visitor's wallet already exposes, if any; the widget never asks for one.</p>
+  <p><code>data-variant="compact"</code> draws the name, a thin bar and one line of totals, for a sidebar or a footer; without it the widget is the full sheet, the bar and its four figures as the featured drop shows them on this app's front page.</p>
+  <p>Both forms link to the drop's page, <i>view the drop →</i>, in the copy of the app that served the script; <code>data-link="https://…"</code> names another copy. <code>data-theme="dark"</code> or <code>"light"</code> overrides the widget's inference from the page background.</p>
+  <p>The script is the one this app's contract serves, ${ext('address', CFG.app, esc(short(CFG.app)))}, read through an ERC-5219 gateway. The <code>integrity</code> attribute is what keeps the gateway honest: a browser runs the file only if its bytes hash to that value. A page opened in a web3:// client may load <code class="brk">web3://${esc(CFG.app)}:${esc(id)}/widget.js</code> instead.</p>`;
+}
 const SUPPORT = '0xB611Ff193DA8Fa9391C0A3DAa29C3c9a0F4D5199';
+
 const giveHTML = () => S.give === 'on' ? `<p>If this work is useful to you, please consider supporting its authors. A payment goes to DNZN's distribution on <a href="https://github.com/dnznlabs/rake" target="_blank" rel="noopener noreferrer">Rake</a>, ${ext('address', SUPPORT, esc(short(SUPPORT)))}, and is divided by its published table like any other.</p>
   <div class="give">${ethIn('id="give-amt" placeholder="amount" aria-label="amount in ETH"')}<button class="btn sec sm" id="give-go">send</button></div>
   <div id="txs"></div>`
@@ -2282,7 +2344,8 @@ function docs() {
   <p>Transferring ownership to the zero address renounces it. That needs no acceptance and takes effect at once. Thereafter nobody can list, change, revoke, freeze, sweep or call <code>claimFor</code>; recipients can still claim.</p>
 
   <h2 id="s-widget">The widget</h2>
-  <p>The widget is a script that displays a drop on any web page: its table, its totals and, given an address, that address's own entry, read directly from the chain. It is read-only. It never sends a transaction, so a claim can only start on the contract's own page, which is the one place a recipient should trust.</p>
+  <p>The widget is a script that displays a drop on any web page: its name, its solvency bar, its totals and, given an address, that address's own amount and status, read directly from the chain. It adopts the host page's font and text colour, and comes in a full and a compact form. It never sends a transaction and never asks a wallet for an account.</p>
+  ${widgetDocs()}
 
   <h2 id="s-limits">Limits</h2>
   <p>Until the table is frozen, the owner is trusted with every unclaimed entry: it may revoke any of them without delay and sweep the surplus at any time. The contract protects recipients against insolvency; it does not protect them against the owner.</p>
@@ -2309,6 +2372,13 @@ function docs() {
   </article></div>`;
   giveLoad();
   liveCheck();
+  document.querySelectorAll('.wdg').forEach(w => window.DropWidget.mount(w));
+  const wi = document.getElementById('wd-in'), go = async () => {
+    const a = await addrField(wi.value, document.getElementById('wd-res'));
+    if (a) location.hash = '#/docs#widget/' + a;
+  };
+  document.getElementById('wd-go').onclick = go;
+  wi.onkeydown = e => { if (e.key === 'Enter') go(); };
 }
 /* Reads what the support form needs and repaints only its own block, so the article never waits on
    the chain. The route check is by element: a navigation replaces `#give`, and a late answer then
@@ -2392,6 +2462,10 @@ function chainBar() {
 /* `#/docs` and `#/docs#<section>` are one route. The id is everything after the second `#`; one that
    names no section scrolls to the top, as no id does. */
 const DOCS_RE = /^#\/docs(?:#(.*))?$/;
+/* `#/docs#widget/0x…` is the owner's link from a drop page: the widget section, with that drop in
+   its snippets and live sheets instead of the featured one. `WDROP` is that drop, or null. */
+let WDROP = null;
+const docArg = x => { const m = /^([\w-]*)\/(0x[0-9a-fA-F]{40})$/.exec(x || ''); return m ? [m[1], Eth.checksum(m[2])] : [x, null]; };
 function docScroll(id) { const el = id ? document.getElementById('s-' + id) : null; if (el) el.scrollIntoView(); else scrollTo(0, 0); }
 function route(e) {
   const h = location.hash || '#/';
@@ -2399,7 +2473,7 @@ function route(e) {
      support form's field and its status line. A refresh, or a wallet event, is not a hashchange and
      repaints as any route entry does. */
   const dm = DOCS_RE.exec(h);
-  if (dm && e && e.type === 'hashchange' && V.querySelector('.docgrid')) { docScroll(dm[1]); return Promise.resolve(); }
+  if (dm && e && e.type === 'hashchange' && V.querySelector('.docgrid') && [null, WDROP].includes(docArg(dm[1])[1])) { docScroll(docArg(dm[1])[0]); return Promise.resolve(); }
   ROUTE++;
   HEAD = null;
   DAYFLOOR = null;
@@ -2414,7 +2488,7 @@ async function routeIn(h, tok) {
   document.getElementById('nav-drops').className = h.startsWith('#/drops') ? 'on' : '';
   const dm = DOCS_RE.exec(h);
   document.getElementById('nav-docs').className = dm ? 'on' : '';
-  if (dm) { docs(); docScroll(dm[1]); return; }
+  if (dm) { const [sec, w] = docArg(dm[1]); WDROP = w; docs(); docScroll(sec); return; }
   /* Rake #403: not "no wallet found" — `readProvider` returns the chain's public endpoint whenever
      there is one, so this fires only with no endpoint and no wallet. The wrong-chain refusal is not
      here either: every read is this document's chain, and `tx()` refuses the writes. */
@@ -2430,7 +2504,7 @@ async function routeIn(h, tok) {
   const target = m ? Eth.checksum(m[1]) : S.featured;
   /* A different drop is a different page: the ledger's expansion and the logs belong to the one
      that was open, never to the next one. */
-  if (AT !== target) { S.all = false; S.tbl = null; S.lk = ''; S.acts = null; S.h = null; S.actsError = null; AT = target; resetOwnerUI(); }
+  if (AT !== target) { S.all = false; S.tbl = null; S.lk = ''; S.acts = null; S.actOff = 0; S.h = null; S.actsError = null; AT = target; resetOwnerUI(); }
   let d;
   let at = 'latest', behind;
   head();

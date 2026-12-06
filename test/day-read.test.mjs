@@ -211,6 +211,7 @@ function fillFor({ h, items = [], wallet }) {
   const src = `
     const notice = (t, k) => '<div class="notice">' + t + '</div>';
     const histRows = (d, xs) => xs.map(() => '<div class="hrow">a row</div>').join('');
+    ${line('const PAGE =')}
     ${PRESS}
     ${READ_WHOLE}
     ${EMPTY_LINE}

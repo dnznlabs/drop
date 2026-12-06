@@ -10,7 +10,8 @@ import {MockVault, RejectingRecipient} from "../../test/mocks/Mocks.sol";
 /// *strict* drop whose deadline `mk/15-seed.mk` then moves the chain's clock past, and a *vault* drop
 /// owned by a one-signer `MockVault`, with no rows, for the dapp's copy-calldata view. So every dev chain
 /// has something worth rendering before a wallet is connected, and the claim panel's states are
-/// reachable with no write.
+/// reachable with no write. And a *big table*: a thousand rows in every state, for the pager, the
+/// fold, the activity walk and the widget at a realistic size.
 /// @dev Not a `Deploy*.s.sol`: the deploy loop in `mk/10-forge.mk` runs those with no environment, and
 /// this one needs the factory's address. `mk/15-seed.mk` runs it between the deploy and the dapp build.
 ///
@@ -44,6 +45,7 @@ contract Seed is Script {
         _featured(factory);
         _strict(factory);
         _vault(factory);
+        _big(factory);
         console.log("chain", block.chainid);
     }
 
@@ -163,5 +165,83 @@ contract Seed is Script {
 
         console.log("vault", address(vault));
         console.log("vault drop", drop);
+    }
+
+    uint256 constant BIG_ROWS = 1000;
+    uint256 constant BIG_BATCH = 200;
+    string constant BIG_NAME = "big table";
+
+    /// @dev Row `i`'s address: anvil account 3 first, so `?from=` can see a claimable row, then
+    /// addresses nobody holds a key to — the owner's `claimFor` is what claims for them.
+    function _bigTo(uint256 i) private pure returns (address) {
+        return i == 0 ? OPEN : address(uint160(uint256(keccak256(abi.encode("big table", i)))));
+    }
+
+    /// @dev Spread from 0.0005 to 0.0995 ether, with every 97th row twenty times that.
+    function _bigAmount(uint256 i) private pure returns (uint256) {
+        uint256 a = ((i * 7919) % 199 + 1) * 0.0005 ether;
+        return i % 97 == 50 ? a * 20 : a;
+    }
+
+    /// @dev Rows whose index ends in 1, 2 or 3 are claimed (300); those that are also 1 mod 30 are then
+    /// set to twice their amount, so they read *claimed in part* (10); those ending in 4 are revoked
+    /// (100); the rest stay claimable. Seeded with what it lists plus 5 ether of surplus.
+    function _big(DropFactory factory) private {
+        bytes32 salt = vm.envBytes32("BIG_SALT");
+        address at = factory.predict(salt);
+
+        if (at.code.length != 0) {
+            console.log("big table (already seeded, left alone)", at);
+            return;
+        }
+
+        uint256 total = 5 ether;
+        for (uint256 i; i < BIG_ROWS; i++) {
+            total += _bigAmount(i) * (i % 30 == 1 ? 2 : 1);
+        }
+
+        // forge-lint: disable-next-line(unsafe-typecast)
+        uint32 deadline = uint32(block.timestamp) + WINDOW;
+
+        vm.startBroadcast();
+        Drop drop = Drop(payable(factory.create{value: total}(BIG_NAME, address(0), msg.sender, deadline, false, salt)));
+
+        for (uint256 b; b < BIG_ROWS; b += BIG_BATCH) {
+            address[] memory to = new address[](BIG_BATCH);
+            uint256[] memory amount = new uint256[](BIG_BATCH);
+            for (uint256 j; j < BIG_BATCH; j++) {
+                to[j] = _bigTo(b + j);
+                amount[j] = _bigAmount(b + j);
+            }
+            drop.add(to, amount);
+        }
+
+        for (uint256 i; i < BIG_ROWS; i++) {
+            uint256 d = i % 10;
+            if (d >= 1 && d <= 3) drop.claimFor(_bigTo(i));
+        }
+
+        address[] memory part = new address[](BIG_ROWS / 30 + 1);
+        uint256[] memory partAmount = new uint256[](part.length);
+        address[] memory gone = new address[](BIG_ROWS / 10);
+        uint256 np;
+        uint256 ng;
+        for (uint256 i; i < BIG_ROWS; i++) {
+            if (i % 30 == 1) {
+                part[np] = _bigTo(i);
+                partAmount[np++] = _bigAmount(i) * 2;
+            }
+            if (i % 10 == 4) gone[ng++] = _bigTo(i);
+        }
+        assembly {
+            mstore(part, np)
+            mstore(partAmount, np)
+        }
+        drop.set(part, partAmount);
+        drop.revoke(gone);
+        vm.stopBroadcast();
+
+        console.log("big table", address(drop));
+        console.log("big table funded", total);
     }
 }

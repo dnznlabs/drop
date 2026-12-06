@@ -16,6 +16,11 @@ export STRICT_SALT
 VAULT_SALT ?= 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000003
 export VAULT_SALT
 
+# The big table's salt: the same top 20 bytes, the low 12 are 4. A thousand rows, for the page and the
+# widget at a realistic size; nothing in the build reads it.
+BIG_SALT ?= 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000004
+export BIG_SALT
+
 # The rejecting recipient the seed lists as the featured drop's fourth row. Read from the broadcast
 # log like FACTORY_ADDR, never hard-coded.
 REJECTING_ADDR = $$($(DEPLOYED) | awk '$$1=="RejectingRecipient"{print $$2}')
