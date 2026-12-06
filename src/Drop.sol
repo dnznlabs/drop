@@ -20,7 +20,7 @@ contract Drop {
     }
 
     /// @notice The whole drop in one read: the header, the money and one page of the table.
-    /// @dev The field order is the ABI M02 decodes and is fixed by M01 criterion 3.
+    /// @dev The field order is the ABI M02 decodes: M01 criterion 3, as amended by decision 29.
     struct Snapshot {
         address token;
         address owner;
@@ -30,6 +30,7 @@ contract Drop {
         bool strict;
         uint256 balance;
         uint256 unclaimed;
+        uint256 claimed;
         uint256 count;
         Entry[] page;
     }
@@ -98,7 +99,12 @@ contract Drop {
     address public token;
     string public name;
     /// @notice Σ (allocated − claimed) over the table. The solvency term.
-    uint256 public unclaimed;
+    uint128 public unclaimed;
+    /// @notice Σ claimed over the table: everything claims have paid out (#50). It shares
+    /// `unclaimed`'s slot, so a claim writes one slot it already writes. It saturates at
+    /// `type(uint128).max` rather than revert, because a total that refused a claim would strand the
+    /// row, and rather than wrap, because a wrapped total is a small, plausible, wrong figure.
+    uint128 public totalClaimed;
     mapping(address => bool) public isOperator;
 
     mapping(address => Account) private _accounts;
@@ -219,7 +225,7 @@ contract Drop {
 
     /// @notice Take back what is unclaimed on each row. The claimed amount is never touched.
     function revoke(address[] calldata to) external onlyOwner notFrozen {
-        uint256 sum;
+        uint128 sum; // Each due is part of `unclaimed`, so the sum fits its width.
         for (uint256 i; i < to.length; ++i) {
             address row = to[i];
             if (_index[row] == 0) revert NotListed();
@@ -280,6 +286,10 @@ contract Drop {
             _listed.push(to);
             _index[to] = _listed.length;
         }
+
+        // `add` and `set`'s bound, checked here rather than through `_solvent`, which would read the
+        // balance a second time.
+        if (uint256(unclaimed) + a > type(uint128).max) revert BadEntry();
 
         Account storage acc = _accounts[to];
         acc.allocated += a;
@@ -358,6 +368,7 @@ contract Drop {
         s.strict = strict;
         s.balance = _balance();
         s.unclaimed = unclaimed;
+        s.claimed = totalClaimed;
 
         uint256 count = _listed.length;
         s.count = count;
@@ -392,6 +403,11 @@ contract Drop {
 
         acc.claimed = acc.allocated;
         unclaimed -= due;
+        // Saturates; see `totalClaimed`. A sum below the old total is the wrap.
+        unchecked {
+            uint128 t = totalClaimed + due;
+            totalClaimed = t < totalClaimed ? type(uint128).max : t;
+        }
 
         if (!_push(to, due)) revert PayFailed();
         emit Claimed(to, due);
@@ -413,9 +429,13 @@ contract Drop {
         return uint128(x);
     }
 
-    /// @dev Writes `unclaimed` and then refuses the whole call if the drop cannot cover it.
+    /// @dev Writes `unclaimed` and then refuses the whole call if the drop cannot cover it, or if it
+    /// no longer fits the `uint128` it shares a slot with `totalClaimed` in.
     function _solvent(uint256 next) private {
-        unclaimed = next;
+        if (next > type(uint128).max) revert BadEntry();
+        // Casting to `uint128` is safe because the line above refused anything wider.
+        // forge-lint: disable-next-line(unsafe-typecast)
+        unclaimed = uint128(next);
         uint256 bal = _balance();
         if (bal < next) revert Underfunded(next - bal);
     }

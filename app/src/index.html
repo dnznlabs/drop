@@ -68,7 +68,7 @@ const REPO = 'https://github.com/dnznlabs/drop', SITE = 'https://dnzn.dev';
 /* The decoded shapes, named once. `Eth.dec` answers positional arrays — a snapshot is a 10-array
    whose [9] is an array of 4-arrays — and these are the only place those positions are written
    down, which is why the model takes named fields and never an index. */
-const SNAP_AT = ['token', 'owner', 'name', 'deadline', 'frozen', 'strict', 'balance', 'unclaimed', 'count', 'page'];
+const SNAP_AT = ['token', 'owner', 'name', 'deadline', 'frozen', 'strict', 'balance', 'unclaimed', 'claimed', 'count', 'page'];
 const ENTRY_AT = ['addr', 'allocated', 'claimed', 'revokedAt'];
 const named = (keys, tuple) => keys.reduce((o, k, i) => (o[k] = tuple[i], o), {});
 const asEntry = t => named(ENTRY_AT, t);
@@ -915,18 +915,16 @@ function bar(d, cls) {
     + '</div>';
 }
 /* The bar's legend, in the bar's order: claimed, unclaimed, surplus, and funded, which is their sum.
-   `unclaimed` and `surplus` are the contract's own figures at any size; `claimed` is summed over the
-   page, so on a drop longer than the page that tick, and funded with it, says which figure it is. */
+   All four are the contract's own figures at any size: `claimed` is its running total (#50). */
 function ticks(d) {
-  const s = Model.solvency(d.snap), page = d.snap.page;
-  const partial = Number(d.snap.count) > page.length;
+  const s = Model.solvency(d.snap);
   /* `funded` is a sum the chain does not hold — `balance + claimed`, what the drop still has plus
      what it has already paid out — so the tick names both terms rather than leaving a figure that
      matches no single read. */
   const fundedTitle = `balance ${amt(d, d.snap.balance)} + claimed ${amt(d, s.claimed)}`;
   const sw = k => `<span class="glyph c ${k}"></span>`;
   return '<div class="ticks rt">'
-    + `<div class="tick"><b class="ac">${esc(amt(d, s.claimed))}</b> <span class="nm">${sw('claimed')}claimed${partial ? ` <span class="of">of the first ${page.length}</span>` : ''}</span></div>`
+    + `<div class="tick"><b class="ac">${esc(amt(d, s.claimed))}</b> <span class="nm">${sw('claimed')}claimed</span></div>`
     + `<div class="tick" title="listed and not yet claimed"><b>${esc(amt(d, d.snap.unclaimed))}</b> <span class="nm">${sw('owed')}unclaimed</span></div>`
     + `<div class="tick" title="held beyond what is listed: what the owner may still list, or sweep"><b>${esc(amt(d, s.surplus))}</b> <span class="nm">${sw('')}surplus</span></div>`
     + `<div class="tick" title="${esc(fundedTitle)}"><b>${esc(amt(d, s.funded))}</b> <span class="nm">funded</span></div>`

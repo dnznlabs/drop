@@ -8,9 +8,9 @@
    Contents are Drop's.
 
    The two decoded shapes arrive here already named. `Eth.dec` answers positional arrays — a
-   snapshot is a 10-array whose `[9]` is an array of 4-arrays — and index.html names those
+   snapshot is an 11-array whose `[10]` is an array of 4-arrays — and index.html names those
    positions once, at the top, because naming them in two places is how the two drift. So `snap`
-   here carries `deadline`, `strict`, `balance`, `unclaimed`, `count` and `page`, and an `entry`
+   here carries `deadline`, `strict`, `balance`, `unclaimed`, `claimed`, `count` and `page`, and an `entry`
    carries `allocated`, `claimed` and `revokedAt`. */
 const Model = (() => {
   /* The `Entry` tuple, in one place: `SNAPSHOT_T` is built from it, and `allocationOf()` — the
@@ -19,18 +19,18 @@ const Model = (() => {
   const ENTRY_T = '(address,uint128,uint128,uint32)';
   /* The `snapshot()` return type, in one place: every reader of a drop decodes with this. The
      component order is `forge inspect Drop abi`'s, measured, and `docs/REFERENCE.md` § The structs
-     is the prose for it: token, owner, name, deadline, frozen, strict, balance, unclaimed, count,
-     page. */
-  const SNAPSHOT_T = `(address,address,string,uint32,bool,bool,uint256,uint256,uint256,${ENTRY_T}[])`;
+     is the prose for it: token, owner, name, deadline, frozen, strict, balance, unclaimed, claimed,
+     count, page. */
+  const SNAPSHOT_T = `(address,address,string,uint32,bool,bool,uint256,uint256,uint256,uint256,${ENTRY_T}[])`;
 
   const DAY = 86400, HOUR = 3600, MINUTE = 60;
   const WEI = 10n ** 18n;
   /* One unit of the fourth decimal: the floor below which an ETH amount prints as `< Ξ0.0001`
      rather than as four zeros, so dust never reads as nothing (`runner` #32). */
   const DUST = 10n ** 14n;
-  /* The cap's two constants, `docs/REFERENCE.md` § Gas: 69,031 measured per entry plus about 600 of
+  /* The cap's two constants, `docs/REFERENCE.md` § Gas: 69,043 measured per entry plus about 600 of
      calldata, and 21,000 of base plus 45,000 fixed. */
-  const PER_ENTRY = 69631n, FIXED = 66000n;
+  const PER_ENTRY = 69643n, FIXED = 66000n;
 
   /* The integer part grouped in threes. The input is a BigInt, so a drop of any size prints
      exactly — `Number` would start lying at 2⁵³ wei, which is under 0.01 ETH. */
@@ -116,12 +116,9 @@ const Model = (() => {
      that did not, and `allocated` would cross outside the rail the moment a further row was
      listed. `surplus` is what the drop holds beyond what it owes, which is what `sweep` may take.
 
-     `claimed` is summed over the page, so on a drop longer than one page this is the page's figure
-     and the tick that prints it has to say so. */
+     `claimed` is the contract's running total (#50), so every figure here holds at any size. */
   function solvency(snap) {
-    const balance = BigInt(snap.balance), unclaimed = BigInt(snap.unclaimed);
-    let claimed = 0n;
-    for (const e of snap.page || []) claimed += BigInt(e.claimed);
+    const balance = BigInt(snap.balance), unclaimed = BigInt(snap.unclaimed), claimed = BigInt(snap.claimed);
     const funded = balance + claimed;
     const allocated = unclaimed + claimed;
     return {

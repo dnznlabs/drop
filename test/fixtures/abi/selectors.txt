@@ -23,4 +23,5 @@ deadline() 0x29dcb0cf
 frozen() 0x054f7d9c
 strict() 0xec104f6b
 unclaimed() 0x669416b8
+totalClaimed() 0xd54ad2a1
 isOperator(address) 0x6d70f7ae

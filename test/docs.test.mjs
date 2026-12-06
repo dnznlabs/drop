@@ -73,7 +73,7 @@ test('every Drop function the selector fixture carries is in the function table'
   const fixture = read('test/fixtures/abi/selectors.txt').trim().split('\n')
     .map(l => nameOf(l.split(' ')[0]))
     .filter(n => !FACTORY.includes(n));
-  assert.equal(fixture.length, 23, `the fixture named ${fixture.length} Drop functions, not 23`);
+  assert.equal(fixture.length, 24, `the fixture named ${fixture.length} Drop functions, not 24`);
 
   const shown = table('### Functions').map(r => nameOf(r[0]));
 

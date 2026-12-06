@@ -31,7 +31,7 @@ const call = name => { const h = body(name); assert.equal((h.length - 8) % 64, 0
 const ENTRY = '(address,uint128,uint128,uint32)';
 const CREATE = 'create(string,address,address,uint32,bool,bytes32)';
 const ADD = 'add(address[],uint256[])';
-const SNAPSHOT = `(address,address,string,uint32,bool,bool,uint256,uint256,uint256,${ENTRY}[])`;
+const SNAPSHOT = `(address,address,string,uint32,bool,bool,uint256,uint256,uint256,uint256,${ENTRY}[])`;
 
 const ZERO = '0x' + '0'.repeat(40);
 const A0 = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
@@ -72,9 +72,9 @@ test('the static and bool writes are byte-equal to cast', () => {
   assert.equal(Eth.enc('snapshot(uint256,uint256)', [0, 50]).slice(10), args('snapshot.args'));
 });
 
-test('a snapshot() return decodes to its ten fields', () => {
+test('a snapshot() return decodes to its eleven fields', () => {
   const [snap] = Eth.dec([SNAPSHOT], fixture('snapshot.return'));
-  const [token, owner, name, deadline, frozen, strict, balance, unclaimed, count, page] = snap;
+  const [token, owner, name, deadline, frozen, strict, balance, unclaimed, claimed, count, page] = snap;
   assert.equal(token, ZERO);
   assert.equal(owner, A0);
   assert.equal(name, 'featured drop');
@@ -84,6 +84,8 @@ test('a snapshot() return decodes to its ten fields', () => {
   assert.equal(strict, false);
   assert.equal(balance, 750000000000000000n);
   assert.equal(unclaimed, 500000000000000000n);
+  /* The running total (#50), directly after `unclaimed`. */
+  assert.equal(claimed, 250000000000000000n);
   assert.equal(count, 3n);
   assert.deepEqual(page, [
     [A1, 250000000000000000n, 250000000000000000n, 0n],
@@ -108,7 +110,7 @@ test('add calldata decodes through its selector', () => {
 
 test('every selector cast recorded matches Eth.sel', () => {
   const lines = readFileSync(join(dir, 'selectors.txt'), 'utf8').trim().split('\n');
-  assert.equal(lines.length, 26, `selectors.txt has ${lines.length} lines — regenerate it`);
+  assert.equal(lines.length, 27, `selectors.txt has ${lines.length} lines — regenerate it`);
   for (const line of lines) {
     const i = line.lastIndexOf(' ');
     const sig = line.slice(0, i), expected = line.slice(i + 1);
