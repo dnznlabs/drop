@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>drop widget — dev host</title>
+<!--
+  A foil, not a page of the dapp. Ported from dnznlabs/rake `app/src/host.html` at a5ab262; the
+  hosts are Rake's, the mounts Drop's. app/build.mjs substitutes the tokens below and copies this
+  file into app/dist unminified; `make serve` hands it out beside index.html and widget.js, and
+  Chunks.s.sol never reads it. The panels are styled by the <style> block below and by nothing
+  else — the base's stylesheet is deliberately absent, because the page exists to show the widget
+  wearing a host's font and ink, and a host that is already DNZN Base proves nothing.
+
+  Every address is read from the chain, not typed: the featured and strict drops from
+  `predict(salt)`, and the recipients from the featured drop's own table — the claimed row, the
+  revoked row, the first row with something left to take, and the drop's owner, who is not listed.
+
+  http://localhost:3000/host?rpc=http://127.0.0.1:8545 — ?rpc= defaults to that.
+  Open it at /host, with no extension: `serve` rewrites /host.html to /host and drops the query.
+-->
+<style>
+body{margin:0;background:#F0EEE9;color:#1a1a1a;font:13px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.hd{max-width:960px;margin:0 auto;padding:26px 40px 6px}
+.hd b{font-size:14px;letter-spacing:.04em}
+.hd .sub{font-size:10px;letter-spacing:.12em;color:#8a8a85}
+.note{max-width:960px;margin:0 auto;padding:0 40px 20px;font-size:11.5px;color:rgba(0,0,0,.5);line-height:1.6}
+.note code{font-size:11px}
+.grid{max-width:960px;margin:0 auto;padding:0 40px 60px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.panel{border:1px solid rgba(0,0,0,.1)}
+.plabel{font:600 10px ui-monospace,Menlo,monospace;letter-spacing:.09em;text-transform:uppercase;color:rgba(0,0,0,.45);padding:8px 12px;border-bottom:1px solid rgba(0,0,0,.08);background:#fff}
+
+/* The hosts. Each owns its background, its type stack and its ink; the widget inside it is given
+   none of the three and has to inherit all of them. */
+.dex{background:#14172B;padding:24px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.dex .card{background:#1C2140;border-radius:12px;padding:20px 22px;color:#E8E9F2;font-size:13px}
+.dex .fee{opacity:.65;font-size:12px;margin-bottom:12px}
+.saas{background:#F3F4F6;padding:24px;font-family:'Segoe UI',system-ui,Roboto,sans-serif}
+.saas .card{background:#fff;border:1px solid #E5E7EB;border-radius:8px;padding:18px 20px;color:#1F2937}
+.saas .h{font-size:13px;font-weight:600;margin-bottom:2px}
+.saas .p{font-size:12px;color:#6B7280;margin-bottom:12px}
+.serif{background:#fff;color:#000;padding:26px 28px;font-family:Georgia,'Times New Roman',serif}
+.serif .lead{font-size:15px;line-height:1.6;max-width:52ch;margin-bottom:14px}
+.states{background:#FCFCFA;color:#161616;padding:22px 24px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:grid;gap:22px}
+.states.dk{background:#111311;color:#ECECE6}
+.states .k{font-size:10px;letter-spacing:.09em;text-transform:uppercase;opacity:.45;margin-bottom:8px}
+.wide{grid-column:1/-1}
+@media (max-width:760px){.grid{grid-template-columns:1fr;padding:0 20px 40px}.hd,.note{padding-left:20px;padding-right:20px}}
+</style>
+</head>
+<body>
+<div class="hd"><b>DROP</b> <span class="sub">WIDGET · DEV HOST</span></div>
+<div class="note">
+ The widget inherits the host: font from the host, ink from <code>currentColor</code>. Fixed colours:
+ the accent fill, the pending amber, the error red. The theme is picked from the host's background
+ luminance unless <code>data-theme</code> says otherwise.
+ <span id="who">reading the featured drop…</span>
+</div>
+<div class="grid">
+ <div class="panel"><div class="plabel">dark indigo dex · claimable recipient</div>
+  <div class="dex"><div class="card">
+   <div class="fee">your airdrop</div>
+   <div id="m-dex"></div>
+  </div></div>
+ </div>
+ <div class="panel"><div class="plabel">light saas billing · compact · totals only</div>
+  <div class="saas"><div class="card">
+   <div class="h">Contributor rewards</div>
+   <div class="p">Paid on-chain; each contributor claims their own.</div>
+   <div id="m-saas"></div>
+  </div></div>
+ </div>
+ <div class="panel"><div class="plabel">brutalist serif · claimed recipient · compact</div>
+  <div class="serif">
+   <div class="lead">Every contributor to the first release has an entry in this drop:</div>
+   <div id="m-serif"></div>
+  </div>
+ </div>
+ <div class="panel"><div class="plabel">states · light</div>
+  <div class="states" id="s-light"></div>
+ </div>
+ <div class="panel wide"><div class="plabel">states · dark</div>
+  <div class="states dk" id="s-dark"></div>
+ </div>
+</div>
+<script src="widget.js"></script>
+<script>
+(function () {
+'use strict';
+var RPC = new URLSearchParams(location.search).get('rpc') || 'http://127.0.0.1:8545';
+var FACTORY = '__DROPFACTORY__', FEATURED = '__FEATURED_SALT__', STRICT = '__STRICT_SALT__', CHAIN = '__CHAIN_ID__';
+/* An address with no code: eth_call answers 0x, and the widget says nothing is deployed there. */
+var DEAD = '0x000000000000000000000000000000000000dEaD';
+/* Port 9 is on chromium's unsafe-port list, so the browser refuses the request itself: the mount
+   shows the loading state and then the failure, on every machine, with nothing listening. */
+var NOWHERE = 'http://127.0.0.1:9';
+
+function rpc(to, data) {
+  return fetch(RPC, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: to, data: data }, 'latest'] })
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.result || j.result === '0x') throw new Error(to + ' answered ' + JSON.stringify(j));
+    return j.result.slice(2);
+  });
+}
+var word = function (H, i) { return H.substr(i * 64, 64); };
+var adr = function (w) { return '0x' + w.slice(24); };
+/* `cast sig "predict(bytes32)"` → 0x0e787cce. */
+var predict = function (salt) { return rpc(FACTORY, '0x0e787cce' + salt.slice(2)).then(function (H) { return adr(word(H, 0)); }); };
+
+function mount(slot, addr, attrs, label) {
+  var box = document.getElementById(slot), el = document.createElement('div');
+  if (label) { var k = document.createElement('div'); k.className = 'k'; k.textContent = label; var w = document.createElement('div'); w.appendChild(k); w.appendChild(el); box.appendChild(w); }
+  else box.appendChild(el);
+  el.setAttribute('data-drop', addr);
+  el.setAttribute('data-chain', CHAIN);
+  for (var a in attrs) el.setAttribute(a, attrs[a]);
+  /* By hand: these mounts exist only after predict() answers, after the widget's own sweep ran. */
+  window.DropWidget.mount(el);
+}
+
+Promise.all([predict(FEATURED), predict(STRICT)]).then(function (d) {
+  var featured = d[0], strict = d[1];
+  /* `snapshot(0, 50)`: words from the struct's start are owner at 1, the page's offset at 10; each
+     row is four words — to, allocated, claimed, revokedAt. */
+  return rpc(featured, '0x37c3071a' + '0'.repeat(64) + (50).toString(16).padStart(64, '0')).then(function (H) {
+    var b = parseInt(word(H, 0), 16) / 32, owner = adr(word(H, b + 1)), pg = b + parseInt(word(H, b + 10), 16) / 32;
+    var n = parseInt(word(H, pg), 16), rows = [];
+    for (var i = 0; i < n; i++) {
+      var r = pg + 1 + i * 4;
+      rows.push({ to: adr(word(H, r)), al: BigInt('0x' + word(H, r + 1)), cl: BigInt('0x' + word(H, r + 2)), rv: parseInt(word(H, r + 3), 16) });
+    }
+    var find = function (f) { var x = rows.filter(f)[0]; return x ? x.to : DEAD; };
+    var claimed = find(function (x) { return x.cl > 0n && x.cl === x.al; });
+    var revoked = find(function (x) { return x.rv > 0; });
+    var open = find(function (x) { return x.al > x.cl; });
+    document.getElementById('who').textContent = 'featured ' + featured + ' · strict ' + strict + ' · chain ' + CHAIN + ' · rpc ' + RPC;
+
+    mount('m-dex', featured, { 'data-rpc': RPC, 'data-for': open });
+    mount('m-saas', featured, { 'data-rpc': RPC, 'data-variant': 'compact' });
+    mount('m-serif', featured, { 'data-rpc': RPC, 'data-for': claimed, 'data-variant': 'compact' });
+    ['s-light', 's-dark'].forEach(function (s) {
+      mount(s, featured, { 'data-rpc': RPC, 'data-for': revoked }, 'revoked recipient');
+      mount(s, featured, { 'data-rpc': RPC, 'data-for': revoked, 'data-variant': 'compact' }, 'revoked recipient · compact');
+      mount(s, featured, { 'data-rpc': RPC, 'data-for': owner }, 'unlisted address (the owner)');
+      mount(s, strict, { 'data-rpc': RPC, 'data-for': open }, 'strict drop past its deadline');
+      mount(s, strict, { 'data-rpc': RPC, 'data-for': open, 'data-variant': 'compact' }, 'strict drop past its deadline · compact');
+      mount(s, DEAD, { 'data-rpc': RPC }, 'no code at the address');
+      mount(s, featured, { 'data-rpc': NOWHERE }, 'endpoint the browser refuses (loading, then failure)');
+      mount(s, featured, {}, 'no data-rpc: the wallet, or a sentence saying there is none');
+    });
+  });
+}).catch(function (e) {
+  document.getElementById('who').textContent = 'could not reach ' + FACTORY + ' on ' + RPC + ' — ' + e.message;
+});
+})();
+</script>
+</body>
+</html>

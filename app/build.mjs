@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/* Build the single-file dapp: app/src/index.html → app/dist/index.html and index.html.gz.
+/* Build the single-file dapp and the widget: app/src/index.html → app/dist/index.html and
+   index.html.gz, app/src/widget.js → app/dist/widget.js, app/src/host.html → app/dist/host.html.
 
    node app/build.mjs [--chain 31337] [--dev] [--set NAME=value]...
 
@@ -8,6 +9,7 @@
    --dev keeps the DEV-fenced blocks, which hold the ?rpc=&from= overrides. */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Eth from './src/eth.js';
@@ -78,16 +80,12 @@ argv.forEach((a, i) => {
   values[k] = v.join('=');
 });
 
-let html = readFileSync(join(here, 'src/index.html'), 'utf8');
-/* An inlined file is a module for node and a plain script for the page, so its export goes. */
-html = html.replace(/\/\*@inline ([\w./-]+)@\*\//g, (_, f) =>
-  readFileSync(join(here, 'src', f), 'utf8').replace(/export default \w+;\s*$/, ''));
-if (!dev) html = html.replace(/\/\*DEV\*\/[\s\S]*?\/\*DEV\*\//g, '');
-
-/* Refuse rather than emit: a bundle holding a literal __NAME__ looks fine and fails at its first read. */
-const missing = new Set();
-html = html.replace(/__([A-Z][A-Z0-9_]*)__/g, (m, k) => { if (k in values) return values[k]; missing.add(k); return m; });
-if (missing.size) {
+/* Refuse rather than emit: a bundle holding a literal __NAME__ looks fine and fails at its first
+   read. One function for the three documents, so each refusal names the file it came from. */
+function substitute(text, label) {
+  const missing = new Set();
+  const out = text.replace(/__([A-Z][A-Z0-9_]*)__/g, (m, k) => { if (k in values) return values[k]; missing.add(k); return m; });
+  if (!missing.size) return out;
   /* A block this build deliberately withheld is a different failure with a different fix, so it
      gets its own message: the log is there, it just cannot say which receipt belongs to which
      contract. */
@@ -102,15 +100,40 @@ if (missing.size) {
     console.error(`       block with --set ${k}=0x…`);
     process.exit(1);
   }
-  console.error(`build: nothing to substitute for ${[...missing].map(k => `__${k}__`).join(', ')} on chain ${chain}`);
+  console.error(`build: nothing to substitute for ${[...missing].map(k => `__${k}__`).join(', ')} in ${label} on chain ${chain}`);
   console.error("       'make deploy' writes the broadcast logs these come from, or pass --set NAME=value");
   process.exit(1);
 }
 
 /* Conservative minify: block comments, whole-line comments, leading whitespace, blank lines.
    Leading whitespace goes everywhere, <pre> and template literals included. */
-html = html.replace(/\/\*[\s\S]*?\*\//g, '')
+const minify = text => text.replace(/\/\*[\s\S]*?\*\//g, '')
   .split('\n').map(l => l.replace(/^\s+/, '')).filter(l => l && !l.startsWith('//')).join('\n');
+/* The widget's own strip; the page's is spelled out below, where test/nowallet.test.mjs lifts it. */
+const undev = text => (dev ? text : text.replace(/\/\*DEV\*\/[\s\S]*?\/\*DEV\*\//g, ''));
+
+/* The widget is built **before** the page, so the page can carry the widget's own hash: the `#/docs`
+   snippet offers a cross-origin script tag, and `integrity` is what makes it safe to paste. Computed
+   here and substituted, never typed (Rake's app/build.mjs at a5ab262, 142–194).
+   The budget (M02 criterion 7, the design brief § 1) gates every build rather than sitting in a
+   handoff: one SSTORE2 chunk holds 24,000 bytes, so the limit that bites is the design's. */
+const WIDGET_MAX = 10240;
+const widget = minify(substitute(undev(readFileSync(join(here, 'src/widget.js'), 'utf8')), 'app/src/widget.js'));
+const widgetBytes = Buffer.byteLength(widget);
+if (widgetBytes > WIDGET_MAX) {
+  console.error(`build: the widget is ${widgetBytes} bytes, ${widgetBytes - WIDGET_MAX} over the ${WIDGET_MAX}-byte budget`);
+  console.error("       the budget is the design's, not the chunk's — cut the widget, or re-argue the budget");
+  process.exit(1);
+}
+const widgetSri = 'sha384-' + createHash('sha384').update(widget).digest('base64');
+values.WIDGET_SRI = widgetSri;
+
+let html = readFileSync(join(here, 'src/index.html'), 'utf8');
+/* An inlined file is a module for node and a plain script for the page, so its export goes. */
+html = html.replace(/\/\*@inline ([\w./-]+)@\*\//g, (_, f) =>
+  readFileSync(join(here, 'src', f), 'utf8').replace(/export default \w+;\s*$/, ''));
+if (!dev) html = html.replace(/\/\*DEV\*\/[\s\S]*?\/\*DEV\*\//g, '');
+html = minify(substitute(html, 'app/src/index.html'));
 
 try {
   assertInlineScripts(html, 'app/dist/index.html');
@@ -119,10 +142,20 @@ try {
   process.exit(1);
 }
 
+/* The host page is a foil: substituted so its script can reach the factory and the chain, and
+   otherwise copied as written. Nothing reads it but a developer's browser; `Chunks.s.sol` never does. */
+const host = substitute(readFileSync(join(here, 'src/host.html'), 'utf8'), 'app/src/host.html');
+
+/* Every refusal above this line leaves app/dist as it was: a dist whose files disagree is one
+   `make chunks` would upload half of. */
 mkdirSync(join(here, 'dist'), { recursive: true });
 writeFileSync(join(here, 'dist/index.html'), html);
 /* Deterministic per zlib build, not across them: build through the pinned toolchain. */
 const gz = gzipSync(Buffer.from(html), { level: 9 });
 writeFileSync(join(here, 'dist/index.html.gz'), gz);
+/* Raw, never gzipped: App's `widget()` serves the bytes as they are. */
+writeFileSync(join(here, 'dist/widget.js'), widget);
+writeFileSync(join(here, 'dist/host.html'), host);
 /* byteLength, not length: the document may carry multi-byte characters. */
 console.log(`dapp: raw ${Buffer.byteLength(html)} bytes · gzip ${gz.length} bytes · chain ${chain}${dev ? ' · dev overrides kept' : ''}`);
+console.log(`widget: raw ${widgetBytes} bytes · budget ${WIDGET_MAX} · ${WIDGET_MAX - widgetBytes} left · ${widgetSri}`);

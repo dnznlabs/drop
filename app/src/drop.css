@@ -104,7 +104,7 @@
    empty page. The frame already pins the footer to the bottom of a short page (`main{flex:1}`). */
 footer{padding-bottom:16px}
 /* The recipients table: the address lookup above it, the page control under it. */
-.lookup{margin:14px 0 0;max-width:none}.lookup .res:empty{display:none}
+.lookup{margin:14px 0;max-width:none}.lookup .res:empty{display:none}
 .pager{display:flex;gap:18px;align-items:baseline;margin-top:10px;font:12px var(--mono)}
 /* The operators the drop has, one per line at the field's width, each with its own delete; a rule between rows, none after the last. */
 .oprows{max-width:470px;margin-bottom:14px}
@@ -121,3 +121,6 @@ footer{padding-bottom:16px}
 /* A contracts-table row for a chain this app is not on yet. Rake's theme.css carries this rule; the
    base here predates it, so it is a candidate for design-base. */
 .dtab tr.off td,.dtab tr.off a{color:var(--dim)}
+/* The docs' live widget wears the page's own palette, so the theme toggle reaches it: the widget's
+   three variables, pointed at the base's; `.wdgrid` (theme.css) sets full and compact side by side. */
+.wdemo .dp{--dp-ac:var(--accent);--dp-am:var(--amber);--dp-er:var(--err)}

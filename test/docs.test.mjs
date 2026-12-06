@@ -294,3 +294,19 @@ test('the page names its build commit in two places and reads no version from th
   assert.equal((mk.match(/--set COMMIT=\$\$c/g) || []).length, 2);
   assert.match(mk, /node app\/commit\.mjs \$\(COMMIT_FLAGS\)\) \|\| exit 1/);
 });
+
+/* m02-t04: the widget section offers the `data-rpc` snippet first and the wallet form second, as
+   Rake's did after its #309 — a host cannot count on a visitor's wallet — and pins the bytes with
+   the build's own hash rather than a typed one. */
+test('the widget section leads with the data-rpc snippet and offers the wallet form second', () => {
+  const from = HTML.indexOf('function widgetDocs()'), to = HTML.indexOf('\n}', from);
+  const fn = HTML.slice(from, to);
+  const withRpc = fn.indexOf('${tag(rpc)}'), wallet = fn.indexOf('${tag()}');
+
+  assert.ok(from >= 0, 'the page has no widgetDocs()');
+  assert.ok(withRpc > 0 && wallet > withRpc, 'the data-rpc snippet does not come before the wallet form');
+  assert.match(fn, /integrity="\$\{esc\(CFG\.widgetSri\)\}"/);
+  assert.match(fn, /crossorigin="anonymous"/);
+  assert.ok(HTML.includes("widgetSri: '__WIDGET_SRI__'"), 'the integrity value is not the build\'s');
+  assert.ok(HTML.includes('${widgetDocs()}'), 'the widget section does not call widgetDocs()');
+});
