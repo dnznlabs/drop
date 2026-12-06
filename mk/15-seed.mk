@@ -27,8 +27,10 @@ REJECTING_ADDR = $$($(DEPLOYED) | awk '$$1=="RejectingRecipient"{print $$2}')
 
 # No `##`: `make help` already lists deploy, and a second line for the same target reads as a
 # second target.
+# `--slow`: one receipt before the next send. Sent all at once, the seed's three hundred transactions
+# reach anvil out of nonce order and automine can leave one pending with nothing left to mine it.
 deploy::
-	@FACTORY=$(FACTORY_ADDR) forge script scripts/forge/Seed.s.sol $(FORGE_SEND)
+	@FACTORY=$(FACTORY_ADDR) forge script scripts/forge/Seed.s.sol $(FORGE_SEND) --slow
 
 # Dev chains only: the strict fixture expires by moving anvil's clock past its one-hour deadline,
 # and a public RPC has no such method. The featured drop's deadline is 30 days out and survives it.

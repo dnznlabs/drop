@@ -168,7 +168,9 @@ contract Seed is Script {
     }
 
     uint256 constant BIG_ROWS = 1000;
-    uint256 constant BIG_BATCH = 200;
+    /// @dev 100 rows is about 7M gas, under EIP-7825's 16,777,216 per transaction once forge adds
+    /// its 30% margin; 200 was about 20M, which a fresh anvil left pending.
+    uint256 constant BIG_BATCH = 100;
     string constant BIG_NAME = "big table";
 
     /// @dev Row `i`'s address: anvil account 3 first, so `?from=` can see a claimable row, then
