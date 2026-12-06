@@ -318,6 +318,10 @@ test('parseSet: judged against each row as the contract holds it', () => {
   assert.ok(r.why.startsWith('Ξ0.2000 short'), r.why);
   // Covered; a paste that only lowers amounts gives back.
   r = Model.parseSet(`${A1} 0.3, \n${A2}\t0.05`, 18, rowsBy(table), 0n);
+  // The amount is the total: what is still claimable is the total less what was claimed.
+  assert.equal(r.rows[0].claimed, ETH / 4n);
+  assert.equal(r.rows[0].due, (ETH * 3n) / 10n - ETH / 4n);
+  assert.equal(r.rows[1].due, ETH / 20n);
   assert.equal(r.ok, true);
   assert.equal(r.why, '2 rows · Ξ0.2500 back to the surplus');
   assert.equal(r.rows[0].was, ETH / 2n);
