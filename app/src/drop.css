@@ -66,3 +66,14 @@
    file for that longhand property, which the roster used and a positioned bar does not need, and the
    base's `.hrow` declares no rows or areas for the shorthand to reset. */
 @media (max-width:720px){.hrow{grid:auto-flow/72px 1fr;row-gap:4px}.hrow .t{grid-column:2;white-space:normal}}
+/* The table editor's paste box: addresses and amounts, one per line; the parsed rows under it. From
+   the mockup's drop.css 52–56, which t01 left to this task. */
+.paste{min-height:120px}
+.prow{display:grid;grid-template-columns:1fr 120px 24px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);font-size:12px}
+.prow .n{text-align:right;font-weight:700;font-size:14px}.prow.bad{color:var(--err)}.prow.dup{color:var(--amber)}
+.prow .rm{color:var(--dim);font-size:15px;justify-self:end}.prow .rm:hover{color:var(--err)}
+/* The alpha tag line (decision 24), in the header under the nav and again on the landing under the
+   hero's prose — Rake's theme.css 184–191, here because theme.css is byte-equal to the mockup. */
+.alpha{display:block;font:11px/1.5 var(--sans);color:var(--dim);padding:10px 0 0}
+.alpha:hover{color:var(--muted)}
+.hero .alpha{padding:14px 0 0}

@@ -27,7 +27,7 @@
    and replacing those two files reskins the app without touching this one.
    Addresses and the chain are substituted by app/build.mjs; a deployed contract's token is its name,
    uppercased, between double underscores. DEV-fenced blocks are stripped unless the build is --dev. */
-const CFG = { chainId: '__CHAIN_ID__', version: '__VERSION__', factory: '__DROPFACTORY__', featuredSalt: '__FEATURED_SALT__', factoryBlock: '__DROPFACTORY_BLOCK__' };
+const CFG = { chainId: '__CHAIN_ID__', app: '__APP__', factory: '__DROPFACTORY__', featuredSalt: '__FEATURED_SALT__', factoryBlock: '__DROPFACTORY_BLOCK__' };
 const CONTRACTS = [['DropFactory', CFG.factory]];
 const CHAINS = { 1: 'mainnet', 10: 'op mainnet', 8453: 'base', 6342: 'mega', 46: 'robinhood', 11155111: 'sepolia', 84532: 'base sepolia', 31337: 'anvil', 31338: 'anvil-b' };
 const EXPLORER = { 1: 'https://etherscan.io', 10: 'https://optimistic.etherscan.io', 8453: 'https://basescan.org', 11155111: 'https://sepolia.etherscan.io', 84532: 'https://sepolia.basescan.org' };
@@ -49,7 +49,6 @@ const iconLink = (href, icon, label, text) => `<a class="ico" href="${href}" tar
 /*DEV*/
 const Q = new URLSearchParams(location.search);
 /*DEV*/
-document.getElementById('ver').textContent = CFG.version;
 document.getElementById('flinks').innerHTML = iconLink(REPO, 'github', 'source on GitHub') + iconLink(SITE, 'robot', 'dnzn.dev');
 
 /* ---- provider ------------------------------------------------------------------------------ */
@@ -92,7 +91,6 @@ async function disconnect() {
   ACC = null; who(); route();
 }
 const call = async (to, sig, args, types) => Eth.dec(types, await P.request({ method: 'eth_call', params: [{ to, data: Eth.enc(sig, args) }, 'latest'] }));
-const send = (to, sig, args, value) => P.request({ method: 'eth_sendTransaction', params: [{ from: ACC, to, data: Eth.enc(sig, args), ...(value ? { value: '0x' + value.toString(16) } : {}) }] });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // A deadline, not a failure: a timed-out transaction may still land. POLL_ERR tells a dead RPC from a slow block.
 const POLL_MS = 120000;
@@ -106,12 +104,141 @@ async function waitReceipt(hash, ms) {
   }
   return null;
 }
+
+/* ---- one write path ------------------------------------------------------------------------- */
+/* Ported from dnznlabs/rake `app/src/index.html` at bce6b0f, 137–184. Every write goes through `tx`:
+   preflight with `eth_call` on exactly the params it will send, so a refusal is a sentence and
+   nothing is sent; then send; then the receipt. The last line is kept in `S.txLine` so a repaint
+   after the write does not erase what happened. */
+const txSay = (label, text, cls) => {
+  S.txLine = `<div class="status${cls ? ' ' + cls : ''}">${label} · ${text}</div>`;
+  const el = document.getElementById('txs'); if (el) el.innerHTML = S.txLine;
+};
+async function tx(to, sig, args, opts) {
+  const o = opts || {}, label = o.label || sig.slice(0, sig.indexOf('(')) || 'send';
+  // A null `from` is not refused everywhere: anvil fills in its first account and sends.
+  if (!ACC) { txSay(label, 'connect a wallet to send', 'bad'); return { ok: false, stage: 'preflight', text: 'no account' }; }
+  // An empty `sig` is a plain payment: no calldata, so `receive()` takes it — the seed button.
+  const params = { from: ACC, to, data: sig ? Eth.enc(sig, args) : '0x', ...(o.value ? { value: '0x' + BigInt(o.value).toString(16) } : {}) };
+  txSay(label, 'checking the call against the chain…');
+  try { await P.request({ method: 'eth_call', params: [params, 'latest'] }); }
+  catch (e) { const text = txError(e); txSay(label, text, 'bad'); return { ok: false, stage: 'preflight', text }; }
+  let hash;
+  try { hash = await P.request({ method: 'eth_sendTransaction', params: [params] }); }
+  catch (e) { const text = txError(e); txSay(label, text, 'bad'); return { ok: false, stage: 'send', text }; }
+  txSay(label, `sent · waiting for the block · ${ext('tx', hash, short(hash))}`);
+  const rc = await waitReceipt(hash, POLL_MS);
+  if (!rc) {
+    const text = `no receipt after ${POLL_MS / 1000}s — it may still land${POLL_ERR ? ` · last poll errored: ${esc(POLL_ERR.message || String(POLL_ERR))}` : ''}`;
+    txSay(label, `${text} · ${ext('tx', hash, short(hash))}`, 'warn');
+    return { ok: false, stage: 'pending', hash, text };
+  }
+  if (rc.status !== '0x1') { txSay(label, `reverted · ${ext('tx', hash, short(hash))}`, 'bad'); return { ok: false, stage: 'reverted', hash, text: 'reverted' }; }
+  txSay(label, `landed in block ${parseInt(rc.blockNumber, 16)} · ${ext('tx', hash, short(hash))}`);
+  return { ok: true, hash, receipt: rc };
+}
+/* The dev `rpcProvider` throws the JSON-RPC `error` itself, so the bytes are at `error.data`; a
+   MetaMask-class wallet wraps the same object one deeper. Read `data`, never `message`: for a used
+   salt anvil's message is the four bytes decoded as text. 4001 is the user, not the chain. */
+function txError(e) {
+  if (e && e.code === 4001) return 'rejected in wallet';
+  const d = typeof (e && e.data) === 'string' ? e.data : e && e.data && e.data.data;
+  const unit = S.drop && !S.drop.missing ? S.drop.unit : null;
+  return esc(Model.revertMessage(d, w => Model.amount(w, unit)));
+}
+/* `navigator.clipboard` is missing on an insecure origin and can be refused on a secure one, so the
+   calldata is never only in the clipboard: the fallback is a textarea, selected, for a manual copy. */
+async function copyCalldata(data, slot) {
+  try { await navigator.clipboard.writeText(data); slot.innerHTML = `<div class="status">copied · ${data.length / 2 - 1} bytes</div>`; return; }
+  catch (e) {}
+  slot.innerHTML = `<textarea class="cd" readonly rows="3" aria-label="calldata">${esc(data)}</textarea><div class="status">clipboard refused — select all and copy</div>`;
+  const ta = slot.querySelector('textarea');
+  ta.focus(); ta.select();
+}
+
+/* Rake 898–961. `wctl` is an owner write: in the vault view it copies calldata instead of sending.
+   `sctl` is anyone's. `data-cd`, not Rake's `data-copy`, because this page's `.cp` icons already use
+   that attribute for an address. A `w` with `batches` sends one transaction per batch, in order,
+   and stops at the first that does not land. */
+const WRITES = new Map();
+let VIEW = 'visitor';
+const OWNS = () => VIEW === 'owner' || VIEW === 'vault';
+function wctl(key, label, w) {
+  WRITES.set(key, w);
+  if (VIEW === 'vault') return `<button class="btn sec sm" data-cd="${key}"${w.locked ? ' disabled' : ''}>copy calldata for your vault</button>`;
+  return w.hold ? `<button class="btn sec sm hold" data-send="${key}"${w.locked ? ' disabled' : ''}><span>${label}</span></button>`
+    : `<button class="btn${w.sec ? ' sec' : ''} sm" data-send="${key}"${w.locked ? ' disabled' : ''}>${label}</button>`;
+}
+function sctl(key, label, w, off) {
+  WRITES.set(key, w);
+  const cls = `btn${w.sm === false ? '' : ' sm'}${w.hold ? ' sec hold' : ''}`;
+  if (!ACC) return `<button class="${cls} off" disabled title="connect a wallet to send">${label}</button>`;
+  return off ? `<button class="${cls} off" disabled>${label}</button>` : `<button class="${cls}" data-send="${key}">${w.hold ? `<span>${label}</span>` : label}</button>`;
+}
+/* One handler for all of them. After a write lands the view is read again from the chain rather than
+   patched from the receipt: the page's claim about the contract comes from the contract. */
+function bindWrites(reload) {
+  const all = () => V.querySelectorAll('[data-send],[data-cd]');
+  const read = w => {
+    try { return { args: w.batches ? w.batches() : w.args(), value: w.value ? w.value() : undefined }; }
+    catch (e) { txSay(w.label, esc(e.message || String(e)), 'bad'); return null; }
+  };
+  V.querySelectorAll('[data-send]').forEach(b => {
+    const fire = async () => {
+      const w = WRITES.get(b.dataset.send);
+      if (!w || (w.confirm && !confirm(w.confirm))) return;
+      const r = read(w);
+      if (!r || !r.args) return;
+      all().forEach(x => { x.disabled = true; });
+      let ok = true;
+      if (w.batches) {
+        for (let i = 0; i < r.args.length; i++) {
+          const n = r.args.length, label = n > 1 ? `${w.label} · batch ${i + 1} of ${n}` : w.label;
+          const t = await tx(w.to, w.sig, r.args[i], { label });
+          if (!t.ok) { ok = false; if (i) txSay(label, `${S.txLine.replace(/^<div[^>]*>|<\/div>$/g, '')} · batches 1–${i} landed`, 'bad'); break; }
+        }
+      } else ok = (await tx(w.to, w.sig, r.args, { value: r.value, label: w.label })).ok;
+      if (ok || w.batches) reload(w, ok); else all().forEach(x => { x.disabled = false; });
+    };
+    if (WRITES.get(b.dataset.send)?.hold) holdToFire(b, fire); else b.onclick = fire;
+  });
+  V.querySelectorAll('[data-cd]').forEach(b => {
+    b.onclick = () => {
+      const w = WRITES.get(b.dataset.cd);
+      if (!w) return;
+      const r = read(w);
+      if (!r || !r.args) return;
+      copyCalldata(Eth.enc(w.sig, w.batches ? r.args[0] : r.args), document.getElementById('txs'));
+    };
+  });
+}
+/* A write that cannot be undone fires only after HOLD_MS of pointer or Enter/Space held down; letting
+   go early cancels it, and the `.on` class draws the fill, whose 3s transition in theme.css matches. */
+const HOLD_MS = 3000;
+function holdToFire(b, fire) {
+  let t = null;
+  const hold = () => { if (t || b.disabled) return; b.classList.add('on'); t = setTimeout(() => { drop(); fire(); }, HOLD_MS); };
+  const drop = () => { clearTimeout(t); t = null; b.classList.remove('on'); };
+  const key = e => e.key === 'Enter' || e.key === ' ';
+  b.onpointerdown = hold;
+  b.onpointerup = b.onpointerleave = b.onpointercancel = drop;
+  b.oncontextmenu = e => e.preventDefault();
+  b.onkeydown = e => { if (key(e)) { e.preventDefault(); if (!e.repeat) hold(); } };
+  b.onkeyup = e => { if (key(e)) drop(); };
+  b.onblur = drop;
+}
+
 const short = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
 const cname = id => CHAINS[id] || 'chain ' + id;
 const wrongChain = () => !!CHAIN && String(CHAIN) !== String(CFG.chainId);
 // Every address and tx hash the page prints goes through here: a link where the chain has an
 // explorer, plain text with the full value in the title elsewhere.
-const ext = (kind, v, text) => EXPLORER[CFG.chainId] ? `<a href="${EXPLORER[CFG.chainId]}/${kind}/${v}" target="_blank" rel="noopener" title="${v}">${text}</a>` : `<span title="${v}">${text}</span>`;
+// An address carries `data-addr`, which is what lets `nameSweep` replace the ones that have a name.
+const ext = (kind, v, text) => {
+  const known = kind === 'address' ? NAMED.get(String(v).toLowerCase()) : null;
+  const body = known ? esc(known) : text, mark = kind === 'address' ? ` data-addr="${v}"` : '';
+  return EXPLORER[CFG.chainId] ? `<a href="${EXPLORER[CFG.chainId]}/${kind}/${v}" target="_blank" rel="noopener" title="${v}"${mark}>${body}</a>` : `<span title="${v}"${mark}>${body}</span>`;
+};
 
 /* ---- header --------------------------------------------------------------------------------- */
 function who() {
@@ -134,6 +261,99 @@ const V = document.getElementById('view');
 /* ---- text, storage, rows -------------------------------------------------------------------- */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const isAddr = v => /^0x[0-9a-fA-F]{40}$/.test(String(v || '').trim());
+// EIP-55: one case throughout carries no checksum and passes; mixed case has to be the checksum itself.
+const checksumOk = v => { const h = String(v).trim().slice(2); return h === h.toLowerCase() || h === h.toUpperCase() || Eth.checksum(String(v).trim()) === String(v).trim(); };
+const BAD_SUM = 'checksum does not match — a character is likely wrong';
+const same = (a, b) => a && b && String(a).toLowerCase() === String(b).toLowerCase();
+
+/* ---- names ---------------------------------------------------------------------------------- */
+/* Ported from dnznlabs/rake `app/src/index.html` at bce6b0f, 337–470. The array's order is the
+   priority order (ENS → WNS → GNS, winner alone). Nothing here is exercised on a dev chain: anvil
+   has no registries, so every path returns before it asks (decision 17; M04 drives it). */
+const NAMES = [
+  { id: 'ens', at: '0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e' },
+  { id: 'wns', at: '0x0000000000696760E15f265e828DB644A0c242EB' },
+  { id: 'gns', at: '0x9D51D507BC7264d4fE8Ad1cf7Fe191933A0a81d6' },
+];
+const NAMED = new Map();
+const NAME_GATE = 'names resolve on mainnet and Sepolia';
+const nameChain = () => CHAIN === 1 || CHAIN === 11155111;
+/* EIP-137. Here rather than in the model: only the name path needs it, and it never runs on anvil. */
+const namehash = name => {
+  let node = '0'.repeat(64);
+  if (name) for (const label of String(name).split('.').reverse()) node = Eth.keccak(Eth.hexBytes(node + Eth.keccak(Eth.utf8(label))));
+  return '0x' + node;
+};
+/* A reverse record is a claim by whoever set it until the forward record agrees, so every name this
+   page shows is forward-confirmed. */
+async function ensName(acc) {
+  const at = NAMES[0].at, node = namehash(acc.slice(2).toLowerCase() + '.addr.reverse');
+  const [res] = await call(at, 'resolver(bytes32)', [node], ['address']);
+  if (res === ZERO) return null;
+  const [name] = await call(res, 'name(bytes32)', [node], ['string']);
+  if (!name) return null;
+  const f = namehash(name);
+  const [fres] = await call(at, 'resolver(bytes32)', [f], ['address']);
+  if (fres === ZERO) return null;
+  const [owner] = await call(fres, 'addr(bytes32)', [f], ['address']);
+  return same(owner, acc) ? name : null;
+}
+async function regName(reg, acc) {
+  const [name] = await call(reg.at, 'reverseResolve(address)', [acc], ['string']);
+  if (!name) return null;
+  return same(await regAddr(reg, name), acc) ? name : null;
+}
+async function regAddr(reg, name) {
+  // computeId(string) is hand-built: Eth.pad does BigInt(v) on every argument and throws on a string.
+  const u = Eth.utf8(name), body = [...u].map(x => x.toString(16).padStart(2, '0')).join('');
+  const data = '0x' + Eth.sel('computeId(string)') + Eth.pad(32) + Eth.pad(u.length) + body.padEnd(Math.ceil(u.length / 32) * 64, '0');
+  const [id] = Eth.dec(['uint256'], await P.request({ method: 'eth_call', params: [{ to: reg.at, data }, 'latest'] }));
+  const [owner] = await call(reg.at, 'resolve(uint256)', [id], ['address']);
+  return owner;
+}
+async function resolveName(acc) {
+  if (!nameChain()) return null;
+  for (const reg of NAMES) {
+    try { const n = reg.id === 'ens' ? await ensName(acc) : await regName(reg, acc); if (n) return n; } catch (e) {}
+  }
+  return null;
+}
+/* Reverse display, in place, after every paint: every address went through `ext`, which marked it. */
+async function nameSweep() {
+  if (!nameChain()) return;
+  const marked = [...document.querySelectorAll('[data-addr]')];
+  const fresh = [...new Set(marked.map(n => n.dataset.addr.toLowerCase()))].filter(a => !NAMED.has(a));
+  await Promise.all(fresh.map(async a => { NAMED.set(a, null); NAMED.set(a, await resolveName(a)); }));
+  for (const n of marked) { const name = NAMED.get(n.dataset.addr.toLowerCase()); if (name) n.textContent = name; }
+}
+const SUFFIX = { wei: NAMES[1], gwei: NAMES[2] };
+async function resolveAddr(name) {
+  if (!nameChain()) return null;
+  try {
+    const n = String(name).trim().toLowerCase(), reg = SUFFIX[n.split('.').pop()];
+    if (reg) { const a = await regAddr(reg, n); return a === ZERO ? null : a; }
+    const node = namehash(n);
+    const [res] = await call(NAMES[0].at, 'resolver(bytes32)', [node], ['address']);
+    if (res === ZERO) return null;
+    const [a] = await call(res, 'addr(bytes32)', [node], ['address']);
+    return a === ZERO ? null : a;
+  } catch (e) { return null; }
+}
+/* One address field, wherever one appears: a raw address stands, a name is looked up where a registry
+   can answer, and anywhere else the field says so. Returns the address or null, and writes the
+   field's one-line state into `res`. */
+async function addrField(value, res) {
+  const v = String(value || '').trim();
+  if (isAddr(v) && !checksumOk(v)) { if (res) { res.textContent = BAD_SUM; res.classList.add('bad'); } return null; }
+  if (res) res.classList.remove('bad');
+  if (isAddr(v)) { if (res) res.textContent = ''; return Eth.checksum(v); }
+  if (!v) { if (res) res.textContent = ''; return null; }
+  if (!nameChain()) { if (res) res.textContent = NAME_GATE; return null; }
+  if (res) res.textContent = 'resolving…';
+  const a = await resolveAddr(v);
+  if (res) res.textContent = a ? '→ ' + short(a) : 'no such name';
+  return a;
+}
 const MIN = 60, HOUR = 3600, DAY = 86400;
 const dur = s => { const d = Math.floor(s / DAY), h = Math.floor((s % DAY) / HOUR), m = Math.floor((s % HOUR) / MIN); return d ? `${d}d${h ? ' ' + h + 'h' : ''}` : h ? `${h}h${m ? ' ' + m + 'm' : ''}` : `${m}m`; };
 const dateText = t => new Date(Number(t) * 1000).toISOString().slice(0, 10);
@@ -164,7 +384,7 @@ const verb = (n, name, what, callers) => `<div><i>${n}</i><b>${name}</b><span>${
 /* `snapshot(offset, limit)`'s page size. One call on anvil at 50 rows; what a public RPC's response
    cap allows is M04's measurement, not this milestone's. */
 const PAGE = 50;
-const S = { featured: null, cap: null, blockTime: 0, loaded: false, error: null, tab: 'yours', all: false, drop: null, acts: null, actsError: null, mineBlocks: {} };
+const S = { featured: null, cap: null, blockTime: 0, loaded: false, error: null, tab: 'yours', all: false, drop: null, acts: null, actsError: null, mineBlocks: {}, txLine: '' };
 /* The contract judges by `block.timestamp`. An idle anvil's latest block is older than the wall
    clock, and after the seed's clock move it is ahead of it; the max is right in both cases, and on
    a public chain the two agree to a block. */
@@ -176,10 +396,14 @@ async function load() {
   CHAIN = parseInt(await P.request({ method: 'eth_chainId' }), 16);
   // The same address on another network is another contract, or none: do not read it.
   if (wrongChain()) return;
-  const [[featured], blk] = await Promise.all([
+  const [[featured], blk, version] = await Promise.all([
     call(CFG.factory, 'predict(bytes32)', [CFG.featuredSalt], ['address']),
     P.request({ method: 'eth_getBlockByNumber', params: ['latest', false] }),
+    /* The marker is the chain's (decision 24): `App.version()`, read here, never a build constant.
+       Until it answers the footer shows nothing rather than a placeholder. */
+    call(CFG.app, 'version()', [], ['string']).then(r => r[0]).catch(() => null),
   ]);
+  if (version) document.getElementById('ver').textContent = `dnzn labs · ${version.replace(/^v/, '')}alpha`;
   S.featured = featured;
   S.cap = Model.batchCap(BigInt(blk.gasLimit));
   S.blockTime = parseInt(blk.timestamp, 16);
@@ -193,7 +417,9 @@ async function loadDrop(addr) {
   const code = await P.request({ method: 'eth_getCode', params: [addr, 'latest'] });
   if (!code || code === '0x') return { addr, missing: true };
   const [tuple] = await call(addr, 'snapshot(uint256,uint256)', [0, PAGE], [Model.SNAPSHOT_T]);
-  const d = { addr, snap: asSnap(tuple), unit: null, mine: null };
+  const d = { addr, snap: asSnap(tuple), unit: null, mine: null, pending: ZERO };
+  /* The struct does not carry the nominee; the accept bar needs it. */
+  try { [d.pending] = await call(addr, 'pendingOwner()', [], ['address']); } catch (e) {}
   if (d.snap.token !== ZERO) {
     /* A token names itself, or it does not: both reads are optional and neither failure is the
        page's problem. The seed is ETH-only, so this path is the model test's. */
@@ -208,6 +434,24 @@ async function loadDrop(addr) {
     d.mine = asEntry(mine);
   }
   return d;
+}
+
+/* The view, decided once per detail load. The `isOwner` probe is a raw `P.request`, not `call`: an
+   EOA owner answers `0x` and a contract without the function reverts with `0x`, and both must read
+   as "not a vault" rather than throw. */
+async function signsFor(addr) {
+  if (!addr || addr === ZERO || !ACC) return false;
+  try {
+    const r = await P.request({ method: 'eth_call', params: [{ to: addr, data: Eth.enc('isOwner(address)', [ACC]) }, 'latest'] });
+    return !!r && r !== '0x' && BigInt(r) === 1n;
+  } catch (e) { return false; }
+}
+async function ownerView(d) {
+  if (!ACC) return 'visitor';
+  if (same(ACC, d.snap.owner)) return 'owner';
+  if (d.snap.owner !== ZERO && await signsFor(d.snap.owner)) return 'vault';
+  if (same(ACC, d.pending)) return 'pending';
+  return 'visitor';
 }
 
 /* ---- the solvency bar and the ticks --------------------------------------------------------- */
@@ -264,8 +508,12 @@ function rcpRow(d, e) {
   const word = v.k === 'open' && strictPast ? 'deadline passed' : v.k === 'claimed' ? 'claimed' : v.k === 'revoked' ? 'revoked' : v.k === 'open' ? 'claimable' : v.k === 'none' ? 'nothing listed' : v.text;
   const cls = v.k === 'open' && strictPast ? 'err' : stCls(v.k);
   const was = revoked ? revokedAmount(e.addr) : null;
+  /* `claimFor` pays the listed address whoever sends it (decision 9); offered to the owner only, so a
+     stranger's page carries no button that spends their gas on someone else's entry. */
+  const cf = OWNS() && v.k === 'open' && !strictPast
+    ? ` · ${(WRITES.set('cf:' + e.addr, { to: d.addr, sig: 'claimFor(address)', args: () => [e.addr], label: 'claimFor' }), `<button class="link" data-send="cf:${e.addr}">claim for them</button>`)}` : '';
   return row(`${glyph(e)}${ext('address', e.addr, short(e.addr))}${cp(e.addr)}${you ? '<span class="nt"> — you</span>' : ''}`,
-    `<span class="st ${cls}">${esc(word)}</span>${since(log)}`,
+    `<span class="st ${cls}">${esc(word)}</span>${since(log)}${cf}`,
     revoked ? (was == null ? '—' : esc(amt(d, was))) : esc(amt(d, e.allocated)),
     'rcp' + (you ? ' you' : '') + (revoked ? ' revoked' : ''));
 }
@@ -300,8 +548,8 @@ function meta(d) {
 /* ---- the claim panel, read side -------------------------------------------------------------- */
 const CANNOT = '<div class="cannot"><b>what a claim cannot do</b>take anything from you — claim() carries no value, needs no approval, and moves exactly what is listed for you · pay anyone else — the amount goes to the listed address, whoever sends the claim · be changed by this page — the table is the contract\'s, read from it directly</div>';
 /* One question for one person: what is yours here. Always under the ticks, never dismissable, and
-   every state reachable by a read alone. The Claim button is present and disabled: the send, its
-   three lines and `PayFailed` as a sentence are t02's. */
+   every state reachable by a read alone. The claiming state is `tx()`'s three lines in `#txs`;
+   `PayFailed` reaches the page at the preflight, so the panel still reads claimable under it. */
 function claimHTML(d) {
   const v = verdictOf(d, d.mine);
   const e = d.mine, due = e ? BigInt(e.allocated) - BigInt(e.claimed) : 0n;
@@ -321,7 +569,7 @@ function claimHTML(d) {
     + `</div><div class="amt${amtCls}">${amount}</div></div>`;
   if (v.warn) h += `<div class="status warn">${esc(v.warn)}</div>`;
   if (v.k === 'open') {
-    h += `<div class="acts"><button class="btn" disabled title="arrives in the next task">Claim (1 transaction)</button>`
+    h += `<div class="acts">${sctl('claim', 'Claim (1 transaction)', { to: d.addr, sig: 'claim()', args: () => [], label: 'claim', sm: false })}`
       + `<span class="status">you pay the gas; the drop sends ${esc(amt(d, due))} to ${esc(short(ACC))} in the same transaction</span></div>`;
   } else if (v.k === 'claimed') {
     h += `<div class="acts"><span class="status">done. ${esc(amt(d, e.claimed))} went to ${esc(short(ACC))}; a claim is final and the entry stays in the table as the record.</span></div>`;
@@ -384,16 +632,17 @@ const FLOW = (() => {
 })();
 
 /* ---- the load field -------------------------------------------------------------------------- */
-/* An address navigates. Anything else says what this page can and cannot resolve — names are a
-   later task, and saying so is better than a spinner that never ends. */
+/* An address navigates; a name is looked up where a registry can answer, and anywhere else the
+   field says so rather than spinning. */
 function loadField() {
   const input = document.getElementById('load-in'), res = document.getElementById('load-res'), go = document.getElementById('load-go');
   if (!input) return;
-  const submit = () => {
+  const submit = async () => {
     const v = String(input.value || '').trim();
-    if (isAddr(v)) { res.textContent = ''; location.hash = '#/drops/' + Eth.checksum(v); return; }
-    res.textContent = v ? 'paste a drop\'s address — names resolve on mainnet and Sepolia, in a later task' : 'paste a drop\'s address';
     res.className = 'res warn';
+    if (!v) { res.textContent = 'paste a drop\'s address'; return; }
+    const a = await addrField(v, res);
+    if (a) { res.textContent = ''; location.hash = '#/drops/' + a; }
   };
   go.onclick = submit;
   input.onkeydown = e => { if (e.key === 'Enter') submit(); };
@@ -489,6 +738,8 @@ async function paintActs(d) {
   if (led) { led.innerHTML = ledger(d); bindLedger(d); }
   const ops = document.getElementById('meta-slot');
   if (ops) ops.innerHTML = meta(d);
+  bindWrites(reloadDrop);
+  nameSweep();
 }
 
 /* ---- the routes ------------------------------------------------------------------------------ */
@@ -502,6 +753,7 @@ function landing() {
   V.innerHTML = `<div class="landing"><div class="hero"><div>
   <h1>A table of who gets what, that pays on request.</h1>
   <p class="prose">A drop is a contract that holds ETH or a token and a list of who may take how much of it. The owner seeds it and lists the recipients; each recipient claims their own share, when they like, with one call that takes nothing from them. The list lives in the contract, is readable by anyone, and cannot promise more than the drop holds.</p>
+  <a class="alpha" href="#/docs#disclaimer">alpha software is alpha, act accordingly.</a>
   <div class="actions"><a class="btn" href="#/create">Create a drop</a><a class="btn sec" href="#/docs">Read the docs</a></div>
   </div><div class="side">${side}
   <div class="sechead"><b>view a drop</b></div>
@@ -605,6 +857,7 @@ function detail(d) {
   const page = d.snap.page;
   const claimedN = page.filter(e => BigInt(e.claimed) > 0n).length;
   const revokedN = page.filter(e => BigInt(e.revokedAt) !== 0n).length;
+  WRITES.clear();
   V.innerHTML = '<div class="drop">'
     + eyebrow(`${ext('address', d.addr, short(d.addr))}${cp(d.addr)} · ${cname(CFG.chainId)}`)
     + `<h1>${esc(d.snap.name)}</h1>`
@@ -613,13 +866,414 @@ function detail(d) {
     + `<div class="sechead" style="margin-top:28px"><b>recipients</b><span>${Number(d.snap.count)} listed · ${claimedN} claimed · ${revokedN} revoked — the table as the contract holds it</span></div>`
     + `<div id="ledger-slot">${ledger(d)}</div>`
     + `<div id="meta-slot">${meta(d)}</div>`
-    + '<div id="txs"></div>'
-    + '<div class="actions"><span class="status">only the owner lists recipients · each recipient claims their own</span></div>'
+    + `<div id="txs">${S.txLine}</div>`
+    + ownerBar(d)
+    + `<div id="drawer-slot">${DRAWER && OWNS() && !d.snap.frozen ? drawerHTML(d) : ''}</div>`
+    + (OWNS() ? freezeHTML(d) + opsHTML(d) + ownershipHTML(d) : '')
     + '<div class="sechead"><b>activity</b><span>every seed, add, set, revoke, claim and sweep — event logs, read after the snapshot</span></div>'
-    + '<div id="acts"><div class="notice">reading the logs…</div></div>'
+    + `<div id="acts">${S.acts ? (S.acts.length ? histRows(d, S.acts) : notice('nothing has happened here yet.')) : '<div class="notice">reading the logs…</div>'}</div>`
     + '</div>';
   bindLedger(d);
+  bindOwner(d);
+  bindWrites(reloadDrop);
+  nameSweep();
 }
+/* After a write lands: the drop, the clock and the logs are read again, in that order, and only then
+   is the page repainted. A revoked row's figure is the `Revoked` log's, because `revoke` sets
+   `allocated` back to `claimed`, so a repaint from `snapshot()` alone would show `—`. */
+async function reloadDrop(w, ok) {
+  const h = location.hash, addr = S.drop.addr;
+  if (w && w.done) w.done(ok);
+  try {
+    const [d, blk] = await Promise.all([loadDrop(addr), P.request({ method: 'eth_getBlockByNumber', params: ['latest', false] })]);
+    S.blockTime = parseInt(blk.timestamp, 16);
+    const view = await ownerView(d);
+    let acts = S.acts;
+    try { acts = await loadActs(d); S.actsError = null; } catch (e) { S.actsError = (e && e.message) || String(e); }
+    if (moved(h)) return;
+    S.drop = d; VIEW = view; S.acts = acts;
+    detail(d);
+  } catch (e) {
+    if (!moved(h)) txSay('reload', `could not read the drop again: ${esc((e && e.message) || String(e))}`, 'bad');
+  }
+}
+
+/* ---- the owner bar, the drawer, the danger boxes ---------------------------------------------- */
+/* Every piece of editing state lives here, so a repaint — a debounced paste, a landed write — keeps
+   what the owner typed. A different drop resets all of it (`resetOwnerUI`, from `route`). */
+let DRAWER = false, ED = null, SEED_IN = '0.05', FACK = 0, FOPEN = false, OPSOPEN = false, OP_IN = '';
+let ACK = 0, OWNMODE = 'transfer', OWNER_IN = '', OWNOPEN = false;
+const newEd = () => ({ mode: 'add', text: '', set: '', rv: [] });
+function resetOwnerUI() { DRAWER = false; ED = null; SEED_IN = '0.05'; FACK = 0; FOPEN = false; OPSOPEN = false; OP_IN = ''; ACK = 0; OWNMODE = 'transfer'; OWNER_IN = ''; OWNOPEN = false; }
+const ethIn = attrs => `<span class="ethin"><span aria-hidden="true">Ξ</span><input ${attrs} inputmode="decimal"></span>`;
+const field = (lab, input, help) => `<div class="field"><div class="lab">${lab}</div>${input}<div class="help">${help}</div></div>`;
+const decOf = d => (d.unit ? d.unit.decimals : 18);
+/* The first snapshot page only: a drop past `PAGE` rows is M04's (#41), and the contract's own
+   refusal is the net for a row this set does not see. */
+const listedOf = d => new Set(d.snap.page.map(e => String(e.addr).toLowerCase()));
+const dueOf = e => BigInt(e.allocated) - BigInt(e.claimed);
+const sentence = (sel, word) => Model.revertMessage(sel + (word == null ? '' : Eth.pad(word)), null);
+
+function ownerBar(d) {
+  if (VIEW === 'pending') {
+    return `<div class="actions"><span class="status">you have been named the next owner of this drop</span>`
+      + sctl('accept', 'hold to accept ownership', { to: d.addr, sig: 'acceptOwnership()', args: () => [], label: 'acceptOwnership', hold: true }) + '</div>';
+  }
+  if (!OWNS()) return '<div class="actions"><span class="status">only the owner lists recipients · each recipient claims their own</span></div>';
+  const s = Model.solvency(d.snap), dl = Number(d.snap.deadline), passed = dl !== 0 && now() > dl;
+  let h = '<div class="actions">';
+  if (!d.snap.frozen) h += `<button class="btn" id="o-add">${DRAWER ? 'Close' : 'Add recipients'}</button>`;
+  if (d.snap.token === ZERO) {
+    h += ethIn(`id="o-seed" class="narrow" aria-label="seed in ETH" value="${esc(SEED_IN)}"`)
+      + sctl('seed', 'seed', {
+        to: d.addr, sig: '', args: () => [], label: 'seed',
+        value: () => { const v = Model.units(document.getElementById('o-seed').value, 18); if (!v) throw new Error('seed takes an amount of ETH above zero'); return v; },
+      });
+  } else {
+    h += `<span class="status">send ${esc(d.unit ? d.unit.symbol : 'the token')} to ${ext('address', d.addr, short(d.addr))}${cp(d.addr)} — a wallet, or a contract that uses <code>call</code></span>`;
+  }
+  /* `sweep`'s cap is the surplus, and the whole balance once the deadline has passed, strict or not. */
+  if (s.surplus > 0n) h += wctl('sweep', `sweep ${esc(amt(d, s.surplus))}`, { to: d.addr, sig: 'sweep(address,uint256)', args: () => [d.snap.owner, s.surplus], label: 'sweep', sec: true });
+  if (passed && BigInt(d.snap.balance) > s.surplus) {
+    h += wctl('sweepall', `sweep unclaimed ${esc(amt(d, d.snap.balance))}`, { to: d.addr, sig: 'sweep(address,uint256)', args: () => [d.snap.owner, BigInt(d.snap.balance)], label: 'sweep unclaimed', sec: true });
+  }
+  h += `<span class="status">${VIEW === 'vault' ? `you are a signer on ${ext('address', d.snap.owner, esc(short(d.snap.owner)))}, which owns this drop — every owner write is calldata to submit through it` : d.snap.frozen ? 'you own this drop · the table is frozen' : 'you own this drop'}</span></div>`;
+  return h;
+}
+
+function drawerHTML(d) {
+  if (!ED) ED = newEd();
+  const tabs = ['add', 'set', 'revoke'].map(k => `<button class="tab${ED.mode === k ? ' on' : ''}" data-mode="${k}">${k}</button>`).join('');
+  const body = ED.mode === 'add' ? addHTML(d) : ED.mode === 'set' ? setHTML(d) : revokeHTML(d);
+  return '<div class="drawer"><div class="dhead"><h2>' + ({ add: 'Add recipients', set: 'Change an amount', revoke: 'Revoke entries' })[ED.mode] + '</h2><button class="link" id="dclose">close</button></div>'
+    + '<p class="prose">One line per recipient: an address, then an amount. The contract takes them in one transaction and refuses the whole batch if any address is already listed or the drop cannot cover the total. Nothing here is additive: an address is listed once, with one amount.</p>'
+    + `<div class="tabs" style="margin:0 0 20px;max-width:280px">${tabs}</div>` + body + '</div>';
+}
+const unitWord = d => (d.snap.token === ZERO ? 'ETH' : (d.unit ? d.unit.symbol : 'the token'));
+const addState = d => Model.parseRows(ED.text, decOf(d), listedOf(d), Model.solvency(d.snap).surplus, w => amt(d, w));
+function addHTML(d) {
+  const st = addState(d), s = Model.solvency(d.snap);
+  const clean = st.rows.filter(r => !r.bad && !r.dup && !r.exists);
+  const n = Math.max(1, Model.chunk(clean, S.cap).length);
+  const short_ = st.need > s.surplus ? st.need - s.surplus : 0n;
+  const vaultMany = VIEW === 'vault' && n > 1;
+  const rows = st.rows.length ? `<div class="erows">${st.rows.map((r, i) => `<div class="prow${r.bad ? ' bad' : r.dup ? ' dup' : ''}"><span>${isAddr(r.addr) ? ext('address', r.addr, short(r.addr)) : esc(r.addr || '—')}${r.bad ? ` <span class="dim">· ${esc(r.bad)}</span>` : r.dup ? ' · listed twice in this paste' : r.exists ? ' <span class="dim">· already listed</span>' : ''}</span><span class="n">${r.amount > 0n ? esc(amt(d, r.amount)) : '—'}</span><button class="rm" data-rm="${i}" aria-label="remove line">×</button></div>`).join('')}</div>` : '';
+  const cap = clean.length ? `<div class="help">${clean.length} entr${clean.length === 1 ? 'y' : 'ies'} in ${n} batch${n === 1 ? '' : 'es'} of at most ${S.cap} — the cap is derived from the chain's block gas limit and M01's per-entry measurement, an estimate until measured against a public RPC (M04)</div>` : '';
+  return field('recipients', `<textarea id="a-text" class="paste" rows="6" aria-label="recipients" placeholder="0x… ${d.snap.token === ZERO ? '0.005' : '120'}&#10;0x… ${d.snap.token === ZERO ? '0.01' : '80'}">${esc(ED.text)}</textarea>`, `Paste from a sheet. Amounts in ${esc(unitWord(d))}. ${NAME_GATE[0].toUpperCase() + NAME_GATE.slice(1)}.`)
+    + rows
+    + `<div class="solv"><div><div class="k">to allocate</div><b>${esc(amt(d, st.need))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b>${short_ ? ` <span class="status warn" style="display:inline">· ${esc(amt(d, short_))} short</span>` : ''}</div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.need))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
+    + cap
+    + `<div class="acts">${wctl('add', `Add (${n} transaction${n === 1 ? '' : 's'})`, {
+      to: d.addr, sig: 'add(address[],uint256[])', label: 'add', locked: !st.ok || vaultMany,
+      batches: () => Model.chunk(clean, S.cap).map(c => [c.map(r => r.addr), c.map(r => r.amount)]),
+      done: ok => { if (ok) ED.text = ''; },
+    })}<span class="status${st.ok && !vaultMany ? '' : ' bad'}" id="a-why">${esc(vaultMany ? `a vault submits one transaction at a time — paste at most ${S.cap} lines` : st.why)}</span></div>`;
+}
+/* `set(address,uint256)` changes one row per transaction, so the box takes one pair. */
+function setState(d) {
+  const lines = ED.set.split('\n').map(l => l.trim()).filter(Boolean);
+  const no = (why, cls) => ({ ok: false, why, cls: cls || 'bad', net: 0n });
+  if (!lines.length) return no('paste one address and its new amount');
+  if (lines.length > 1) return no('set changes one row per transaction — one line at a time', 'warn');
+  const [a = '', v = ''] = lines[0].split(/[,\s;\t]+/);
+  if (!isAddr(a)) return no('not an address');
+  const amount = Model.units(v, decOf(d));
+  if (amount === null && /^\d+\.\d+$/.test(v)) return no("more decimals than this drop's unit allows");
+  if (!amount) return no('needs an amount above zero');
+  const e = d.snap.page.find(x => same(x.addr, a));
+  if (!e) return no(sentence('0x665c1c57'));
+  /* Claimed is final (decision 1): the contract's `BadEntry` for an amount under what was paid. */
+  if (amount < BigInt(e.claimed)) return no('below what this row has already claimed — claimed is final');
+  const net = amount - BigInt(e.allocated), surplus = Model.solvency(d.snap).surplus;
+  if (net > surplus) return { ...no(Model.revertMessage('0x2a08cb46' + Eth.pad(net - surplus), w => amt(d, w))), net };
+  return { ok: true, addr: Eth.checksum(a), amount, net, why: `${short(a)} → ${amt(d, amount)}` };
+}
+function setHTML(d) {
+  const st = setState(d), s = Model.solvency(d.snap);
+  const sign = st.net < 0n ? '−' : '+', abs = st.net < 0n ? -st.net : st.net;
+  return field('change', `<textarea id="s-text" class="paste" rows="2" aria-label="one address and its new amount" placeholder="0x… ${d.snap.token === ZERO ? '0.01' : '80'}">${esc(ED.set)}</textarea>`, `One address and its new amount, in ${esc(unitWord(d))}. The amount replaces the row's; it cannot go below what the row has already claimed.`)
+    + `<div class="solv"><div><div class="k">net change</div><b>${st.net ? sign : ''}${esc(amt(d, abs))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b></div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.net))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
+    + `<div class="acts">${wctl('set', 'Set (1 transaction)', { to: d.addr, sig: 'set(address,uint256)', label: 'set', locked: !st.ok, args: () => [st.addr, st.amount], done: ok => { if (ok) ED.set = ''; } })}`
+    + `<span class="status${st.ok ? '' : ' ' + st.cls}" id="a-why">${esc(st.why)}</span></div>`;
+}
+function revokeHTML(d) {
+  const open = d.snap.page.filter(e => dueOf(e) > 0n);
+  if (!open.length) return notice('nothing to revoke — every listed entry has been claimed or revoked.');
+  ED.rv = ED.rv.filter(a => open.some(e => same(e.addr, a)));
+  const back = open.filter(e => ED.rv.some(a => same(a, e.addr))).reduce((t, e) => t + dueOf(e), 0n);
+  const n = Math.max(1, Model.chunk(ED.rv, S.cap).length);
+  return '<p class="help">Revoking returns an unclaimed entry\'s amount to the surplus and marks the address in the table. A claimed entry cannot be revoked. Pick the entries, then send.</p>'
+    + `<div class="erows">${open.map(e => `<label class="prow" style="cursor:pointer"><span><input type="checkbox" data-rv="${e.addr}" style="width:auto;margin-right:10px;accent-color:var(--ink)"${ED.rv.some(a => same(a, e.addr)) ? ' checked' : ''}>${ext('address', e.addr, short(e.addr))}</span><span class="n">${esc(amt(d, dueOf(e)))}</span><span></span></label>`).join('')}</div>`
+    + (n > 1 ? `<div class="help">${ED.rv.length} entries in ${n} batches of at most ${S.cap} — add's cap; revoke's own per-entry cost is unmeasured</div>` : '')
+    + `<div class="acts">${wctl('revoke', `Revoke (${n} transaction${n === 1 ? '' : 's'})`, {
+      to: d.addr, sig: 'revoke(address[])', label: 'revoke', sec: true, locked: !ED.rv.length || (VIEW === 'vault' && n > 1),
+      batches: () => Model.chunk(ED.rv, S.cap).map(c => [c]),
+      done: () => { ED.rv = []; },
+    })}<span class="status" id="a-why">${ED.rv.length ? `${ED.rv.length} selected · ${esc(amt(d, back))} back to the surplus` : 'nothing selected'}</span></div>`;
+}
+
+/* Freeze, as ownership: collapsed, acknowledgements in turn, then a hold. */
+const FACKS = [
+  'This is permanent. No entry can be added, changed or revoked after it, and operators are cut off.',
+  'Every unclaimed entry stays claimable. What is never claimed can be swept only after the deadline, or never if there is none.',
+];
+function freezeHTML(d) {
+  if (d.snap.frozen) return '';
+  const hold = VIEW === 'vault' ? '' : ', then hold the button for three seconds';
+  return `<details class="danger" id="freeze"${FOPEN ? ' open' : ''}><summary>freeze the table</summary>`
+    + `<p class="help">Makes the table immutable. Confirm each statement in turn${hold}.${Number(d.snap.deadline) ? '' : ' This drop has no deadline, so a frozen table with unclaimed entries holds them forever.'}</p>`
+    + FACKS.map((x, i) => `<label class="ack"><input type="checkbox" data-fack="${i}"${FACK > i ? ' checked' : ''}${FACK < i ? ' disabled' : ''}><span>${x}</span></label>`).join('')
+    + wctl('freeze', 'hold to freeze', { to: d.addr, sig: 'freeze()', args: () => [], hold: true, locked: FACK < FACKS.length, label: 'freeze', done: ok => { if (ok) { FACK = 0; DRAWER = false; } } })
+    + '</details>';
+}
+/* Operators are contracts (decision 25): the page names them and never acts as one. */
+const opAddr = () => {
+  const v = String(document.getElementById('o-op').value || '').trim();
+  if (!isAddr(v)) throw new Error(`operator takes an address — ${NAME_GATE}`);
+  if (!checksumOk(v)) throw new Error(BAD_SUM);
+  return Eth.checksum(v);
+};
+function opsHTML(d) {
+  if (d.snap.frozen) return '';
+  return `<details class="danger" id="ops"${OPSOPEN ? ' open' : ''}><summary>operators</summary>`
+    + '<p class="help">An operator may call <code>credit</code> — list a recipient with the funds attached — and nothing else. Freezing the table cuts every operator off.</p>'
+    + `<div class="field"><input id="o-op" aria-label="operator" placeholder="0x… or a name" value="${esc(OP_IN)}"><div class="res" id="o-opres"></div></div>`
+    + `<div class="acts">${wctl('opon', 'allow', { to: d.addr, sig: 'setOperator(address,bool)', args: () => [opAddr(), true], label: 'setOperator' })}`
+    + `${wctl('opoff', 'clear', { to: d.addr, sig: 'setOperator(address,bool)', args: () => [opAddr(), false], label: 'setOperator', sec: true })}</div>`
+    + '</details>';
+}
+/* The contract is two-step (decision 2): naming an address changes nothing until it accepts.
+   Renouncing is `transferOwnership(0x0)`, which the contract applies in one step. */
+const ACKS = {
+  transfer: [
+    'This names the address as the next owner; nothing changes until it calls acceptOwnership() itself.',
+    'I have checked the address. One that cannot accept takes nothing, and until it accepts I can withdraw the nomination by naming my own address.',
+    'Every listed entry stays claimable; the new owner alone can add, set, revoke, freeze and sweep.',
+  ],
+  renounce: [
+    'The drop keeps paying claims: every listed entry stays claimable.',
+    'No one can add, set, revoke, freeze or sweep again. This applies at once, with no acceptance step.',
+    'What is never claimed stays in the drop forever.',
+  ],
+};
+const withdrawing = a => same(a, S.drop.snap.owner) && S.drop.pending !== ZERO;
+const ownReady = () => {
+  if (OWNMODE !== 'transfer') return true;
+  const v = OWNER_IN.trim();
+  if (!isAddr(v) || !checksumOk(v)) return false;
+  const a = Eth.checksum(v);
+  return a !== ZERO && (!same(a, S.drop.snap.owner) || withdrawing(a));
+};
+function ownerNote() {
+  const v = OWNER_IN.trim();
+  if (!isAddr(v)) return { text: '', cls: '' };
+  if (!checksumOk(v)) return { text: BAD_SUM, cls: 'bad' };
+  const a = Eth.checksum(v);
+  if (a === ZERO) return { text: 'the zero address — renouncing is the other tab', cls: 'bad' };
+  if (same(a, S.drop.snap.owner)) return withdrawing(a) ? { text: 'withdraws the pending transfer', cls: 'warn' } : { text: 'that is the current owner', cls: 'bad' };
+  return { text: '', cls: '' };
+}
+function ownershipHTML(d) {
+  const t = OWNMODE === 'transfer', acks = ACKS[OWNMODE], ok = ownReady();
+  const hold = VIEW === 'vault' ? '' : ', then hold the button for three seconds';
+  const pend = d.pending !== ZERO ? `<p class="help">Named and not yet accepted: ${ext('address', d.pending, short(d.pending))}.</p>` : '';
+  return `<details class="danger" id="ownership"${OWNOPEN ? ' open' : ''}><summary>ownership</summary>`
+    + `<div class="tabs">${[['transfer', 'change owner'], ['renounce', 'renounce ownership']].map(([k, l]) => `<button class="tab${OWNMODE === k ? ' on' : ''}" data-own="${k}">${l}</button>`).join('')}</div>`
+    + pend
+    + (t
+      ? `<p class="help">Names another address as the next owner, which becomes the owner only when it calls <code>acceptOwnership()</code> itself. Your own address withdraws a nomination. Enter it, confirm each statement in turn${hold}.</p>`
+        + (n => `<div class="field"><input id="q-owner" aria-label="new owner" placeholder="new owner — 0x… or a name" value="${esc(OWNER_IN)}"><div class="res${n.cls ? ' ' + n.cls : ''}" id="q-ownerres">${esc(n.text)}</div></div>`)(ownerNote())
+      : `<p class="help">Transfers ownership to nobody, at once. Confirm each statement in turn${hold}.</p>`)
+    + acks.map((x, i) => `<label class="ack"><input type="checkbox" data-ack="${i}"${ACK > i ? ' checked' : ''}${ACK < i || !ok ? ' disabled' : ''}><span>${x}</span></label>`).join('')
+    + wctl(OWNMODE, t ? 'hold to name the next owner' : 'hold to renounce', {
+      to: d.addr, sig: 'transferOwnership(address)', label: t ? 'transferOwnership' : 'renounce', hold: true, locked: ACK < acks.length || !ok,
+      args: () => {
+        if (!t) return [ZERO];
+        const v = document.getElementById('q-owner').value.trim();
+        if (!isAddr(v)) throw new Error(`owner takes an address — ${NAME_GATE}`);
+        return [Eth.checksum(v)];
+      },
+      done: ok => { if (ok) { ACK = 0; OWNER_IN = ''; } },
+    })
+    + '</details>';
+}
+/* Acknowledgements in turn: each box is enabled only once the one before it is checked, and the
+   button only once all are. Rake's `bindDrawer`, for both danger boxes. */
+function ackChain(box, attr, get, set, ready) {
+  const boxes = [...box.querySelectorAll(`[data-${attr}]`)], btn = box.querySelector('[data-send],[data-cd]');
+  const apply = n => {
+    const ok = ready();
+    set(ok ? n : 0);
+    boxes.forEach((b, j) => { b.checked = j < get(); b.disabled = !ok || j > get(); });
+    if (btn) btn.disabled = !ok || get() < boxes.length;
+  };
+  box.onchange = e => { const i = e.target.dataset[attr]; if (i != null) apply(e.target.checked ? Number(i) + 1 : Number(i)); };
+  return apply;
+}
+function bindOwner(d) {
+  const g = id => document.getElementById(id);
+  const repaintDrawer = (focusId, pos) => {
+    const slot = g('drawer-slot'); if (!slot) return;
+    WRITES.forEach((w, k) => { if (['add', 'set', 'revoke'].includes(k)) WRITES.delete(k); });
+    slot.innerHTML = drawerHTML(d);
+    bindDrawer(d, repaintDrawer);
+    bindWrites(reloadDrop);
+    const f = focusId && g(focusId);
+    if (f) { f.focus(); if (pos != null) f.setSelectionRange(pos, pos); }
+  };
+  const add = g('o-add');
+  if (add) add.onclick = () => { DRAWER = !DRAWER; detail(d); };
+  const seed = g('o-seed');
+  if (seed) seed.oninput = () => { SEED_IN = seed.value; };
+  if (g('drawer-slot') && DRAWER) bindDrawer(d, repaintDrawer);
+  const f = g('freeze');
+  if (f) { f.ontoggle = () => { FOPEN = f.open; }; ackChain(f, 'fack', () => FACK, n => { FACK = n; }, () => true); }
+  const ops = g('ops');
+  if (ops) {
+    ops.ontoggle = () => { OPSOPEN = ops.open; };
+    const op = g('o-op'), res = g('o-opres');
+    op.oninput = () => { OP_IN = op.value; res.textContent = ''; };
+    op.onchange = async () => { if (isAddr(op.value.trim())) return; const a = await addrField(op.value, res); if (a) op.value = OP_IN = a; };
+  }
+  const ow = g('ownership');
+  if (ow) {
+    ow.ontoggle = () => { OWNOPEN = ow.open; };
+    const setAck = ackChain(ow, 'ack', () => ACK, n => { ACK = n; }, ownReady);
+    ow.querySelectorAll('[data-own]').forEach(b => { b.onclick = () => { if (OWNMODE !== b.dataset.own) { OWNMODE = b.dataset.own; ACK = 0; detail(d); } }; });
+    const own = g('q-owner');
+    if (own) {
+      const res = g('q-ownerres');
+      const note = () => { const n = ownerNote(); res.className = 'res' + (n.cls ? ' ' + n.cls : ''); res.textContent = n.text; };
+      own.oninput = () => { OWNER_IN = own.value; setAck(0); note(); };
+      own.onchange = async () => { if (isAddr(own.value.trim())) return; const a = await addrField(own.value, res); if (a) { own.value = OWNER_IN = a; setAck(0); note(); } };
+    }
+  }
+}
+function bindDrawer(d, repaint) {
+  const g = id => document.getElementById(id);
+  const close = g('dclose');
+  if (close) close.onclick = () => { DRAWER = false; detail(d); };
+  V.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { ED.mode = b.dataset.mode; repaint(); }; });
+  /* Parsed 400 ms after the last keystroke, then repainted with the caret where it was. */
+  const debounce = (el, key) => {
+    let timer = null;
+    el.oninput = () => { ED[key] = el.value; clearTimeout(timer); timer = setTimeout(() => repaint(el.id, el.selectionStart), 400); };
+  };
+  const t = g('a-text');
+  if (t) {
+    debounce(t, 'text');
+    V.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => { const lines = ED.text.split('\n').filter(l => l.trim()); lines.splice(Number(b.dataset.rm), 1); ED.text = lines.join('\n'); repaint(); }; });
+  }
+  const st = g('s-text');
+  if (st) debounce(st, 'set');
+  V.querySelectorAll('[data-rv]').forEach(c => { c.onchange = () => { ED.rv = c.checked ? [...ED.rv, c.dataset.rv] : ED.rv.filter(a => !same(a, c.dataset.rv)); repaint(); }; });
+}
+
+/* ---- create ---------------------------------------------------------------------------------- */
+/* One step (design brief § 4.6). The draft survives a repaint and a landed create clears it. */
+let DRAFT = null, PRED = 0;
+const newDraft = () => ({ name: '', token: '', tokenRes: null, owner: ACC || '', deadline: '', strict: false, seed: '', n: '1', predicted: null, taken: false, salt: null });
+/* Decision 26 and #13: why a contract's bare `.transfer()` cannot seed a drop. */
+const SEEDING = "A wallet, or a contract that uses <code>call</code>, can send the asset to the drop once it exists; a contract's bare <code>.transfer()</code> or <code>.send()</code> cannot — the drop's <code>receive()</code> reads a storage slot the 2,300-gas stipend does not cover.";
+/* A token names itself, or it does not: both reads are soft, and a token that answers neither still
+   makes a drop — its amounts print at 18 decimals under its address. */
+async function probeToken(a) {
+  const [sym, dec] = await Promise.all([
+    call(a, 'symbol()', [], ['string']).then(r => r[0]).catch(() => null),
+    call(a, 'decimals()', [], ['uint8']).then(r => Number(r[0])).catch(() => null),
+  ]);
+  return sym != null && dec != null ? `→ ${sym} · ${dec} decimals` : 'an ERC-20 — it did not answer symbol() or decimals(); amounts will show at 18 decimals under its address';
+}
+function createCheck() {
+  const D = DRAFT, g = id => document.getElementById(id), btn = g('c-deploy'), why = g('c-why');
+  if (!btn) return null;
+  const isE = !D.token.trim(), n = Number(D.n), dl = Model.dateToDeadline(D.deadline, now());
+  const seed = isE && D.seed.trim() ? Model.units(D.seed, 18) : 0n;
+  const bad = !D.name.trim() ? 'the drop needs a name'
+    : !isE && !isAddr(D.token) ? 'token takes an address, or nothing for ETH'
+      : !isE && !checksumOk(D.token) ? BAD_SUM
+        : !isAddr(D.owner) ? `owner takes an address — ${NAME_GATE}`
+          : !checksumOk(D.owner) ? BAD_SUM
+            : dl === null ? 'deadline takes a date after today, as YYYY-MM-DD, or nothing'
+              : D.strict && dl === 0 ? 'a strict drop needs a deadline'
+                : seed === null ? 'seed takes an amount of ETH, or nothing'
+                  : !Number.isInteger(n) || n < 1 ? 'salt # is a whole number, 1 or more'
+                    : D.taken ? `a drop already exists at this address for salt #${D.n}`
+                      : !D.predicted ? 'reading the address this would deploy to…' : null;
+  btn.disabled = !!bad;
+  why.className = 'status' + (bad ? ' bad' : dl === 0 ? ' warn' : '');
+  why.textContent = bad || (dl === 0 ? 'no deadline: what is never claimed can never be swept' : '');
+  return bad ? null : { dl, seed };
+}
+/* The address, read before the button is live. A second `create` on a used salt burns the whole gas
+   limit before `DeploymentFailed` (`rake` #22), so a used salt is refused on `eth_getCode` and sends
+   nothing at all; the preflight would catch it too, but the page never relies on that. */
+async function createPredict() {
+  const D = DRAFT, slot = document.getElementById('c-predict'), mine = ++PRED;
+  D.predicted = null; D.taken = false; D.salt = null;
+  const n = Number(D.n);
+  if (!slot) return;
+  if (!Number.isInteger(n) || n < 1) { slot.innerHTML = ''; createCheck(); return; }
+  createCheck();
+  const salt = Model.salt(ACC, n);
+  try {
+    const [addr] = await call(CFG.factory, 'predict(bytes32)', [salt], ['address']);
+    const code = await P.request({ method: 'eth_getCode', params: [addr, 'latest'] });
+    if (mine !== PRED || !document.getElementById('c-predict')) return;
+    D.salt = salt; D.predicted = addr; D.taken = !!code && code !== '0x';
+    slot.innerHTML = D.taken ? `<div class="status bad">a drop already exists at ${ext('address', addr, esc(addr))} — choose another salt #</div>`
+      : `<div class="status">will deploy to ${ext('address', addr, esc(addr))} — same address on every chain for this wallet</div>`;
+  } catch (e) {
+    if (mine === PRED) slot.innerHTML = notice(`could not read the address: ${esc((e && e.message) || String(e))}`, 'err');
+  }
+  createCheck();
+  nameSweep();
+}
+function createView() {
+  if (!ACC) { V.innerHTML = eyebrow('create a drop') + notice('Connect a wallet to create a drop: the salt carries the sender in its top 20 bytes, so the address cannot be predicted without one.'); return; }
+  if (!DRAFT) DRAFT = newDraft();
+  if (!DRAFT.owner) DRAFT.owner = ACC;
+  const D = DRAFT, isE = !D.token.trim();
+  const tokenLine = isE ? 'ETH · recipients claim ether' : isAddr(D.token) ? (D.tokenRes || 'reading the token…') : '';
+  V.innerHTML = eyebrow('create a drop')
+    + '<h1>Who gets what.</h1>'
+    + field('name', `<input id="c-name" aria-label="name" value="${esc(D.name)}" placeholder="e.g. grit · season one">`, "The drop's display name, stored on chain — shown everywhere it appears.")
+    + field('token <span class="opt">· blank for ETH</span>', `<input id="c-token" aria-label="token" value="${esc(D.token)}" placeholder="0x… an ERC-20, or leave empty for ETH"><div class="res" id="c-tokenres">${esc(tokenLine)}</div>`, 'Fixed for the life of the drop. One asset per drop. Fee-on-transfer and rebasing tokens are not supported: the solvency check assumes a transfer moves what it says.')
+    + field('owner', `<input id="c-owner" aria-label="owner" value="${esc(D.owner)}" placeholder="0x… or a name"><div class="res" id="c-ownerres"></div>`, 'The only address that can add, set, revoke, freeze and sweep. Defaults to the connected wallet. A vault address here owns the drop from its first block, and the salt stays yours.')
+    + '<div class="two">'
+    + field('deadline <span class="opt">· optional</span>', `<input id="c-dl" class="narrow" aria-label="deadline" value="${esc(D.deadline)}" placeholder="YYYY-MM-DD">`, 'The last day, in UTC. After it, the owner may sweep whatever was never claimed. Without one, unclaimed entries stay claimable forever and a frozen table holds them for good.')
+    + field('seed <span class="opt">· optional, ETH only</span>', isE ? ethIn(`id="c-dep" aria-label="seed in ETH" value="${esc(D.seed)}" placeholder="0"`) : '<input id="c-dep" class="narrow" disabled value="" placeholder="send the token after">', (isE ? 'ETH sent with the creation and held as surplus, to list against. ' : 'A token drop is seeded by sending the token to its address once it exists. ') + SEEDING)
+    + '</div>'
+    + field('strict', `<label class="ack"><input type="checkbox" id="c-strict"${D.strict ? ' checked' : ''}><span>strict deadline</span></label>`, "off: after the deadline, listed recipients can still claim until the owner sweeps · on: claims close at the deadline and only the owner's exits — revoke, sweep, freeze, ownership — stay open")
+    + field('salt #', `<input id="c-n" class="narrow" type="number" min="1" step="1" aria-label="salt number" value="${esc(D.n)}">`, 'The index in your salt. Its top 20 bytes are your own address, so this is the only part you choose — and it alone fixes the address, on every chain.')
+    + '<div id="c-predict"></div>'
+    + '<div class="actions"><button class="btn" id="c-deploy" disabled>Deploy</button><span class="status" id="c-why"></span></div>'
+    + `<div id="txs">${S.txLine}</div>`;
+  const g = id => document.getElementById(id);
+  const read = () => { D.name = g('c-name').value; D.owner = g('c-owner').value.trim(); D.deadline = g('c-dl').value.trim(); D.seed = isE ? g('c-dep').value : ''; D.strict = g('c-strict').checked; createCheck(); };
+  ['c-name', 'c-owner', 'c-dl', 'c-dep'].forEach(id => { g(id).oninput = read; });
+  g('c-strict').onchange = read;
+  g('c-n').oninput = () => { D.n = g('c-n').value; createPredict(); };
+  g('c-token').oninput = () => { D.token = g('c-token').value.trim(); D.tokenRes = null; createCheck(); };
+  g('c-token').onchange = async () => {
+    D.token = g('c-token').value.trim(); D.tokenRes = null;
+    createView();
+    if (isAddr(D.token)) { const t = D.token, r = await probeToken(Eth.checksum(t)); if (DRAFT === D && D.token === t) { D.tokenRes = r; const res = g('c-tokenres'); if (res) res.textContent = r; } }
+  };
+  g('c-owner').onchange = async () => { if (isAddr(g('c-owner').value.trim())) return; const a = await addrField(g('c-owner').value, g('c-ownerres')); if (a) { g('c-owner').value = D.owner = a; createCheck(); } };
+  g('c-deploy').onclick = async () => {
+    const ok = createCheck();
+    if (!ok) return;
+    g('c-deploy').disabled = true;
+    const r = await tx(CFG.factory, 'create(string,address,address,uint32,bool,bytes32)',
+      [D.name.trim(), isE ? ZERO : Eth.checksum(D.token), Eth.checksum(D.owner), ok.dl, D.strict, D.salt],
+      { value: ok.seed || 0n, label: 'create' });
+    if (r.ok) { const to = D.predicted; addRecent(to); DRAFT = null; location.hash = '#/drops/' + to; return; }
+    createCheck();
+  };
+  createPredict();
+}
+
 function docs() {
   const rows = CONTRACTS.map(([name, a]) => `<tr><td><b>${name}</b></td><td>${ext('address', a, a)}</td></tr>`).join('');
   V.innerHTML = `<div class="doc"><div class="eyebrow"><a href="#/">home</a> // docs</div>
@@ -633,7 +1287,7 @@ function docs() {
 }
 
 /* ---- routing --------------------------------------------------------------------------------- */
-let AT = null;
+let AT = null, LAST = null;
 /* A read outlives its own route. `loadDrop` is several RPC round trips, and a navigation during one
    leaves the resolved paint arriving after the view it belongs to is gone — `#/drops/<addr>` then
    `#/drops` paints the drop under the list's hash. Every await in `route` re-reads the hash and
@@ -648,14 +1302,15 @@ async function route() {
   if (wrongChain()) { V.innerHTML = `<div class="notice">Your wallet is on ${cname(CHAIN)}. This app lives on ${cname(CFG.chainId)}. <button id="sw">Switch network</button>.</div>`; document.getElementById('sw').onclick = switchChain; return; }
   if (S.error) { V.innerHTML = notice(`could not read the factory at ${CFG.factory}: ${esc(S.error)}`, 'err'); return; }
   if (!S.loaded) return;
-  if (h === '#/create') { V.innerHTML = eyebrow('create') + notice('the create flow arrives in the next task'); scrollTo(0, 0); return; }
+  if (h !== LAST) { S.txLine = ''; LAST = h; }
+  if (h === '#/create') { createView(); scrollTo(0, 0); return; }
   if (h === '#/drops') { S.all = false; AT = null; await list(); if (moved(h)) return; scrollTo(0, 0); return; }
 
   const m = /^#\/drops\/(0x[0-9a-fA-F]{40})$/.exec(h);
   const target = m ? Eth.checksum(m[1]) : S.featured;
   /* A different drop is a different page: the ledger's expansion and the logs belong to the one
      that was open, never to the next one. */
-  if (AT !== target) { S.all = false; S.acts = null; S.actsError = null; AT = target; }
+  if (AT !== target) { S.all = false; S.acts = null; S.actsError = null; AT = target; resetOwnerUI(); }
   let d;
   try { d = await loadDrop(target); } catch (e) {
     if (moved(h)) return;
@@ -669,14 +1324,18 @@ async function route() {
   }
   S.drop = d;
   if (m) {
+    VIEW = await ownerView(d);
+    if (moved(h)) return;
     addRecent(target);
     detail(d);
     scrollTo(0, 0);
     paintActs(d);
     return;
   }
+  VIEW = 'visitor';
   landing();
   scrollTo(0, 0);
+  nameSweep();
 }
 addEventListener('hashchange', route);
 const tb = document.getElementById('theme-btn'), tm = document.getElementById('theme-menu'), wm = document.getElementById('who-menu'), nm = document.getElementById('net-menu');

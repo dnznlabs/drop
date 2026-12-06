@@ -3,17 +3,18 @@ pragma solidity ^0.8.28;
 
 import {Script, console} from "forge-std/Script.sol";
 import {Drop, DropFactory} from "../../src/Drop.sol";
-import {RejectingRecipient} from "../../test/mocks/Mocks.sol";
+import {MockVault, RejectingRecipient} from "../../test/mocks/Mocks.sol";
 
 /// @notice Creates the dev chain's fixtures: the *featured* drop — an ETH drop seeded with 1 ether and
 /// a table of four, one entry claimed, one revoked and one held by a recipient that refuses ETH — and a
-/// *strict* drop whose deadline `mk/15-seed.mk` then moves the chain's clock past. So every dev chain
+/// *strict* drop whose deadline `mk/15-seed.mk` then moves the chain's clock past, and a *vault* drop
+/// owned by a one-signer `MockVault`, with no rows, for the dapp's copy-calldata view. So every dev chain
 /// has something worth rendering before a wallet is connected, and the claim panel's states are
 /// reachable with no write.
 /// @dev Not a `Deploy*.s.sol`: the deploy loop in `mk/10-forge.mk` runs those with no environment, and
 /// this one needs the factory's address. `mk/15-seed.mk` runs it between the deploy and the dapp build.
 ///
-///   FACTORY=<factory> FEATURED_SALT=<salt> STRICT_SALT=<salt> \
+///   FACTORY=<factory> FEATURED_SALT=<salt> STRICT_SALT=<salt> VAULT_SALT=<salt> \
 ///     forge script scripts/forge/Seed.s.sol --rpc-url $RPC --broadcast --unlocked --sender $SENDER
 contract Seed is Script {
     /// @dev anvil accounts 1, 2 and 3. Account 0 is the sender and the owner, so it is not a
@@ -32,10 +33,17 @@ contract Seed is Script {
     uint32 constant STRICT_WINDOW = 1 hours;
     string constant STRICT_NAME = "strict drop";
 
+    /// @dev anvil account 4, the vault's one signer: not the sender, so the owner view it gets is the
+    /// vault's and never the EOA owner's.
+    address constant VAULT_SIGNER = 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65;
+    uint256 constant VAULT_SEED = 0.2 ether;
+    string constant VAULT_NAME = "vault drop";
+
     function run() external {
         DropFactory factory = DropFactory(vm.envAddress("FACTORY"));
         _featured(factory);
         _strict(factory);
+        _vault(factory);
         console.log("chain", block.chainid);
     }
 
@@ -132,5 +140,28 @@ contract Seed is Script {
 
         console.log("strict", address(drop));
         console.log("strict deadline", deadline);
+    }
+
+    /// @dev Owned by the vault from its first block, so every listing goes through the vault — which is
+    /// exactly what the dapp's copy-calldata view is for. No rows for that reason.
+    function _vault(DropFactory factory) private {
+        bytes32 salt = vm.envBytes32("VAULT_SALT");
+        address at = factory.predict(salt);
+
+        if (at.code.length != 0) {
+            console.log("vault drop (already seeded, left alone)", at);
+            return;
+        }
+
+        // forge-lint: disable-next-line(unsafe-typecast)
+        uint32 deadline = uint32(block.timestamp) + WINDOW;
+
+        vm.startBroadcast();
+        MockVault vault = new MockVault(VAULT_SIGNER);
+        address drop = factory.create{value: VAULT_SEED}(VAULT_NAME, address(0), address(vault), deadline, false, salt);
+        vm.stopBroadcast();
+
+        console.log("vault", address(vault));
+        console.log("vault drop", drop);
     }
 }

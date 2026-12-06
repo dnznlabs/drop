@@ -267,6 +267,7 @@ test('dateToDeadline: the day\'s last second, none, past, garbage', () => {
   assert.equal(Model.dateToDeadline('2026-12-06', now), Date.UTC(2026, 11, 6, 23, 59, 59) / 1000);
   assert.equal(Model.dateToDeadline('', now), 0);
   assert.equal(Model.dateToDeadline('2026-12-04', now), null);
+  assert.equal(Model.dateToDeadline('2026-12-05', now), null, 'today is refused');
   assert.equal(Model.dateToDeadline('2026-02-30', now), null);
   assert.equal(Model.dateToDeadline('tomorrow', now), null);
 });

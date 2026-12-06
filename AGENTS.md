@@ -168,6 +168,24 @@ idiom. Runner's queues are Drop's first operator.
   consequence for the page: `now` is the **max** of the latest block's timestamp and the wall clock,
   because an idle anvil is behind the clock and a moved one is ahead of it, and the contract judges
   by `block.timestamp`.
+- **Every write goes through `tx()`** in `index.html`: an `eth_call` preflight on exactly the params it
+  will send, so a refusal is `Model.revertMessage`'s sentence and nothing is sent; then
+  `eth_sendTransaction` (its only call site); then the receipt. Revert bytes are read from `data`,
+  never `message` — the dev `rpcProvider` throws the JSON-RPC error itself (`e.data`), a wallet wraps
+  it one deeper (`e.data.data`), and anvil's `message` for a used salt is the four bytes as text.
+  Owner writes are `wctl`, anyone's are `sctl`; a landed write re-reads the drop and its logs before
+  repainting, never patching from the receipt.
+- **The paste editor refuses what `add` would**, through `Model.parseRows`, in the contract's order,
+  before any call. A batch longer than `S.cap` (`Model.batchCap` of the block gas limit, 214 on anvil)
+  is sent as `Model.chunk` transactions in sequence, stopping at the first that fails. The cap is an
+  estimate from M01's per-entry figure and is labelled so on the page until M04 measures it.
+- **The view is decided once per detail load**: `owner` (the account is `owner()`), `vault` (the owner
+  answers `isOwner(account)` true — every owner write becomes calldata to copy), `pending` (the
+  account is `pendingOwner()` — the accept bar), else `visitor`. The `isOwner` probe is a raw
+  `P.request`: an EOA answers `0x` and a contract without it reverts empty, and both mean "not a vault".
+- **The alpha marker** (decision 24): the footer is `App.version()` read at boot, `v` stripped, plus
+  `alpha`; nothing until the read answers. The tag line sits in `layout.html` under the nav and in the
+  landing hero, `.alpha` in `drop.css`. Removing the marker is the decision's to rule, not a cleanup.
 - Node tests are `test/*.test.mjs`.
 
 <!-- fragment: onchain-dapp -->

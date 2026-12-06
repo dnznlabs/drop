@@ -125,3 +125,29 @@ contract ReentrantRecipient {
         drop.claim();
     }
 }
+
+/// @notice A one-signer stand-in for a multisig vault: `isOwner` is the probe the dapp's vault view
+/// reads, and `exec` relays calldata copied from that view, so the owner of a drop can be a contract.
+contract MockVault {
+    address public immutable signer;
+
+    constructor(address signer_) {
+        signer = signer_;
+    }
+
+    function isOwner(address who) external view returns (bool) {
+        return who == signer;
+    }
+
+    function exec(address to, bytes calldata data) external payable {
+        require(msg.sender == signer, "MockVault: not the signer");
+        (bool ok, bytes memory ret) = to.call{value: msg.value}(data);
+        if (!ok) {
+            assembly ("memory-safe") {
+                revert(add(ret, 0x20), mload(ret))
+            }
+        }
+    }
+
+    receive() external payable {}
+}

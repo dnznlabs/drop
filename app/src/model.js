@@ -228,7 +228,8 @@ const Model = (() => {
   }
 
   /** A `YYYY-MM-DD` date as the last second of that UTC day; `''` is 0, no deadline. A date that
-     does not parse, or is not after `now`, is null: a deadline on the day it is set is a trap. */
+     does not parse, or is not a later day than `now`'s, is null: a deadline on the day it is set is
+     a trap, so today is refused along with the past. */
   function dateToDeadline(text, now) {
     const s = String(text == null ? '' : text).trim();
     if (!s) return 0;
@@ -239,7 +240,7 @@ const Model = (() => {
     const back = new Date(t);
     if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) return null;
     const secs_ = t / 1000;
-    if (secs_ <= Number(now) || secs_ > 0xffffffff) return null;
+    if (secs_ - Number(now) < DAY || secs_ > 0xffffffff) return null;
     return secs_;
   }
 
