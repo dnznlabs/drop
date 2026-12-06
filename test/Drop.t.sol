@@ -132,8 +132,12 @@ contract DropTest is Test {
                 vm.prank(owner);
                 try d.add(tos, amounts) {} catch {}
             } else if (step == 1) {
+                // Two rows a call, both from a pool of four, so the batch total and an address named
+                // twice are both drawn often.
+                address[] memory tos = _two(who, pool[(seed >> 24) % 4]);
+                uint256[] memory amounts = _two(amount, ((seed >> 32) % 3 ether) + 1);
                 vm.prank(owner);
-                try d.set(_one(who), _one(amount)) {} catch {}
+                try d.set(tos, amounts) {} catch {}
             } else if (step == 2) {
                 address[] memory tos = _one(who);
                 vm.prank(owner);

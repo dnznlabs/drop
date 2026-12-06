@@ -127,8 +127,8 @@ follows that proxy, `FACTORY_SALT` and its own bytes — never a deployer's nonc
 
 ## Gas
 
-Measured at `ec9a365` on 2026-12-06, with decision 28's list form of `set` applied to it, with
-`forge test --match-contract DropGasTest`, forge 1.7.1 / solc 0.8.34. The figures are `snapshots/DropGasTest.json`, which `test/DropGas.t.sol` writes through
+Measured at `67fd7d9` on 2026-12-06 with `forge test --match-contract DropGasTest`, forge 1.7.1 /
+solc 0.8.34. The figures are `snapshots/DropGasTest.json`, which `test/DropGas.t.sol` writes through
 `vm.snapshotGasLastCall` and CI re-checks with `FORGE_SNAPSHOT_CHECK=true`, so this table cannot
 drift from the contract.
 

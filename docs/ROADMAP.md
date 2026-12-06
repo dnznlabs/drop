@@ -212,7 +212,12 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     2026-12-06, in session, on #51: "option 1 yeah". `set(address[],uint256[])` replaces
     `set(address,uint256)`, so an owner or a script changes many rows in one transaction, with one
     balance read per batch as `add` has. Each amount still replaces the row's (decision 23: nothing
-    is additive except `credit`). A list of one is the single case. Rejected: a single and a list
+    is additive except `credit`). A list of one is the single case. **An address named twice is
+    where the three verbs differ:** `add` refuses it (`AlreadyListed`, the first pass lists it),
+    `revoke` refuses it (`NothingToClaim`, the first pass empties it), and `set` accepts it, the
+    later amount standing. That is deliberate: detecting a repeat costs a scan of the batch, and
+    the last write winning is the only sensible rule for a verb whose job is to overwrite. `set`
+    still refuses a zero amount, so `revoke` remains the only way to take an entry back. Rejected: a single and a list
     form of each verb (six functions that must refuse identically, for the sake of typing a call
     by hand); an additive owner path (reading a row before setting it is one call).
 
