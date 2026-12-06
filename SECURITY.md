@@ -23,7 +23,11 @@ is a non-zero exit; `slither.db.json` carries one triage entry per row of this t
 `make slither` refuses before running Slither when the two counts differ. A change to `src/` that
 moves a result's description fails the step until the row and the entry are redone. Regenerate the
 database with `devbox run -- slither . --triage-mode`; it matches results by relative source
-mapping, so the absolute paths it records are noise.
+mapping, so the absolute paths it records are noise. That mode is interactive and re-walks every
+result; when a change to `src/` moves one result, replace its entry alone: run
+`devbox run -- slither . --json <file>`, where the moved result is the one untriaged member of
+`.results.detectors`, and put that object, unedited, in place of the stale entry. The count check
+catches a miscount, not a malformed entry, so an entry is only ever Slither's own output.
 
 **A red run blocks nothing.** This repository has no ruleset and no branch protection, so the step
 is a CI check whose red the author and the reviewer read, not an enforced gate.

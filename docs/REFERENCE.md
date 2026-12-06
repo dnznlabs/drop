@@ -181,6 +181,7 @@ cast code <drop> --rpc-url $RPC
 ```
 
 The clone is 45 bytes whatever it points at. The implementation is 7,664 bytes since `version()` (decision 31; 7,107 at `b75fa43`) by
-`forge build --sizes`; t02's 6,881 is historical, from before the `strict` flag. A drop's own
+`forge build --sizes`, and the factory, which is what a deploy sends, is 1,142 bytes of runtime and
+9,001 of init code (997 and 8,299 before), since its creation code carries the implementation's; t02's 6,881 is historical, from before the `strict` flag. A drop's own
 settings are read from the clone, not the implementation — `cast call <drop> "strict()(bool)"` and
 `"deadline()(uint32)"` are the two that decide whether claims ever close.

@@ -30,7 +30,8 @@ idiom. Runner's queues are Drop's first operator.
 `devbox run --`, then check `.git/hooks/` holds `pre-commit` and `post-commit`), `make serve`,
 `make test`, `make addresses`, `make dapp-nodev && make chunks`, `make chain-doc`, `make slither` (every result triaged in
 `SECURITY.md`; the table and `slither.db.json` change together, and the target refuses when their counts
-differ; regenerate with `devbox run -- slither . --triage-mode`).
+differ; regenerate with `devbox run -- slither . --triage-mode`, or replace one moved entry
+from `slither . --json` as `SECURITY.md` says).
 
 ## Conventions
 
