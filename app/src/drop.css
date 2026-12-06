@@ -107,3 +107,8 @@ footer{padding-bottom:16px}
 /* The recipients table: the address lookup above it, the page control under it. */
 .lookup{margin:14px 0 0;max-width:none}.lookup .res:empty{display:none}
 .pager{display:flex;gap:18px;align-items:baseline;margin-top:10px;font:12px var(--mono)}
+/* The operators the drop has, one per line at the field's width, each with its own delete; a rule between rows, none after the last. */
+.oprows{max-width:470px;margin-bottom:14px}
+.oprow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-size:12px}
+.oprow+.oprow{border-top:1px solid var(--rule)}
+.del{display:inline-flex;padding:4px;color:var(--dim)}.del:hover{color:var(--err)}.del:disabled{color:var(--rule);cursor:default}

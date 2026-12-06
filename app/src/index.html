@@ -533,6 +533,7 @@ const OWNS = () => VIEW === 'owner' || VIEW === 'vault';
 function wctl(key, label, w) {
   WRITES.set(key, w);
   if (VIEW === 'vault') return `<button class="btn sec sm" data-cd="${key}"${w.locked ? ' disabled' : ''}>copy calldata for your vault</button>`;
+  if (w.icon) return `<button class="del" data-send="${key}" aria-label="${label}" title="${label}"${w.locked ? ' disabled' : ''}>${w.icon}</button>`;
   return w.hold ? `<button class="btn sec sm hold" data-send="${key}"${w.locked ? ' disabled' : ''}><span>${label}</span></button>`
     : `<button class="btn${w.sec ? ' sec' : ''} sm" data-send="${key}"${w.locked ? ' disabled' : ''}>${label}</button>`;
 }
@@ -740,6 +741,7 @@ const MIN = 60, HOUR = 3600, DAY = 86400;
 const dur = s => { const d = Math.floor(s / DAY), h = Math.floor((s % DAY) / HOUR), m = Math.floor((s % HOUR) / MIN); return d ? `${d}d${h ? ' ' + h + 'h' : ''}` : h ? `${h}h${m ? ' ' + m + 'm' : ''}` : `${m}m`; };
 const dateText = t => new Date(Number(t) * 1000).toISOString().slice(0, 10);
 const COPY = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><g class="i-c"><rect x="4" y="4" width="6.5" height="6.5"/><path d="M8 2.5v-1H1.5V8h1"/></g><path class="i-k" d="M2 6.5l2.5 2.5 5-6"/></svg>';
+const TRASH = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2 3.5h10M5.5 3.5v-2h3v2M3.5 3.5l.5 9h6l.5-9M5.8 6v4M8.2 6v4"/></svg>';
 const cp = v => `<span class="cp" role="button" tabindex="0" title="copy" aria-label="copy ${v}" data-copy="${v}">${COPY}</span>`;
 async function copyClick(e) {
   const el = e.target.closest('.cp');
@@ -954,6 +956,11 @@ function rcpRow(d, e) {
   const log = revoked ? logFor('revoked', e.addr) : logFor('claimed', e.addr);
   const strictPast = d.snap.strict && BigInt(d.snap.deadline) !== 0n && BigInt(now()) > BigInt(d.snap.deadline);
   const word = v.k === 'open' && strictPast ? 'deadline passed' : v.k === 'claimed' ? 'claimed' : v.k === 'revoked' ? 'revoked' : v.k === 'open' ? 'claimable' : v.k === 'none' ? 'nothing listed' : v.text;
+  /* An entry's `allocated` is its total, claimed part included. The row's figure is what its status
+     word is about: what is still to take while anything is, and what was taken once nothing is.
+     A row with both says the claimed part beside the word, so no figure stands for two things. */
+  const taken = BigInt(e.claimed), due = BigInt(e.allocated) - taken;
+  const part = due > 0n && taken > 0n ? ` · ${esc(amt(d, taken))} already claimed` : '';
   const cls = v.k === 'open' && strictPast ? 'err' : stCls(v.k);
   const was = revoked ? revokedAmount(e.addr) : null;
   /* `claimFor` is the owner's alone and pays the listed address (decisions 9 and 27): the recourse for
@@ -965,8 +972,8 @@ function rcpRow(d, e) {
   const ed = OWNS() && !d.snap.frozen && v.k !== 'none'
     ? ` · <button class="link" data-ed="set:${e.addr}">set</button>` + (!revoked && BigInt(e.allocated) > BigInt(e.claimed) ? ` · <button class="link" data-ed="revoke:${e.addr}">revoke</button>` : '') : '';
   return row(`${glyph(e)}${ext('address', e.addr, short(e.addr))}${cp(e.addr)}${you ? '<span class="nt"> — you</span>' : ''}`,
-    `<span class="st ${cls}">${esc(word)}</span>${since(log)}${cf}${ed}`,
-    revoked ? (was == null ? '—' : esc(amt(d, was))) : v.k === 'none' ? '—' : esc(amt(d, e.allocated)),
+    `<span class="st ${cls}">${esc(word)}</span>${part}${since(log)}${cf}${ed}`,
+    revoked ? (was == null ? '—' : esc(amt(d, was))) : v.k === 'none' ? '—' : esc(amt(d, due > 0n ? due : taken)),
     'rcp' + (you ? ' you' : '') + (revoked ? ' revoked' : ''));
 }
 /* The table, one `snapshot(offset, PAGE)` page at a time (#41). Folded by default: a recipient's
@@ -999,9 +1006,7 @@ function meta(d) {
     : `${dateText(dl)} · ${left} left`;
   /* The last `OperatorSet` per address wins: a cleared operator is not one. The list is only as deep
      as the logs read, so short of the drop's first block it says so. */
-  const last = new Map();
-  for (const a of S.acts || []) if (a.kind === 'operator') last.set(String(a.who).toLowerCase(), a);
-  const ops = [...last.values()].filter(a => a.on).map(a => a.who);
+  const ops = operatorsNow();
   return '<div class="meta">'
     + `<div><div class="k">token</div><div class="v">${d.snap.token === ZERO ? 'ETH' : ext('address', d.snap.token, esc(d.unit ? d.unit.symbol : short(d.snap.token)))}</div></div>`
     + `<div><div class="k">owner</div><div class="v">${ext('address', d.snap.owner, esc(short(d.snap.owner)))}${isYou(d.snap.owner) ? ' · you' : ''}</div></div>`
@@ -1031,10 +1036,14 @@ function claimHTML(d) {
   if (v.k === 'disconnected') return '<p class="yours">connect a wallet to see what is yours here.</p>';
   if (v.k === 'none') return OWNS() ? '' : `<p class="yours">nothing is listed here for ${esc(short(ACC))}. If you expect to be, ask whoever runs the drop: this page cannot add you.</p>`;
   const amtCls = v.k === 'open' ? ' ac' : '';
+  /* An entry claimed in part: the earlier claim's age and transaction belong to the claimed part,
+     not to the verdict on what is left. */
+  const part = !!e && due > 0n && BigInt(e.claimed) > 0n;
   let h = `<div class="claim"><div class="hd"><div>${eyebrow(`your claim · ${esc(short(ACC))}`)}`
-    + `<span class="verdict${v.cls ? ' ' + v.cls : ''}">${esc(v.text)}${since(log)}</span>`
+    + `<span class="verdict${v.cls ? ' ' + v.cls : ''}">${esc(v.text)}${part ? '' : since(log)}</span>`
     + `</div><div class="amt${amtCls}">${amount}</div></div>`;
   if (v.warn) h += `<div class="status warn">${esc(v.warn)}</div>`;
+  if (part) h += `<div class="status">you have already claimed ${esc(amt(d, e.claimed))} of this entry's ${esc(amt(d, e.allocated))}${since(log)}; ${esc(amt(d, due))} is what is left to claim.</div>`;
   if (v.k === 'open') {
     h += `<div class="acts">${sctl('claim', 'Claim (1 transaction)', { to: d.addr, sig: 'claim()', args: () => [], label: 'claim', sm: false })}`
       + `<span class="status">you pay the gas; the drop sends ${esc(amt(d, due))} to ${esc(short(ACC))} in the same transaction</span></div>`
@@ -1573,6 +1582,14 @@ function paintLogBuilt(d) {
   if (led) { led.innerHTML = ledger(d); bindLedger(d); }
   const ops = document.getElementById('meta-slot');
   if (ops) ops.innerHTML = meta(d);
+  /* The operators accordion is painted with the owner's section, before the logs it lists from
+     have been read, so it is painted again here. What was typed and whether it was open are state. */
+  const acc = document.getElementById('ops');
+  if (acc) {
+    const typing = document.activeElement && document.activeElement.id === 'o-op';
+    acc.outerHTML = opsHTML(d); bindOps();
+    if (typing) document.getElementById('o-op').focus();
+  }
   bindOlder();
   bindWrites(reloadDrop);
   nameSweep();
@@ -1856,9 +1873,20 @@ function detail(d) {
 /* After a write lands the view is re-read as the refresh control re-reads it (Rake, 2160–2163): the
    head and the day floor are pulled again, or the history stops at the block before the write and
    its own row is missing until a manual refresh. */
+/* The operators the logs show as allowed now. The last `OperatorSet` per address wins: a cleared
+   operator is not one. Only as deep as the logs read (`readWhole()`). */
+function operatorsNow() {
+  const last = new Map();
+  for (const a of S.acts || []) if (a.kind === 'operator') last.set(String(a.who).toLowerCase(), a);
+  return [...last.values()].filter(a => a.on).map(a => a.who);
+}
 function reloadDrop(w, ok) {
   const tok = ROUTE, addr = S.drop.addr;
+  /* A landed write closes what was opened to send it and clears what was typed: the page that
+     comes back is the drop as it now stands, not a form still holding the last request. A batch
+     that stopped part-way keeps the editor, so what did not land can be sent again. */
   if (w && w.done) w.done(ok);
+  if (ok) resetOwnerUI();
   HEAD = null; DAYFLOOR = null; DAY_EXACT = true;
   track((async () => {
     try {
@@ -1977,19 +2005,19 @@ const prows = (rows, note, right) => (rows.length ? `<div class="erows">${rows.m
 const paste = (id, key, lab, ph, help) => field(lab, `<textarea id="${id}" class="paste" rows="5" aria-label="${lab}" placeholder="${ph}">${esc(ED[key])}</textarea>`, help);
 function setHTML(d) {
   const st = setState(d), s = Model.solvency(d.snap);
-  const n = Math.max(1, st.rows.length), many = VIEW === 'vault' && n > 1;
+  const n = Math.max(1, Model.chunk(st.rows, S.cap).length), many = VIEW === 'vault' && n > 1;
   const sign = st.net < 0n ? '−' : '+', abs = st.net < 0n ? -st.net : st.net;
   const eg = d.snap.token === ZERO ? ['0.005', '0.01'] : ['120', '80'];
-  /* The contract changes one row per call, so a paste is one transaction per line. Rows that give
-     back go first: each call must leave the drop solvent on its own, and the total can be covered
-     only by what an earlier line returned. */
-  const order = () => [...st.rows].sort((a, b) => (a.net < b.net ? -1 : a.net > b.net ? 1 : 0)).map(r => [r.addr, r.amount]);
-  return paste('s-text', 'stext', 'rows to change', `0x… ${eg[0]}&#10;0x… ${eg[1]}`, `Paste from a sheet. New amounts in ${esc(unitWord(d))}.`)
-    + prows(st.rows, r => (r.was == null ? '' : `now ${amt(d, r.was)}`), r => (r.amount > 0n ? esc(amt(d, r.amount)) : '—'))
+  /* The contract judges a batch on its total (decision 28), so order matters only across batches:
+     rows that give back go first, because each transaction must leave the drop solvent on its own
+     and a later batch can be covered only by what an earlier one returned. */
+  const order = () => Model.chunk([...st.rows].sort((a, b) => (a.net < b.net ? -1 : a.net > b.net ? 1 : 0)), S.cap).map(c => [c.map(r => r.addr), c.map(r => r.amount)]);
+  return paste('s-text', 'stext', 'rows to change', `0x… ${eg[0]}&#10;0x… ${eg[1]}`, `Paste from a sheet. Each amount, in ${esc(unitWord(d))}, is the entry's new total, counting what it has already claimed.`)
+    + prows(st.rows, r => (r.was == null ? '' : `total now ${amt(d, r.was)}` + (r.claimed > 0n ? ` · ${amt(d, r.claimed)} claimed · ${amt(d, r.due)} claimable after` : '')), r => (r.amount > 0n ? esc(amt(d, r.amount)) : '—'))
     + `<div class="solv"><div><div class="k">net change</div><b>${st.net ? sign : ''}${esc(amt(d, abs))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b></div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.net))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
-    + (n > 1 ? `<div class="help">${n} rows are ${n} transactions, sent in turn — the contract changes one row per call</div>` : '')
-    + `<div class="acts">${wctl('set', `Set (${n} transaction${n === 1 ? '' : 's'})`, { to: d.addr, sig: 'set(address,uint256)', label: 'set', locked: !st.ok || many, batches: order, done: ok => { if (ok) ED.stext = ''; } })}`
-    + `<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? 'a vault submits one transaction at a time — paste one line' : st.why)}</span></div>`;
+    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap} — add's cap; set's own per-entry cost is unmeasured</div>` : '')
+    + `<div class="acts">${wctl('set', `Set (${n} transaction${n === 1 ? '' : 's'})`, { to: d.addr, sig: 'set(address[],uint256[])', label: 'set', locked: !st.ok || many, batches: order, done: ok => { if (ok) ED.stext = ''; } })}`
+    + `<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? `a vault submits one transaction at a time — paste at most ${S.cap} lines` : st.why)}</span></div>`;
 }
 function revokeHTML(d) {
   const st = revState(d);
@@ -2038,11 +2066,17 @@ const opAddr = () => {
 };
 function opsHTML(d) {
   if (d.snap.frozen) return '';
-  return `<details class="danger" id="ops"${OPSOPEN ? ' open' : ''}><summary>operators</summary>`
-    + '<p class="help">An operator may call <code>credit</code> — list a recipient with the funds attached — and nothing else. Freezing the table cuts every operator off.</p>'
-    + `<div class="field"><input id="o-op" aria-label="operator" placeholder="0x… or a name" value="${esc(OP_IN)}"><div class="res" id="o-opres"></div></div>`
-    + `<div class="acts">${wctl('opon', 'allow', { to: d.addr, sig: 'setOperator(address,bool)', args: () => [opAddr(), true], label: 'setOperator' })}`
-    + `${wctl('opoff', 'clear', { to: d.addr, sig: 'setOperator(address,bool)', args: () => [opAddr(), false], label: 'setOperator', sec: true })}</div>`
+  const ops = operatorsNow(), whole = readWhole();
+  /* One row per operator with its own delete; the field under them adds one address per
+     transaction. An operator set before the logs read so far has no row until `load older` reads it. */
+  const rows = ops.map(o => `<div class="oprow"><span>${ext('address', o, esc(short(o)))}${cp(o)}</span>${wctl('opoff-' + o.toLowerCase(), `remove operator ${short(o)}`, { to: d.addr, sig: 'setOperator(address,bool)', args: () => [o, false], label: 'remove operator', icon: TRASH })}</div>`).join('');
+  return `<details class="danger" id="ops"${OPSOPEN ? ' open' : ''}><summary>operators${ops.length ? ` · ${ops.length}` : ''}</summary>`
+    + '<p class="help">An operator may call <code>credit</code> — list a recipient with the funds attached — and nothing else. A drop can have any number of them. Freezing the table cuts every operator off.</p>'
+    + (rows ? `<div class="oprows">${rows}</div>` : `<p class="help">${whole ? 'This drop has no operators.' : 'No operator in the history read so far.'}</p>`)
+    + (whole ? '' : '<p class="help">This list comes from the history read so far; an operator set earlier appears once <b>load older</b>, under the activity, has read back to it.</p>')
+    + `<div class="field"><input id="o-op" aria-label="operator address" placeholder="0x… or a name" value="${esc(OP_IN)}"><div class="res" id="o-opres"></div></div>`
+    + `<div class="acts">${wctl('opon', 'add operator', { to: d.addr, sig: 'setOperator(address,bool)', args: () => [opAddr(), true], label: 'add operator' })}</div>`
+    + '<p class="help">One address per transaction. To add another, open this again after the first lands.</p>'
     + '</details>';
 }
 /* The contract is two-step (decision 2): naming an address changes nothing until it accepts.
@@ -2114,6 +2148,14 @@ function ackChain(box, attr, get, set, ready) {
   box.onchange = e => { const i = e.target.dataset[attr]; if (i != null) apply(e.target.checked ? Number(i) + 1 : Number(i)); };
   return apply;
 }
+function bindOps() {
+  const g = id => document.getElementById(id), ops = g('ops');
+  if (!ops) return;
+  ops.ontoggle = () => { OPSOPEN = ops.open; };
+  const op = g('o-op'), res = g('o-opres');
+  op.oninput = () => { OP_IN = op.value; res.textContent = ''; };
+  op.onchange = async () => { if (isAddr(op.value.trim())) return; const a = await addrField(op.value, res); if (a) op.value = OP_IN = a; };
+}
 function bindOwner(d) {
   const g = id => document.getElementById(id);
   const repaintDrawer = (focusId, pos) => {
@@ -2132,13 +2174,7 @@ function bindOwner(d) {
   if (g('drawer-slot') && DRAWER) bindDrawer(d, repaintDrawer);
   const f = g('freeze');
   if (f) { f.ontoggle = () => { FOPEN = f.open; }; ackChain(f, 'fack', () => FACK, n => { FACK = n; }, () => true); }
-  const ops = g('ops');
-  if (ops) {
-    ops.ontoggle = () => { OPSOPEN = ops.open; };
-    const op = g('o-op'), res = g('o-opres');
-    op.oninput = () => { OP_IN = op.value; res.textContent = ''; };
-    op.onchange = async () => { if (isAddr(op.value.trim())) return; const a = await addrField(op.value, res); if (a) op.value = OP_IN = a; };
-  }
+  bindOps();
   const ow = g('ownership');
   if (ow) {
     ow.ontoggle = () => { OWNOPEN = ow.open; };

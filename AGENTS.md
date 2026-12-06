@@ -182,7 +182,14 @@ idiom. Runner's queues are Drop's first operator.
   repainting, never patching from the receipt. That re-read is pinned to the receipt's block and
   retried (`Model.settle`, from state-collection): an endpoint answers `latest` from a head that can
   trail the receipt, which once opened a just-created drop as "nothing is deployed there". Create
-  changes the hash only after the receipt and keeps the landed line across it.
+  changes the hash only after the receipt and keeps the landed line across it. A landed write also
+  resets the owner's section (`resetOwnerUI()` in `reloadDrop`): the drawer and the accordions close
+  and what was typed is cleared; a batch that stopped part-way keeps the editor. The operators
+  accordion lists each operator the logs show with its own delete icon, and adds one address a call.
+- **An entry's `allocated` is its total, claimed part included**, and `set` takes a total. The page
+  never shows that total as if it were claimable: a row's figure and the claim panel's are what is
+  left to take, an entry claimed in part says the claimed amount beside it, and the `set` editor
+  labels each line's total, claimed and claimable-after.
 - **Reads are the page's own, wallet or not** (Rake's read layer at `a5ab262`, its #375, #400 and
   #403): every read of this document's chain — state, code, headers, the head, the preflight, the
   receipt, names, the first history read — goes through `pageRead()`, this chain's `PUBLIC_RPC`

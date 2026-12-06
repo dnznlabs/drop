@@ -261,8 +261,11 @@ const Model = (() => {
       const e = rowOf(key);
       if (e === undefined) { row.wait = wait = true; return; }
       if (!listedRow(e)) { row.bad = 'never listed — add is the path for a new address'; return; }
-      if (amt < BigInt(e.claimed)) { row.bad = 'below what this row has already claimed — claimed is final'; return; }
+      if (amt < BigInt(e.claimed)) { row.bad = `below the ${say(BigInt(e.claimed))} this entry has already claimed — claimed is final`; return; }
       row.was = BigInt(e.allocated);
+      /* The amount is the entry's total, so what the recipient can still take is the rest. */
+      row.claimed = BigInt(e.claimed);
+      row.due = amt - row.claimed;
       row.net = amt - row.was;
       net += row.net;
     });
