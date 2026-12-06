@@ -28,7 +28,9 @@ idiom. Runner's queues are Drop's first operator.
 
 `make help` lists them. The ones that matter: `make init` (after every clone, through
 `devbox run --`, then check `.git/hooks/` holds `pre-commit` and `post-commit`), `make serve`,
-`make test`, `make addresses`, `make dapp-nodev && make chunks`, `make chain-doc`.
+`make test`, `make addresses`, `make dapp-nodev && make chunks`, `make chain-doc`, `make slither` (every result triaged in
+`SECURITY.md`; the table and `slither.db.json` change together, and the target refuses when their counts
+differ; regenerate with `devbox run -- slither . --triage-mode`).
 
 ## Conventions
 
@@ -72,6 +74,9 @@ idiom. Runner's queues are Drop's first operator.
   assertion guards the two things the check cannot see — a `testFuzz` row that crept back in while
   filtered out of the run, and the file drifting from the suite — and its row count is derived from
   `forge test --list --no-match-test 'testFuzz_'`, not hard-coded, since t03.
+- **Slither's compile rebuilds `out/` without the test artifacts**, so run `forge build --force` before
+  any test count or `forge snapshot --check` that follows a `make slither`. It costs wall time, not a
+  wrong answer: forge rebuilds what is missing. CI orders `slither` last for that reason.
 - CI greps the build log for both `warning[` (forge lint) and `Warning (` (solc); the second was
   missing from the fragment and is what lets a solc deprecation through. Keep both.
 - Run `forge build --force` immediately before any test count or `forge snapshot --check`, and never

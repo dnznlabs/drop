@@ -416,6 +416,70 @@
           "store_path": "/nix/store/ww9gzfj2wala8hygmavjhbyvmk0270m5-serve-14.2.6"
         }
       }
+    },
+    "slither-analyzer@0.11.5": {
+      "last_modified": "2026-10-16T02:15:57Z",
+      "resolved": "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4#slither-analyzer",
+      "source": "devbox-search",
+      "version": "0.11.5",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/90bi6nyqmyzv2f5njbj2hp7zsz6rsqdr-python3.14-slither-analyzer-0.11.5",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/3xly3lxf13hgvpx74sgqgbdmjai61smq-python3.14-slither-analyzer-0.11.5-dist"
+            }
+          ],
+          "store_path": "/nix/store/90bi6nyqmyzv2f5njbj2hp7zsz6rsqdr-python3.14-slither-analyzer-0.11.5"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/8w8w7cvz4hp5rwqj4x7jmlkmxaxbvbll-python3.14-slither-analyzer-0.11.5",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/kagbkazxh81naxcav4q3d80j9firm0mq-python3.14-slither-analyzer-0.11.5-dist"
+            }
+          ],
+          "store_path": "/nix/store/8w8w7cvz4hp5rwqj4x7jmlkmxaxbvbll-python3.14-slither-analyzer-0.11.5"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/j9f4r19n86z93777gz59h6zdfpkcjwyg-python3.13-slither-analyzer-0.11.5",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/rka4z1789asfwgrrbg2595nj5ahsvy26-python3.13-slither-analyzer-0.11.5-dist"
+            }
+          ],
+          "store_path": "/nix/store/j9f4r19n86z93777gz59h6zdfpkcjwyg-python3.13-slither-analyzer-0.11.5"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/1c9zzkw07n3bhkz4xx00l26849paagzq-python3.14-slither-analyzer-0.11.5",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/5sjrlw19b5yg6brvy74mdbvfayap2983-python3.14-slither-analyzer-0.11.5-dist"
+            }
+          ],
+          "store_path": "/nix/store/1c9zzkw07n3bhkz4xx00l26849paagzq-python3.14-slither-analyzer-0.11.5"
+        }
+      }
     }
   }
 }
