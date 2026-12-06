@@ -172,11 +172,12 @@ const Model = (() => {
      the unit allows, or empty — an empty seed field sends nothing, and the caller decides that. */
   function units(text, decimals) {
     const s = String(text == null ? '' : text).trim();
-    if (!/^\d+(\.\d+)?$/.test(s)) return null;
+    /* `.5` and `5.` are what a sheet exports and a hand types; both are read as written. */
+    if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
     const [whole, frac = ''] = s.split('.');
     const k = Number(decimals);
     if (frac.length > k) return null;
-    return BigInt(whole) * 10n ** BigInt(k) + BigInt((frac + '0'.repeat(k)).slice(0, k) || '0');
+    return BigInt(whole || '0') * 10n ** BigInt(k) + BigInt((frac + '0'.repeat(k)).slice(0, k) || '0');
   }
 
   /** The sender's 20 bytes then `n` in the low 12 (decision 11). Rake's, verbatim. */
@@ -198,7 +199,7 @@ const Model = (() => {
       if (!/^0x[0-9a-fA-F]{40}$/.test(a)) { row.bad = 'not an address'; bad++; return row; }
       row.addr = Eth.checksum(a);
       const amt = units(v, decimals);
-      if (amt == null && /^\d+\.\d+$/.test(v)) { row.bad = "more decimals than this drop's unit allows"; bad++; return row; }
+      if (amt == null && /^\d*\.\d+$/.test(v)) { row.bad = "more decimals than this drop's unit allows"; bad++; return row; }
       if (amt == null || amt === 0n) { row.bad = 'needs an amount above zero'; bad++; return row; }
       row.amount = amt;
       const key = a.toLowerCase();
@@ -218,6 +219,82 @@ const Model = (() => {
     const ok = !why;
     if (ok) why = `${rows.length} new entr${rows.length === 1 ? 'y' : 'ies'} · ${say(need)} from the surplus`;
     return { rows, ok, why, need };
+  }
+
+  /* `set` and `revoke` name rows that exist, so their paste is judged against each row as the
+     contract holds it: `rowOf(key)` answers the lowercased address with its entry, or `undefined`
+     until `allocationOf` has been read, which holds the batch (`wait`) rather than guessing. A row
+     that was never listed reads as zeros. Refusals are the contract's, in its order. */
+  const listedRow = e => BigInt(e.allocated) !== 0n || BigInt(e.claimed) !== 0n || BigInt(e.revokedAt) !== 0n;
+  const pasted = (text, each) => {
+    const seen = new Set();
+    return String(text == null ? '' : text).split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+      const [a = '', v = ''] = line.split(/[,\s;\t]+/);
+      const row = { addr: a, amount: 0n };
+      if (!/^0x[0-9a-fA-F]{40}$/.test(a)) { row.bad = 'not an address'; return row; }
+      row.addr = Eth.checksum(a);
+      const key = a.toLowerCase();
+      if (seen.has(key)) { row.dup = true; return row; }
+      seen.add(key);
+      each(row, v, key);
+      return row;
+    });
+  };
+  const verdictOfPaste = (rows, empty) => {
+    const bad = rows.filter(r => r.bad).length;
+    if (!rows.length) return empty;
+    if (bad) return `${bad} line${bad === 1 ? '' : 's'} cannot be sent`;
+    if (rows.some(r => r.dup)) return 'an address is on two lines';
+    return '';
+  };
+  /** A paste of `address amount` lines for `set`: each amount replaces its row's. `net` is what the
+      whole paste takes from the surplus, negative when it gives back. The contract changes one row
+      per transaction, so `rows` is also the order to send them in. */
+  function parseSet(text, decimals, rowOf, surplus, unit) {
+    const say = unit || (w => amount(w, null));
+    let net = 0n, wait = false;
+    const rows = pasted(text, (row, v, key) => {
+      const amt = units(v, decimals);
+      if (amt == null && /^\d*\.\d+$/.test(v)) { row.bad = "more decimals than this drop's unit allows"; return; }
+      if (amt == null || amt === 0n) { row.bad = 'needs an amount above zero'; return; }
+      row.amount = amt;
+      const e = rowOf(key);
+      if (e === undefined) { row.wait = wait = true; return; }
+      if (!listedRow(e)) { row.bad = 'never listed — add is the path for a new address'; return; }
+      if (amt < BigInt(e.claimed)) { row.bad = 'below what this row has already claimed — claimed is final'; return; }
+      row.was = BigInt(e.allocated);
+      row.net = amt - row.was;
+      net += row.net;
+    });
+    const free = BigInt(surplus || 0);
+    let why = verdictOfPaste(rows, 'paste addresses and new amounts, one pair per line');
+    let cls = why && rows.length ? 'bad' : '';
+    if (!why && wait) { why = 'reading the rows…'; cls = 'warn'; }
+    else if (!why && net > free) { why = shortBy(say(net - free)); cls = 'bad'; }
+    const ok = !why;
+    if (ok) why = `${rows.length} row${rows.length === 1 ? '' : 's'} · ${net < 0n ? `${say(-net)} back to the surplus` : `${say(net)} from the surplus`}`;
+    return { rows, ok, why, cls, net };
+  }
+  /** A paste of addresses for `revoke`, one per line; anything after the address is ignored. `back`
+      is what returns to the surplus. */
+  function parseRevoke(text, rowOf, unit) {
+    const say = unit || (w => amount(w, null));
+    let back = 0n, wait = false;
+    const rows = pasted(text, (row, v, key) => {
+      const e = rowOf(key);
+      if (e === undefined) { row.wait = wait = true; return; }
+      if (!listedRow(e)) { row.bad = 'never listed'; return; }
+      const due = BigInt(e.allocated) - BigInt(e.claimed);
+      if (due === 0n) { row.bad = BigInt(e.revokedAt) !== 0n ? 'already revoked' : 'claimed in full — nothing left to revoke'; return; }
+      row.amount = due;
+      back += due;
+    });
+    let why = verdictOfPaste(rows, 'paste the addresses to revoke, one per line');
+    let cls = why && rows.length ? 'bad' : '';
+    if (!why && wait) { why = 'reading the rows…'; cls = 'warn'; }
+    const ok = !why;
+    if (ok) why = `${rows.length} entr${rows.length === 1 ? 'y' : 'ies'} · ${say(back)} back to the surplus`;
+    return { rows, ok, why, cls, back };
   }
 
   /** `rows` cut into arrays of at most `cap`, in order. */
@@ -417,6 +494,6 @@ const Model = (() => {
     return false;
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref };
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref };
 })();
 export default Model;

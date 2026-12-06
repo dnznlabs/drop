@@ -912,21 +912,22 @@ function bar(d, cls) {
     + (empty ? '' : `<span class="alloc" style="width:${s.allocatedPct}%"></span><span class="claimed" style="width:${s.claimedPct}%"></span>`)
     + '</div>';
 }
-/* Four ticks. `listed` is the contract's own count; `claimed` counts page rows, so on a drop longer
-   than the page the tick says which figure it is rather than quietly meaning the page. */
+/* The bar's legend, in the bar's order: claimed, unclaimed, surplus, and funded, which is their sum.
+   `unclaimed` and `surplus` are the contract's own figures at any size; `claimed` is summed over the
+   page, so on a drop longer than the page that tick, and funded with it, says which figure it is. */
 function ticks(d) {
   const s = Model.solvency(d.snap), page = d.snap.page;
-  const listed = Number(d.snap.count), done = page.filter(e => BigInt(e.claimed) > 0n).length;
-  const partial = listed > page.length;
+  const partial = Number(d.snap.count) > page.length;
   /* `funded` is a sum the chain does not hold — `balance + claimed`, what the drop still has plus
      what it has already paid out — so the tick names both terms rather than leaving a figure that
      matches no single read. */
   const fundedTitle = `balance ${amt(d, d.snap.balance)} + claimed ${amt(d, s.claimed)}`;
+  const sw = k => `<span class="glyph c ${k}"></span>`;
   return '<div class="ticks rt">'
+    + `<div class="tick"><b class="ac">${esc(amt(d, s.claimed))}</b> <span class="nm">${sw('claimed')}claimed${partial ? ` <span class="of">of the first ${page.length}</span>` : ''}</span></div>`
+    + `<div class="tick" title="listed and not yet claimed"><b>${esc(amt(d, d.snap.unclaimed))}</b> <span class="nm">${sw('owed')}unclaimed</span></div>`
+    + `<div class="tick" title="held beyond what is listed: what the owner may still list, or sweep"><b>${esc(amt(d, s.surplus))}</b> <span class="nm">${sw('')}surplus</span></div>`
     + `<div class="tick" title="${esc(fundedTitle)}"><b>${esc(amt(d, s.funded))}</b> <span class="nm">funded</span></div>`
-    + `<div class="tick"><b>${esc(amt(d, s.allocated))}</b> <span class="nm">allocated</span></div>`
-    + `<div class="tick"><b class="ac">${esc(amt(d, s.claimed))}</b> <span class="nm">claimed${partial ? ` <span class="of">of the first ${page.length}</span>` : ''}</span></div>`
-    + `<div class="tick"><b>${done}<span class="of">/${listed}</span></b> <span class="nm">recipients claimed</span></div>`
     + '</div>';
 }
 
@@ -959,8 +960,12 @@ function rcpRow(d, e) {
      a recipient who asks, so only the owner's page carries the button. */
   const cf = OWNS() && v.k === 'open' && !strictPast
     ? ` · ${(WRITES.set('cf:' + e.addr, { to: d.addr, sig: 'claimFor(address)', args: () => [e.addr], label: 'claimFor' }), `<button class="link" data-send="cf:${e.addr}">claim for them</button>`)}` : '';
+  /* The owner's own row links into the editor: `set` for any listed row, `revoke` while something is
+     unclaimed. Bound once, on the view (`detail`). */
+  const ed = OWNS() && !d.snap.frozen && v.k !== 'none'
+    ? ` · <button class="link" data-ed="set:${e.addr}">set</button>` + (!revoked && BigInt(e.allocated) > BigInt(e.claimed) ? ` · <button class="link" data-ed="revoke:${e.addr}">revoke</button>` : '') : '';
   return row(`${glyph(e)}${ext('address', e.addr, short(e.addr))}${cp(e.addr)}${you ? '<span class="nt"> — you</span>' : ''}`,
-    `<span class="st ${cls}">${esc(word)}</span>${since(log)}${cf}`,
+    `<span class="st ${cls}">${esc(word)}</span>${since(log)}${cf}${ed}`,
     revoked ? (was == null ? '—' : esc(amt(d, was))) : v.k === 'none' ? '—' : esc(amt(d, e.allocated)),
     'rcp' + (you ? ' you' : '') + (revoked ? ' revoked' : ''));
 }
@@ -986,7 +991,7 @@ function ledger(d) {
     + fold + '</div>';
 }
 function meta(d) {
-  const s = Model.solvency(d.snap), dl = Number(d.snap.deadline);
+  const dl = Number(d.snap.deadline);
   const passed = dl !== 0 && now() > dl;
   const left = dl ? dur(Math.max(0, dl - now())) : '';
   const dlText = !dl ? 'none — claims stay open'
@@ -1000,18 +1005,16 @@ function meta(d) {
   return '<div class="meta">'
     + `<div><div class="k">token</div><div class="v">${d.snap.token === ZERO ? 'ETH' : ext('address', d.snap.token, esc(d.unit ? d.unit.symbol : short(d.snap.token)))}</div></div>`
     + `<div><div class="k">owner</div><div class="v">${ext('address', d.snap.owner, esc(short(d.snap.owner)))}${isYou(d.snap.owner) ? ' · you' : ''}</div></div>`
-    + `<div><div class="k">table</div><div class="v${d.snap.frozen ? ' frozen' : ''}">${d.snap.frozen ? 'frozen — no further changes' : 'open — the owner may add, set and revoke'}</div></div>`
+    + `<div><div class="k">table</div><div class="v${d.snap.frozen ? ' frozen' : ''}">${d.snap.frozen ? 'frozen — no further changes' : 'open — the owner can still change it'}</div></div>`
     + `<div><div class="k">deadline</div><div class="v${passed ? ' amber' : ''}">${esc(dlText)}</div></div>`
-    + `<div><div class="k">unclaimed</div><div class="v">${esc(amt(d, d.snap.unclaimed))}</div></div>`
-    + `<div><div class="k">surplus</div><div class="v">${esc(amt(d, s.surplus))}</div></div>`
     + (ops.length ? `<div><div class="k">operators</div><div class="v">${ops.map(o => ext('address', o, esc(short(o)))).join(', ')} · may credit, nothing else${readWhole() ? '' : ' · from the logs read so far'}</div></div>` : '')
     + '</div>';
 }
 
 /* ---- the claim panel, read side -------------------------------------------------------------- */
-const CANNOT = '<div class="cannot"><b>what a claim cannot do</b>take anything from you — claim() carries no value, needs no approval, and moves exactly what is listed for you · pay anyone else — the amount goes to the listed address, whoever sends the claim · be changed by this page — the table is the contract\'s, read from it directly</div>';
-/* One question for one person: what is yours here. Always under the ticks, never dismissable, and
-   every state reachable by a read alone. The claiming state is `tx()`'s three lines in `#txs`;
+/* One question for one person: what is yours here. Under the ticks, and every state reachable by a
+   read alone. A box only for an address the table lists: nobody connected and nobody listed are one
+   quiet line, and the owner, who is not looking for a claim, gets the manage section instead. The claiming state is `tx()`'s three lines in `#txs`;
    `PayFailed` reaches the page at the preflight, so the panel still reads claimable under it. */
 function claimHTML(d) {
   const v = verdictOf(d, d.mine);
@@ -1025,28 +1028,27 @@ function claimHTML(d) {
     : v.k === 'claimed' ? esc(amt(d, e.claimed))
     : BigInt(e.allocated) === 0n ? '—'
     : esc(amt(d, due));
-  const amtCls = v.k === 'open' ? ' ac' : v.k === 'none' || v.k === 'disconnected' ? ' dim' : '';
-  const label = ACC ? `your allocation · allocationOf(${short(ACC)})` : 'your allocation';
-  let h = `<div class="claim"><div class="hd"><div>${eyebrow(label)}`
+  if (v.k === 'disconnected') return '<p class="yours">connect a wallet to see what is yours here.</p>';
+  if (v.k === 'none') return OWNS() ? '' : `<p class="yours">nothing is listed here for ${esc(short(ACC))}. If you expect to be, ask whoever runs the drop: this page cannot add you.</p>`;
+  const amtCls = v.k === 'open' ? ' ac' : '';
+  let h = `<div class="claim"><div class="hd"><div>${eyebrow(`your claim · ${esc(short(ACC))}`)}`
     + `<span class="verdict${v.cls ? ' ' + v.cls : ''}">${esc(v.text)}${since(log)}</span>`
     + `</div><div class="amt${amtCls}">${amount}</div></div>`;
   if (v.warn) h += `<div class="status warn">${esc(v.warn)}</div>`;
   if (v.k === 'open') {
     h += `<div class="acts">${sctl('claim', 'Claim (1 transaction)', { to: d.addr, sig: 'claim()', args: () => [], label: 'claim', sm: false })}`
-      + `<span class="status">you pay the gas; the drop sends ${esc(amt(d, due))} to ${esc(short(ACC))} in the same transaction</span></div>`;
+      + `<span class="status">you pay the gas; the drop sends ${esc(amt(d, due))} to ${esc(short(ACC))} in the same transaction</span></div>`
+      + '<div class="cannot">a claim takes nothing from you: no value, no approval, and it can pay only the listed address.</div>';
   } else if (v.k === 'claimed') {
     h += `<div class="acts"><span class="status">done. ${esc(amt(d, e.claimed))} went to ${esc(short(ACC))}; a claim is final and the entry stays in the table as the record.</span></div>`;
-  } else if (v.k === 'none') {
-    h += '<div class="acts"><span class="status">if you expect to be here, check with whoever runs the drop — the table above is the whole list, and nothing on this page can add you to it.</span></div>';
   }
-  return h + CANNOT + '</div>';
+  return h + '</div>';
 }
 
 /* ---- the shared body ------------------------------------------------------------------------- */
-/* The featured block is not a reduced view: both routes render the bar, the ticks and the rows from
-   one place, and the detail page adds the eyebrow, the heading, the panel, the meta and the logs. */
-const dropBody = (d, rows) => bar(d) + ticks(d)
-  + (rows ? `<div class="ledger" style="margin-top:12px">${d.snap.page.slice(0, rows).map(e => rcpRow(d, e)).join('')}</div>` : '');
+/* Both routes render the bar and its ticks from one place. The featured block stops there: it is
+   the widget's stand-in, and neither lists a recipient; the table is the drop page's. */
+const dropBody = d => bar(d) + ticks(d);
 /* ---- the drop path, wide and tall ------------------------------------------------------------ */
 /* Verbatim from the mockup: pure geometry, no data, and the page's own tints. */
 const FLOW = (() => {
@@ -1658,8 +1660,8 @@ function landing() {
   const d = S.drop;
   const side = !d ? notice('could not read the featured drop.', 'err') : (() => {
     const n = Number(d.snap.count);
-    return `<div id="featured" class="featured">${eyebrow(`featured · ${esc(d.snap.name)}`)}${dropBody(d, 3)}`
-      + `<div class="status" style="margin-top:8px">${n} recipient${n === 1 ? '' : 's'} · ${esc(amt(d, d.snap.unclaimed))} unclaimed · <a href="#/drops/${d.addr}">view the drop →</a></div></div>`;
+    return `<div id="featured" class="featured">${eyebrow(`featured · ${esc(d.snap.name)}`)}${dropBody(d)}`
+      + `<div class="status" style="margin-top:8px">${n} recipient${n === 1 ? '' : 's'} · <a href="#/drops/${d.addr}">view the drop →</a></div></div>`;
   })();
   V.innerHTML = `<div class="landing"><div class="hero"><div>
   <h1>A table of who gets what, that pays on request.</h1>
@@ -1798,13 +1800,18 @@ async function lookup(d) {
   const g = id => document.getElementById(id);
   const lk = g('lk'), res = g('lk-res'), slot = g('lk-row');
   const asked = S.lk = lk.value.trim();
+  /* A lookup stands in for the list, as a search does: its one row where the rows were, and a way back. */
+  const list = on => { const l = g('ledger-slot'); if (l) l.hidden = !on; };
   slot.innerHTML = '';
+  list(true);
   const a = await addrField(asked, res);
   if (!a || S.lk !== asked) return;
   try {
     const [t] = await call(d.addr, 'allocationOf(address)', [a], [Model.ENTRY_T]);
     if (S.lk !== asked || !g('lk-row')) return;
-    g('lk-row').innerHTML = `<div class="ledger">${rcpRow(d, asEntry(t))}</div>`;
+    g('lk-row').innerHTML = `<div class="ledger">${rcpRow(d, asEntry(t))}</div><div class="pager"><button class="link" id="lk-clear">clear — back to the list</button></div>`;
+    list(false);
+    g('lk-clear').onclick = () => { S.lk = lk.value = ''; g('lk-row').innerHTML = ''; list(true); };
     bindWrites(reloadDrop);
     nameSweep();
   } catch (e) { res.textContent = 'could not read that row — ' + (e.message || String(e)); res.classList.add('bad'); }
@@ -1818,21 +1825,25 @@ function detail(d) {
   V.innerHTML = '<div class="drop">'
     + eyebrow(`${ext('address', d.addr, short(d.addr))}${cp(d.addr)} · ${cname(CFG.chainId)}`)
     + `<h1>${esc(d.snap.name)}</h1>`
+    + `<div id="meta-slot">${meta(d)}</div>`
     + dropBody(d)
     + `<div id="claim-slot">${claimHTML(d)}</div>`
-    + `<div class="sechead" style="margin-top:28px"><b>recipients</b><span>${Number(d.snap.count)} listed · ${claimedN} claimed · ${revokedN} revoked${Number(d.snap.count) > page.length ? ` in the first ${page.length}` : ''} — the table as the contract holds it</span></div>`
+    + `<div id="txs">${S.txLine}</div>`
+    + manageHTML(d)
+    + `<div class="sechead"><b>recipients</b><span>${Number(d.snap.count)} listed · ${claimedN} claimed · ${revokedN} revoked${Number(d.snap.count) > page.length ? ` in the first ${page.length}` : ''}</span></div>`
     + `<div class="field lookup"><input id="lk" aria-label="look up an address" placeholder="look up an address — 0x… or a name" value="${esc(S.lk)}"><div class="res" id="lk-res"></div><div id="lk-row"></div></div>`
     + `<div id="ledger-slot">${ledger(d)}</div>`
-    + `<div id="meta-slot">${meta(d)}</div>`
-    + `<div id="txs">${S.txLine}</div>`
-    + ownerBar(d)
-    + `<div id="drawer-slot">${DRAWER && OWNS() && !d.snap.frozen ? drawerHTML(d) : ''}</div>`
-    + (OWNS() ? freezeHTML(d) + opsHTML(d) + ownershipHTML(d) : '')
     /* The head says what was read, not what exists (Rake's `dayHead`): a day deep until a press
        reaches the drop's first block. */
     + `<div class="sechead"><b>activity</b><span id="acts-head">${dayHead('every seed, add, set, revoke, claim and sweep')}</span></div>`
     + `<div id="acts">${S.acts ? actsHTML(d) : '<div class="notice">reading the logs…</div>'}</div>`
     + '</div>';
+  V.onclick = ev => {
+    const b = ev.target.closest && ev.target.closest('[data-ed]');
+    if (!b || S.drop !== d || !document.getElementById('drawer-slot')) return;
+    const [mode, addr] = b.dataset.ed.split(':');
+    editRow(d, mode, addr);
+  };
   bindLedger(d);
   bindOwner(d);
   bindOlder();
@@ -1860,6 +1871,7 @@ function reloadDrop(w, ok) {
       const tbl = await tblAt(d, at);
       if (tok !== ROUTE) return;
       S.drop = d; VIEW = view; S.tbl = tbl;
+      if (ED) ED.rows = new Map();
       if (got) { S.acts = got.acts; S.h = got.h; }
       detail(d);
       if (!got) { const slot = document.getElementById('acts'); if (slot) slot.innerHTML = notice('history unavailable', 'err'); }
@@ -1874,7 +1886,10 @@ function reloadDrop(w, ok) {
    what the owner typed. A different drop resets all of it (`resetOwnerUI`, from `route`). */
 let DRAWER = false, ED = null, SEED_IN = '0.05', FACK = 0, FOPEN = false, OPSOPEN = false, OP_IN = '';
 let ACK = 0, OWNMODE = 'transfer', OWNER_IN = '', OWNOPEN = false;
-const newEd = () => ({ mode: 'add', text: '', sA: '', sV: '', sRow: null, rv: [] });
+/* One paste per verb. `rows` is each named address's entry as `allocationOf` answered it, which is
+   what `set` and `revoke` are judged against; a landed write empties it. */
+const newEd = () => ({ mode: 'add', text: '', stext: '', rtext: '', rows: new Map(), reading: new Set() });
+const TEXT = { add: 'text', set: 'stext', revoke: 'rtext' };
 function resetOwnerUI() { DRAWER = false; ED = null; SEED_IN = '0.05'; FACK = 0; FOPEN = false; OPSOPEN = false; OP_IN = ''; ACK = 0; OWNMODE = 'transfer'; OWNER_IN = ''; OWNOPEN = false; }
 const ethIn = attrs => `<span class="ethin"><span aria-hidden="true">Ξ</span><input ${attrs} inputmode="decimal"></span>`;
 const field = (lab, input, help) => `<div class="field"><div class="lab">${lab}</div>${input}<div class="help">${help}</div></div>`;
@@ -1882,18 +1897,26 @@ const decOf = d => (d.unit ? d.unit.decimals : 18);
 /* The first snapshot page only: a drop past `PAGE` rows is M04's (#41), and the contract's own
    refusal is the net for a row this set does not see. */
 const listedOf = d => new Set(d.snap.page.map(e => String(e.addr).toLowerCase()));
-const dueOf = e => BigInt(e.allocated) - BigInt(e.claimed);
-const sentence = (sel, word) => Model.revertMessage(sel + (word == null ? '' : Eth.pad(word)), null);
 
-function ownerBar(d) {
+/* The owner's section, straight under what is theirs to claim: the everyday writes in one row, the
+   editor under it, and the rare, one-way ones folded. Nobody else is shown any of it. */
+function manageHTML(d) {
+  const head = t => `<div class="sechead"><b>manage</b><span>${t}</span></div>`;
   if (VIEW === 'pending') {
-    return `<div class="actions"><span class="status">you have been named the next owner of this drop</span>`
-      + sctl('accept', 'hold to accept ownership', { to: d.addr, sig: 'acceptOwnership()', args: () => [], label: 'acceptOwnership', hold: true }) + '</div>';
+    return '<div class="manage">' + head('you have been named the next owner of this drop')
+      + `<div class="actions">${sctl('accept', 'hold to accept ownership', { to: d.addr, sig: 'acceptOwnership()', args: () => [], label: 'acceptOwnership', hold: true })}</div></div>`;
   }
-  if (!OWNS()) return '<div class="actions"><span class="status">only the owner lists recipients · each recipient claims their own</span></div>';
+  if (!OWNS()) return '';
+  return '<div class="manage">'
+    + head(VIEW === 'vault' ? `you are a signer on ${ext('address', d.snap.owner, esc(short(d.snap.owner)))}, which owns this drop — every owner write is calldata to submit through it` : d.snap.frozen ? 'you own this drop · the table is frozen' : 'you own this drop')
+    + ownerBar(d)
+    + `<div id="drawer-slot">${DRAWER && !d.snap.frozen ? drawerHTML(d) : ''}</div>`
+    + freezeHTML(d) + opsHTML(d) + ownershipHTML(d) + '</div>';
+}
+function ownerBar(d) {
   const s = Model.solvency(d.snap), dl = Number(d.snap.deadline), passed = dl !== 0 && now() > dl;
   let h = '<div class="actions">';
-  if (!d.snap.frozen) h += `<button class="btn" id="o-add">${DRAWER ? 'Close' : 'Add recipients'}</button>`;
+  if (!d.snap.frozen) h += `<button class="btn" id="o-add">${DRAWER ? 'Close' : 'Manage recipients'}</button>`;
   if (d.snap.token === ZERO) {
     h += ethIn(`id="o-seed" class="narrow" aria-label="seed in ETH" value="${esc(SEED_IN)}"`)
       + sctl('seed', 'seed', {
@@ -1908,7 +1931,7 @@ function ownerBar(d) {
   if (passed && BigInt(d.snap.balance) > s.surplus) {
     h += wctl('sweepall', `sweep unclaimed ${esc(amt(d, d.snap.balance))}`, { to: d.addr, sig: 'sweep(address,uint256)', args: () => [d.snap.owner, BigInt(d.snap.balance)], label: 'sweep unclaimed', sec: true });
   }
-  h += `<span class="status">${VIEW === 'vault' ? `you are a signer on ${ext('address', d.snap.owner, esc(short(d.snap.owner)))}, which owns this drop — every owner write is calldata to submit through it` : d.snap.frozen ? 'you own this drop · the table is frozen' : 'you own this drop'}</span></div>`;
+  h += '</div>';
   return h;
 }
 
@@ -1916,8 +1939,12 @@ function drawerHTML(d) {
   if (!ED) ED = newEd();
   const tabs = ['add', 'set', 'revoke'].map(k => `<button class="tab${ED.mode === k ? ' on' : ''}" data-mode="${k}">${k}</button>`).join('');
   const body = ED.mode === 'add' ? addHTML(d) : ED.mode === 'set' ? setHTML(d) : revokeHTML(d);
-  return '<div class="drawer"><div class="dhead"><h2>' + ({ add: 'Add recipients', set: 'Change an amount', revoke: 'Revoke entries' })[ED.mode] + '</h2><button class="link" id="dclose">close</button></div>'
-    + '<p class="prose">One line per recipient: an address, then an amount. The contract takes them in one transaction and refuses the whole batch if any address is already listed or the drop cannot cover the total. Nothing here is additive: an address is listed once, with one amount.</p>'
+  return '<div class="drawer"><div class="dhead"><h2>' + ({ add: 'Add recipients', set: 'Change amounts', revoke: 'Revoke entries' })[ED.mode] + '</h2><button class="link" id="dclose">close</button></div>'
+    + `<p class="prose">${({
+      add: 'One line per recipient: an address, then an amount. The contract takes them in one transaction and refuses the whole batch if any address is already listed or the drop cannot cover the total. Nothing here is additive: an address is listed once, with one amount.',
+      set: 'One line per listed address: the address, then its new amount. The amount replaces the one listed; it is not added to it, and it cannot go below what the address has already claimed. Setting a revoked entry lists it again.',
+      revoke: 'One listed address per line. Revoking returns what an entry has not claimed to the surplus and marks the address in the table. What was claimed stays claimed.',
+    })[ED.mode]}</p>`
     + `<div class="tabs" style="margin:0 0 20px;max-width:280px">${tabs}</div>` + body + '</div>';
 }
 const unitWord = d => (d.snap.token === ZERO ? 'ETH' : (d.unit ? d.unit.symbol : 'the token'));
@@ -1940,54 +1967,52 @@ function addHTML(d) {
       done: ok => { if (ok) ED.text = ''; },
     })}<span class="status${st.ok && !vaultMany ? '' : ' bad'}" id="a-why">${esc(vaultMany ? `a vault submits one transaction at a time — paste at most ${S.cap} lines` : st.why)}</span></div>`;
 }
-/* `set(address,uint256)` changes one row per transaction: one address, one amount. The row is the
-   contract's own, read by `allocationOf` when the address is entered, so a row past the table's
-   first page is answered the same as one on it. */
-const unlisted = e => BigInt(e.allocated) === 0n && BigInt(e.claimed) === 0n && BigInt(e.revokedAt) === 0n;
-function setState(d) {
-  const a = ED.sA.trim(), v = ED.sV.trim();
-  const no = (why, cls) => ({ ok: false, why, cls: cls || 'bad', net: 0n });
-  if (!a && !v) return no('an address and its new amount', '');
-  if (!isAddr(a)) return no(a ? 'not an address' : 'needs an address');
-  const amount = Model.units(v, decOf(d));
-  if (amount === null && /^\d+\.\d+$/.test(v)) return no("more decimals than this drop's unit allows");
-  if (!amount) return no('needs an amount above zero');
-  const e = ED.sRow && same(ED.sRow.addr, a) ? ED.sRow : null;
-  if (!e) return no('reading the row…', 'warn');
-  if (unlisted(e)) return no(sentence('0x665c1c57'));
-  /* Claimed is final (decision 1): the contract's `BadEntry` for an amount under what was paid. */
-  if (amount < BigInt(e.claimed)) return no('below what this row has already claimed — claimed is final');
-  const net = amount - BigInt(e.allocated), surplus = Model.solvency(d.snap).surplus;
-  if (net > surplus) return { ...no(Model.revertMessage('0x2a08cb46' + Eth.pad(net - surplus), w => amt(d, w))), net };
-  return { ok: true, addr: Eth.checksum(a), amount, net, why: `${short(a)} → ${amt(d, amount)}` };
-}
+/* `set` and `revoke` take a paste, as `add` does, and every line is judged against the row the
+   contract holds (`Model.parseSet`, `Model.parseRevoke`), read by `allocationOf` — so a row past the
+   table's first page is answered the same as one on it, and a list of any length can be edited. */
+const rowOf = key => ED.rows.get(key);
+const setState = d => Model.parseSet(ED.stext, decOf(d), rowOf, Model.solvency(d.snap).surplus, w => amt(d, w));
+const revState = d => Model.parseRevoke(ED.rtext, rowOf, w => amt(d, w));
+const prows = (rows, note, right) => (rows.length ? `<div class="erows">${rows.map((r, i) => `<div class="prow${r.bad ? ' bad' : r.dup ? ' dup' : ''}"><span>${isAddr(r.addr) ? ext('address', r.addr, short(r.addr)) : esc(r.addr || '—')}${r.bad ? ` <span class="dim">· ${esc(r.bad)}</span>` : r.dup ? ' · on two lines' : r.wait ? ' <span class="dim">· reading…</span>' : note(r) ? ` <span class="dim">· ${esc(note(r))}</span>` : ''}</span><span class="n">${right(r)}</span><button class="rm" data-rm="${i}" aria-label="remove line">×</button></div>`).join('')}</div>` : '');
+const paste = (id, key, lab, ph, help) => field(lab, `<textarea id="${id}" class="paste" rows="5" aria-label="${lab}" placeholder="${ph}">${esc(ED[key])}</textarea>`, help);
 function setHTML(d) {
   const st = setState(d), s = Model.solvency(d.snap);
+  const n = Math.max(1, st.rows.length), many = VIEW === 'vault' && n > 1;
   const sign = st.net < 0n ? '−' : '+', abs = st.net < 0n ? -st.net : st.net;
-  const row = ED.sRow && same(ED.sRow.addr, ED.sA.trim()) && !unlisted(ED.sRow) ? ED.sRow : null;
-  const now_ = row ? `now ${amt(d, row.allocated)}${BigInt(row.claimed) > 0n ? ` · ${amt(d, row.claimed)} claimed` : ''}${BigInt(row.revokedAt) !== 0n ? ' · revoked' : ''}` : '';
-  return '<div class="two">'
-    + field('recipient', `<input id="s-addr" aria-label="recipient" placeholder="0x… or a name" value="${esc(ED.sA)}"><div class="res" id="s-addrres">${esc(now_)}</div>`, 'A listed address.')
-    + field(`new amount · ${esc(unitWord(d))}`, `<input id="s-amt" class="narrow" aria-label="new amount" inputmode="decimal" placeholder="${d.snap.token === ZERO ? '0.01' : '80'}" value="${esc(ED.sV)}">`, "Replaces the row's amount; it cannot go below what the row has already claimed.")
-    + '</div>'
+  const eg = d.snap.token === ZERO ? ['0.005', '0.01'] : ['120', '80'];
+  /* The contract changes one row per call, so a paste is one transaction per line. Rows that give
+     back go first: each call must leave the drop solvent on its own, and the total can be covered
+     only by what an earlier line returned. */
+  const order = () => [...st.rows].sort((a, b) => (a.net < b.net ? -1 : a.net > b.net ? 1 : 0)).map(r => [r.addr, r.amount]);
+  return paste('s-text', 'stext', 'rows to change', `0x… ${eg[0]}&#10;0x… ${eg[1]}`, `Paste from a sheet. New amounts in ${esc(unitWord(d))}.`)
+    + prows(st.rows, r => (r.was == null ? '' : `now ${amt(d, r.was)}`), r => (r.amount > 0n ? esc(amt(d, r.amount)) : '—'))
     + `<div class="solv"><div><div class="k">net change</div><b>${st.net ? sign : ''}${esc(amt(d, abs))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b></div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.net))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
-    + `<div class="acts">${wctl('set', 'Set (1 transaction)', { to: d.addr, sig: 'set(address,uint256)', label: 'set', locked: !st.ok, args: () => [st.addr, st.amount], done: ok => { if (ok) { ED.sA = ''; ED.sV = ''; ED.sRow = null; } } })}`
-    + `<span class="status${st.ok ? '' : ' ' + st.cls}" id="a-why">${esc(st.why)}</span></div>`;
+    + (n > 1 ? `<div class="help">${n} rows are ${n} transactions, sent in turn — the contract changes one row per call</div>` : '')
+    + `<div class="acts">${wctl('set', `Set (${n} transaction${n === 1 ? '' : 's'})`, { to: d.addr, sig: 'set(address,uint256)', label: 'set', locked: !st.ok || many, batches: order, done: ok => { if (ok) ED.stext = ''; } })}`
+    + `<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? 'a vault submits one transaction at a time — paste one line' : st.why)}</span></div>`;
 }
 function revokeHTML(d) {
-  const open = d.snap.page.filter(e => dueOf(e) > 0n);
-  if (!open.length) return notice('nothing to revoke — every listed entry has been claimed or revoked.');
-  ED.rv = ED.rv.filter(a => open.some(e => same(e.addr, a)));
-  const back = open.filter(e => ED.rv.some(a => same(a, e.addr))).reduce((t, e) => t + dueOf(e), 0n);
-  const n = Math.max(1, Model.chunk(ED.rv, S.cap).length);
-  return '<p class="help">Revoking returns an unclaimed entry\'s amount to the surplus and marks the address in the table. A claimed entry cannot be revoked. Pick the entries, then send.</p>'
-    + `<div class="erows">${open.map(e => `<label class="prow" style="cursor:pointer"><span><input type="checkbox" data-rv="${e.addr}" style="width:auto;margin-right:10px;accent-color:var(--ink)"${ED.rv.some(a => same(a, e.addr)) ? ' checked' : ''}>${ext('address', e.addr, short(e.addr))}</span><span class="n">${esc(amt(d, dueOf(e)))}</span><span></span></label>`).join('')}</div>`
-    + (n > 1 ? `<div class="help">${ED.rv.length} entries in ${n} batches of at most ${S.cap} — add's cap; revoke's own per-entry cost is unmeasured</div>` : '')
+  const st = revState(d);
+  const n = Math.max(1, Model.chunk(st.rows, S.cap).length), many = VIEW === 'vault' && n > 1;
+  return paste('r-text', 'rtext', 'entries to revoke', '0x…&#10;0x…', 'Paste from a sheet. Anything after the address is ignored.')
+    + prows(st.rows, () => '', r => (r.amount > 0n ? esc(amt(d, r.amount)) : '—'))
+    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap} — add's cap; revoke's own per-entry cost is unmeasured</div>` : '')
     + `<div class="acts">${wctl('revoke', `Revoke (${n} transaction${n === 1 ? '' : 's'})`, {
-      to: d.addr, sig: 'revoke(address[])', label: 'revoke', sec: true, locked: !ED.rv.length || (VIEW === 'vault' && n > 1),
-      batches: () => Model.chunk(ED.rv, S.cap).map(c => [c]),
-      done: () => { ED.rv = []; },
-    })}<span class="status" id="a-why">${ED.rv.length ? `${ED.rv.length} selected · ${esc(amt(d, back))} back to the surplus` : 'nothing selected'}</span></div>`;
+      to: d.addr, sig: 'revoke(address[])', label: 'revoke', sec: true, locked: !st.ok || many,
+      batches: () => Model.chunk(st.rows.map(r => r.addr), S.cap).map(c => [c]),
+      done: ok => { if (ok) ED.rtext = ''; },
+    })}<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? `a vault submits one transaction at a time — paste at most ${S.cap} lines` : st.why)}</span></div>`;
+}
+/* A row's own `set` or `revoke` link opens the editor on that verb with the address on a line. */
+function editRow(d, mode, addr) {
+  if (!ED) ED = newEd();
+  DRAWER = true; ED.mode = mode;
+  const key = TEXT[mode], lines = ED[key].split('\n').filter(l => l.trim());
+  if (!lines.some(l => l.trim().toLowerCase().startsWith(addr.toLowerCase()))) lines.push(mode === 'set' ? addr + ' ' : addr);
+  ED[key] = lines.join('\n');
+  detail(d);
+  const t = document.getElementById(mode === 'set' ? 's-text' : 'r-text');
+  if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollIntoView({ block: 'center' }); }
 }
 
 /* Freeze, as ownership: collapsed, acknowledgements in turn, then a hold. */
@@ -2137,33 +2162,29 @@ function bindDrawer(d, repaint) {
     let timer = null;
     el.oninput = () => { ED[key] = el.value; clearTimeout(timer); timer = setTimeout(() => repaint(el.id, el.selectionStart), 400); };
   };
-  const t = g('a-text');
+  const key = TEXT[ED.mode], t = g('a-text') || g('s-text') || g('r-text');
   if (t) {
-    debounce(t, 'text');
-    V.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => { const lines = ED.text.split('\n').filter(l => l.trim()); lines.splice(Number(b.dataset.rm), 1); ED.text = lines.join('\n'); repaint(); }; });
+    debounce(t, key);
+    V.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => { const lines = ED[key].split('\n').filter(l => l.trim()); lines.splice(Number(b.dataset.rm), 1); ED[key] = lines.join('\n'); repaint(); }; });
   }
-  const sa = g('s-addr'), sv = g('s-amt');
-  if (sv) debounce(sv, 'sV');
-  if (sa) {
-    debounce(sa, 'sA');
-    sa.onchange = async () => {
-      if (isAddr(sa.value.trim())) return;
-      const a = await addrField(sa.value, g('s-addrres'));
-      if (a) { ED.sA = a; repaint(); }
-    };
-    /* The row is read once per address entered, and the drawer repainted when it answers. */
-    const a = ED.sA.trim();
-    if (isAddr(a) && !(ED.sRow && same(ED.sRow.addr, a)) && ED.sReading !== a.toLowerCase()) {
-      ED.sReading = a.toLowerCase();
-      call(d.addr, 'allocationOf(address)', [a], [Model.ENTRY_T]).then(([t]) => {
-        if (ED.sReading !== a.toLowerCase()) return;
-        ED.sRow = asEntry(t); ED.sReading = null;
-        const f = document.activeElement;
-        repaint(f && f.id, f && f.selectionStart);
-      }).catch(() => { ED.sReading = null; });
+  if (ED.mode === 'add') return;
+  /* Every address the paste names is read once, ten at a time, and the drawer repainted when a
+     round has answered. A read that fails leaves its line at "reading…", and is asked again on the
+     next repaint the owner causes, not in a loop. */
+  const want = [...new Set(ED[key].split('\n').map(l => l.trim().split(/[,\s;\t]+/)[0]).filter(isAddr).map(a => a.toLowerCase()))].filter(k => !ED.rows.has(k) && !ED.reading.has(k));
+  if (!want.length) return;
+  const ed = ED;
+  want.forEach(k => ed.reading.add(k));
+  (async () => {
+    let got = 0;
+    for (let i = 0; i < want.length; i += 10) {
+      await Promise.all(want.slice(i, i + 10).map(k => call(d.addr, 'allocationOf(address)', [k], [Model.ENTRY_T])
+        .then(([e]) => { ed.rows.set(k, asEntry(e)); got++; }, () => {}).then(() => ed.reading.delete(k))));
     }
-  }
-  V.querySelectorAll('[data-rv]').forEach(c => { c.onchange = () => { ED.rv = c.checked ? [...ED.rv, c.dataset.rv] : ED.rv.filter(a => !same(a, c.dataset.rv)); repaint(); }; });
+    if (!got || ED !== ed || S.drop !== d || !g('drawer-slot')) return;
+    const f = document.activeElement;
+    repaint(f && f.id, f && f.selectionStart);
+  })();
 }
 
 /* ---- create ---------------------------------------------------------------------------------- */

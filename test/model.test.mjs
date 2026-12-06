@@ -41,13 +41,13 @@ const GRIT = { token: A2, symbol: 'GRIT', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
-  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRows', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict', 'windows']);
+  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict', 'windows']);
   /* The file declares no other callable: the inlined build has no module boundary, so a stray
      helper would land in index.html's scope under whatever name it was given. */
   const declared = source.split('\n').filter(line => line.includes('function ')).length;
   assert.equal(declared, exported.length);
   /* The two type strings are exports too, and the twenty-two are the whole surface. */
-  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRows', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict', 'windows']);
+  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict', 'windows']);
 });
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {
@@ -214,6 +214,10 @@ test('units: ETH and token decimals, and what is refused', () => {
   assert.equal(Model.units('', 18), null);
   assert.equal(Model.units('0', 18), 0n);
   assert.equal(Model.units('abc', 18), null);
+  assert.equal(Model.units('.005', 18), 5000000000000000n);
+  assert.equal(Model.units('5.', 18), 5n * ETH);
+  assert.equal(Model.units('.', 18), null);
+  assert.equal(Model.units('.5', 0), null);
 });
 
 test('salt: the sender then the index', () => {
@@ -286,4 +290,55 @@ test('settle: retries a throw and a not-yet, stops at the first ok, gives up aft
   assert.equal(reads, 3);
   assert.equal(never, false);
   assert.equal(slept, 2 + 2);
+});
+
+const entryOf = (allocated, claimed = 0n, revokedAt = 0n) => ({ allocated, claimed, revokedAt });
+const rowsBy = table => key => table[key];
+
+test('parseSet: judged against each row as the contract holds it', () => {
+  // Arrange
+  const A3 = '0x90F79bf6EB2c4f870365E785982E1f101E93b906';
+  const table = { [A1.toLowerCase()]: entryOf(ETH / 2n, ETH / 4n), [A2.toLowerCase()]: entryOf(ETH / 10n), [A3.toLowerCase()]: entryOf(0n) };
+  // Act / Assert: an unread row holds the paste rather than guessing.
+  let r = Model.parseSet(`${A1} 1`, 18, () => undefined, ETH);
+  assert.equal(r.ok, false);
+  assert.equal(r.cls, 'warn');
+  assert.equal(r.rows[0].wait, true);
+  // Never listed, and below what was claimed.
+  r = Model.parseSet(`${A3} 1\n${A1} 0.1`, 18, rowsBy(table), ETH);
+  assert.match(r.rows[0].bad, /never listed/);
+  assert.match(r.rows[1].bad, /already claimed/);
+  assert.equal(r.why, '2 lines cannot be sent');
+  // One address on two lines.
+  r = Model.parseSet(`${A1} 1\n${A1.toLowerCase()} 2`, 18, rowsBy(table), ETH);
+  assert.equal(r.why, 'an address is on two lines');
+  // The net change is the sum of the differences, and past the surplus it is short by the rest.
+  r = Model.parseSet(`${A1} 1\n${A2} 0.05`, 18, rowsBy(table), ETH / 4n);
+  assert.equal(r.net, ETH / 2n - ETH / 20n);
+  assert.ok(r.why.startsWith('Ξ0.2000 short'), r.why);
+  // Covered; a paste that only lowers amounts gives back.
+  r = Model.parseSet(`${A1} 0.3, \n${A2}\t0.05`, 18, rowsBy(table), 0n);
+  assert.equal(r.ok, true);
+  assert.equal(r.why, '2 rows · Ξ0.2500 back to the surplus');
+  assert.equal(r.rows[0].was, ETH / 2n);
+});
+
+test('parseRevoke: what the contract would refuse, and what comes back', () => {
+  // Arrange
+  const A3 = '0x90F79bf6EB2c4f870365E785982E1f101E93b906', A4 = '0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65';
+  const table = {
+    [A1.toLowerCase()]: entryOf(ETH / 2n, ETH / 4n), [A2.toLowerCase()]: entryOf(ETH, ETH),
+    [A3.toLowerCase()]: entryOf(0n, 0n, 99n), [A4.toLowerCase()]: entryOf(0n),
+  };
+  // Act
+  const bad = Model.parseRevoke(`${A2}\n${A3}\n${A4}\nnope`, rowsBy(table));
+  const good = Model.parseRevoke(`${A1} 0.5`, rowsBy(table));
+  const waiting = Model.parseRevoke(A1, () => undefined);
+  // Assert
+  assert.deepEqual(bad.rows.map(r => r.bad), ['claimed in full — nothing left to revoke', 'already revoked', 'never listed', 'not an address']);
+  assert.equal(bad.ok, false);
+  assert.equal(good.ok, true);
+  assert.equal(good.back, ETH / 4n);
+  assert.equal(good.why, '1 entry · Ξ0.2500 back to the surplus');
+  assert.equal(waiting.cls, 'warn');
 });
