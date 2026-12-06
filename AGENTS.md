@@ -94,8 +94,7 @@ from `slither . --json` as `SECURITY.md` says).
   `addresses` reads both creation types. A real deploy exports `OWNER` and `APP_SALT`.
   `APP_VERSION` is `v1.0`, defaulted in `mk/10-forge.mk` and not in the script, which is Rake's.
 - `make chain-doc` writes under `app/chain/` (gitignored), not forge's `out/`, which a build empties.
-  It also reads `request(["widget.js"])` and prints `widget status 404` until M02 ships a widget;
-  that is a report, not a failure.
+  It also reads `request(["widget.js"])` and prints the widget's status, bytes and sha256.
 
 <!-- fragment: forge-anvil -->
 ## Contracts and the dev chain
@@ -217,6 +216,8 @@ from `slither . --json` as `SECURITY.md` says).
   refusal and stops on a wall or a throttle with a line saying which. `load older` reads below it
   through the wallet. The claim age, the revoked figures and the operators line come from those logs,
   so they are as deep as the read; the operators line says so until the read is whole.
+  The list is paged `PAGE` (50) events at a time from what was read, as the recipient table is paged
+  by `snapshot`; both draw one `pager()` above and below the list.
 - **Refresh** is a route entry: the stamp under the nav is the head the view was read at, and the
   icon beside it re-runs `route()`, which clears `HEAD` and the day floor. `ROUTE` retires the
   previous entry's reads, since a refresh does not change the hash.
@@ -247,16 +248,34 @@ from `slither . --json` as `SECURITY.md` says).
   Runner, and that the contracts table
   is built from `NETWORKS`. The sentences are the Product Owner's (decision 18): pin facts, not
   wording. The page is three chunks since the docs landed.
+- **`app/src/widget.js` is the second document** (Rake's at `a5ab262`, Drop's reads): one IIFE
+  that mounts every `[data-drop]` and exposes `window.DropWidget = {mount, refresh}`. It reads
+  `snapshot(0, 0)` and, given `data-for` or an account the wallet already exposes, `allocationOf`;
+  a token drop adds `decimals()` and `symbol()`. Nothing else — no block, no logs, and neither
+  write-side method, which criterion 3 greps the source for, comments included. Through `data-rpc`
+  when given, else `window.ethereum` only after `eth_chainId` matches `data-chain`. "Now" is the
+  wall clock, so on a dev chain whose clock `make deploy` has moved ahead, a strict drop past its
+  chain deadline still reads claimable until the wall clock catches up. Two forms (decision 32):
+  the default is the landing's featured block, tall bar and four ticks; `data-variant="compact"` is
+  a thin bar and one line. Both always link to the drop and carry no alpha mark. Its bar, verdicts and
+  amounts are `Model`'s, re-implemented small and held to `Model` by `test/widget.test.mjs`; every
+  colour literal is one `theme.css` carries. `app/build.mjs` builds it before the page, refuses it
+  above 10,240 bytes (`test/build.test.mjs` plants the overage), and substitutes its `sha384` as
+  `__WIDGET_SRI__` for the `#/docs#widget` snippets; the page also inlines it for the live sheets,
+  full and compact side by side.
+  `app/src/host.html` is the dev-only foil at `:3000/host` (no extension): every state, both themes,
+  every address read from the chain. It is never uploaded.
 - Node tests are `test/*.test.mjs`.
 
 <!-- fragment: onchain-dapp -->
 ## The contract-hosted dapp
 
 - `src/App.sol` hosts the dapp: ERC-8244 `html()` returns the document, ERC-5219 `request()` serves
-  it to web3:// gateways. The bytes are SSTORE2 chunks uploaded by `scripts/forge/Chunks.s.sol`.
+  it to web3:// gateways, and `request(["widget.js"])` the widget. The bytes are SSTORE2 chunks
+  uploaded by `scripts/forge/Chunks.s.sol` (Rake's at `a5ab262`), which uploads both documents.
 - `make deploy` deploys `App` (`scripts/forge/DeployApp.s.sol`), builds the non-dev bundle, uploads
   it, then rebuilds the dev bundle for :3000.
-- Any change under `app/` makes the deployed document stale until `make dapp-nodev && make chunks`.
+- Any change under `app/` makes the deployed documents stale until `make dapp-nodev && make chunks`.
 - The gzip bootstrap in `App.html()` is load-bearing byte for byte and `test_gzipBootstrap` pins it.
   To allow a `<script>` with attributes, change the bootstrap first and re-measure in a real wallet.
 - `make chain-doc` writes the document the chain returns to `app/chain/index.html` and hashes it,

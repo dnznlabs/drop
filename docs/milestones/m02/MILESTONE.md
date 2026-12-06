@@ -132,7 +132,8 @@ gate, and 12 is not a measurement. Re-run rather than quote.
    prints 0); the tag line *alpha software is alpha, act accordingly.* sits in the header and on the
    landing, every view, linking to `#/docs#disclaimer`; the Disclaimer is the first section of `#/docs`
    and says what the README's does; the widget carries the word `alpha` and no link. Today
-   `grep -ci alpha app/src/index.html` prints 0.
+   `grep -ci alpha app/src/index.html` prints 0. Decision 32 takes the word off the widget and gives
+   it the link.
 8. **Docs page.** `#/docs` is written for owners and recipients (decision 18) in the design brief
    § 4.7's sections, with Disclaimer first and § Economics in Rake's shape (decision 8): free software,
    MIT, no fee anywhere, and a support form sending plain ETH to the drop the app features, nothing
@@ -259,8 +260,8 @@ Independent of each other. Both re-measure criterion 10.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m02-t03](tasks/m02-t03/TASK.md) | `#/docs` per brief § 4.7 with Disclaimer first and § Economics with the support form, the seeding sentence closing #13, the struct block pinned by `test/docs.test.mjs`, the chain table; criteria 7 (the Disclaimer half), 8; criterion 10 measured with the second chunk served for the first time | built 2026-12-06 on `m02/t03-docs`, on Rake's section skeleton (plan amended); awaiting merge |
-| [m02-t04](tasks/m02-t04/TASK.md) | `app/src/widget.js` from the mockup's sheet with its own decoder, the bar, the totals line and `data-for`; the `WIDGET_MAX` gate in `app/build.mjs` (`rake` `app/build.mjs` at `bce6b0f`); `Chunks.s.sol` uploading it; `tools/chain-doc.mjs` printing its hash; the dev host page; `test/widget.test.mjs`; criterion 9, criterion 11 in full | plan written 2026-12-06; gated on t03's merge (both edit `docs()` and re-measure criterion 10) |
+| [m02-t03](tasks/m02-t03/TASK.md) | `#/docs` per brief § 4.7 with Disclaimer first and § Economics with the support form, the seeding sentence closing #13, the struct block pinned by `test/docs.test.mjs`, the chain table; criteria 7 (the Disclaimer half), 8; criterion 10 measured with the second chunk served for the first time | merged 2026-12-06 (#62), on Rake's section skeleton (plan amended) |
+| [m02-t04](tasks/m02-t04/TASK.md) | `app/src/widget.js` from the mockup's sheet with its own decoder, the bar, the totals line and `data-for`; the `WIDGET_MAX` gate in `app/build.mjs` (`rake` `app/build.mjs` at `bce6b0f`); `Chunks.s.sol` uploading it; `tools/chain-doc.mjs` printing its hash; the dev host page; `test/widget.test.mjs`; criterion 9, criterion 11 in full | built 2026-12-06 on `m02/t04-widget`, from Rake's widget at `a5ab262`, with a full and a compact form (decision 32); awaiting merge |
 
 A close-out task is added here, as `rake` `m02-t06` was, if the reviews carry issues labelled `m02`
 that are not one of the four tasks' to close.
