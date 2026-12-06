@@ -1,6 +1,6 @@
 # Drop · roadmap
 
-Proposed 2026-11-10 · not yet approved
+Proposed 2026-11-10 · approved 2026-12-05 by Denizen, with M02 under way
 
 A pull-distribution primitive: one address per drop, one asset, an on-chain table of recipients and
 amounts that can never exceed what the drop holds, `claim()` with no arguments and no value, owner
