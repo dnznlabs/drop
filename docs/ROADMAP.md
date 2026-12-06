@@ -17,7 +17,7 @@ demonstrably met — a command someone else can run and watch pass, not a judgem
 | [M01 — The contract](milestones/m01/MILESTONE.md) | `Drop` + `DropFactory` built from the overview under the rulings, every test in the definition of done (§ 10) passing, gas snapshot committed with the per-entry cost of `add` measured, deployed into `make serve` | **done 2026-11-15** — t01 ([#11](https://github.com/dnznlabs/drop/pull/11)), t02 ([#18](https://github.com/dnznlabs/drop/pull/18)), t03 ([#25](https://github.com/dnznlabs/drop/pull/25)) merged; every criterion re-run and passing on `main` at `c226c52` ([MILESTONE.md](milestones/m01/MILESTONE.md), the *holds at* lines); `add` measured at **69,031 gas** per entry; carried #13, #27 → M02, #14 → M03 |
 | [M02 — Dapp and widget on anvil](milestones/m02/MILESTONE.md) | The mockup rebuilt on DNZN Base with Rake's idiom ported: `snapshot()` and `allocationOf()` read, the writes sent through `tx()`, the claim panel in every state of the brief § 4.4, the roster ruling ([#5](https://github.com/dnznlabs/drop/issues/5)) applied, the paste editor refusing what the contract refuses, `#/docs` with Rake's § Economics, the read-only widget as `App`'s second document; end to end from a local chain; ends on Denizen's signoff | **in progress** — t01 ([#37](https://github.com/dnznlabs/drop/pull/37)) merged 2026-11-16; t02 planned ([#36](https://github.com/dnznlabs/drop/pull/36)), gate open, not started |
 | M03 — Hardening and deploy readiness | The two-model review dispositioned in `SECURITY.md`; Slither as a gate; the solvency invariant as a stateful suite; the open measurements closed in code (ETH claim gas, batch cap, page size); a rehearsed runbook for a same-address deploy through the keyless proxy, predicting DNZN's first drop offline | not started |
-| M04 — Testnets | The runbook executed on Sepolia and Base Sepolia at one address, the dapp read through a 5219 gateway, a GRIT-style test drop claimed from a stranger's wallet, Denizen accepts from a browser wallet | not started |
+| M04 — Testnets | The runbook executed on Sepolia and Base Sepolia at one address, the dapp read through a 5219 gateway, a GRIT-style test drop claimed from a stranger's wallet, a multisig vault listed as a recipient and claiming through a multisig proposal (the Ops vault on Sepolia; noted by Denizen 2026-12-06), Denizen accepts from a browser wallet | not started |
 | M05 — Mainnet | The runbook on Ethereum, Base, Arbitrum and OP Mainnet at one address, MegaETH and Robinhood Chain as a stretch row; the first user live — a GRIT distribution or State-holder drop owned by the Ops multisig; dapp mirrored at dnzn.dev and IPFS; Runner's reward-sink integration as the second user once Runner ships | not started |
 | M06 — Merkle bulk path | Optional, after mainnet, as the overview § 6 gates it: a second allocation source (`root`, `rootTotal`, `claim(amount, proof)`), additive to the table ABI, only if proof verification fits the html budget. Decided after v1 ships, not before | not started |
 
@@ -237,6 +237,19 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     Rejected: the dapp paging the whole table and summing (a call per 50 rows on every load), and
     labelling the first page's sums (wrong past 50 rows). Not covered: the *count* of recipients
     claimed and revoked is still read off the page and says so.
+
+30. **The page names its build commit, not a version.** Amends decision 24. Ruled by Denizen on
+    2026-12-06, in session: "drop the v1 alpha version and just have the git hash of the deployment
+    … the app is what will change and I want to see the hash to know what the active deployment is
+    (and link to that hash in github). contracts will be immutable so v1 alpha doesn't buy us much
+    in the app side." The footer and the docs eyebrow show the short hash of the commit the bundle
+    was built from, linked to that tree on GitHub, as `state-collection` does; `app/commit.mjs`
+    (state-collection's, at `9238a84`) refuses to name `HEAD` for a tree that is not `HEAD`, except
+    for a dev bundle or a dev chain. The page no longer reads `App.version()` and the string
+    `0.1alpha` leaves it. What stays from decision 24: the tag line under the nav, the Disclaimer
+    first in `#/docs`, and the removal rule for both. Contract versions are the contracts' own: a
+    later factory version is a new factory, and the page may come to serve more than one. Not
+    changed here: `App.version`'s constructor value and the README's Release Info table.
 
 ## Findings carried forward
 

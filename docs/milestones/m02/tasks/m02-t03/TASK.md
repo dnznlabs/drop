@@ -17,6 +17,19 @@ work are both done in his session. Merging stays his.
 **Gate: open.** Branch `m02/t03-docs` from `origin/main`. `m02-t02` and the work that followed it
 (#52–#61) are merged.
 
+**Amended 2026-12-06, on the Product Owner's word at the start of the build:** "review the structure
+and layout of the rake docs first … carry same layout/format/sections where they align and replace
+drop specifics where they don't". Rake's `docs()` at `a5ab262` is therefore the skeleton, not only
+the frame: its section order and headings, its Disclaimer in three paragraphs, its Overview with the
+paying-in note and the links line, its Economics with the support form, its Credits, and its closing
+§ Contracts with the status table. Steps 1, 4 and 5 and criteria 1 and 2 below are amended to match;
+open question 1 is answered by it.
+
+**Amended again the same day:** the support form of step 3 pays DNZN's distribution on Rake,
+`0xB611Ff193DA8Fa9391C0A3DAa29C3c9a0F4D5199` — the one Rake features, through which all of DNZN's
+incoming funds pass — not `S.featured`, and is shown only where that address has code. The tag line
+leaves the landing hero and stays under the nav.
+
 **Merge.** This plan's PR and the task's PR are both the Product Owner's.
 
 **Baseline.** Measured 2026-12-06 on `main` at `cd35b70`, through `devbox run --`:
@@ -46,9 +59,12 @@ the commit in the handoff. Rake's prose stays in Rake.
 - `docs()` paints `.docgrid` with the sticky `.rail` and `<article class="doc">`. The eyebrow is
   `docs · <version>` from the same value the footer shows (decision 24: `App.version()` plus the
   marker), and reads `docs` alone until that read answers.
-- One `SECTIONS` list feeds both the rail and the headings, so they cannot disagree. Sixteen, in
-  this order: `disclaimer`, `what`, `economics`, `credits`, `why`, `how`, `create`, `list`, `claim`,
-  `revoke`, `freeze`, `operators`, `owner`, `widget`, `limits`, `developers`.
+- One `SECTIONS` list feeds both the rail and the headings, so they cannot disagree. Seventeen, in
+  Rake's order: `disclaimer`, `what`, `economics`, `credits`, `why`, `how`, `create`, then Drop's
+  five task sections where Rake has three — `fund` (Rake's *Receiving funds*), `list`, `claim`
+  (Rake's *Distributing funds*), `change` (Rake's *Changing*: `set`, `revoke`, `freeze`, `sweep`),
+  `operators` — then `owner`, `widget`, `limits`, `developers`, `contracts`. The brief's separate
+  *Revoking* and *Freezing* are paragraphs of `change`.
 - No new CSS is expected. A rule the frame turns out to need goes in `drop.css` and is named in the
   handoff as a candidate for `design-base`.
 
@@ -106,20 +122,24 @@ payment lands as surplus in the featured drop, and the text says that in one sen
   colour. No inline colour.
 - **The struct block**: `Entry` and `Snapshot` exactly as `src/Drop.sol` declares them, dedented.
   It is authored once in the page, not generated at build time.
-- **The chain table** (`.dtab`): the seven target chains by id, named through `cname` — 1, 8453, 10,
-  4326, 4663, 11155111, 84532 — each *not deployed*, plus a row for this build's chain when it is a
-  dev chain, showing `CFG.factory`. A target chain becomes a real row in M04, not here.
+- **The chain table** (`.dtab`), in Rake's shape under § Contracts: chain, factory, app, status.
+  One row per chain in `NETWORKS`, status from `enabled` — the network menu's own list and answer,
+  so the two cannot disagree — plus this build's chain when it is a dev chain, with `CFG`'s
+  addresses. Nothing is deployed to a public chain, so those rows carry a dash and *pending
+  deployment*; an address of record arrives in M04, not here.
 
 ### Step 5 — Tests
 
 Extend `test/docs.test.mjs`, reading `app/src/index.html` as text the way it reads the reference:
 
-1. the rail and the headings are the same sixteen sections in one order, `disclaimer` first;
+1. the rail and the headings are the same seventeen sections in one order, `disclaimer` first;
 2. the Disclaimer says the four things decision 24 names and when the marks come off;
 3. the page's struct block equals the two declarations in `src/Drop.sol`, byte for byte;
 4. the seeding sentence names `.transfer()` and `.send()` and links decision 26;
-5. the chain table carries exactly the seven ids;
-6. the page has no whole word `tip`, and `docs()` holds no `localhost`.
+5. the chain table is built from `NETWORKS` and `enabled`, and the docs hold no literal address;
+6. the page has no whole word `tip`, and `docs()` holds no `localhost`;
+7. the docs route takes a section id, and the support form sends through `tx()` and names no
+   address when it is unavailable.
 
 ### Step 6 — The recorded run
 
@@ -145,9 +165,9 @@ route, what `test/docs.test.mjs` pins, and that the text is Denizen's after sign
 
 ## Acceptance criteria
 
-1. `#/docs` and `#/docs#<id>` are one route; all sixteen ids scroll to their section, and the tag
+1. `#/docs` and `#/docs#<id>` are one route; all seventeen ids scroll to their section, and the tag
    line's link lands on the Disclaimer from a cold load.
-2. `node --test test/*.test.mjs` passes with the six tests of step 5 added; none of the 231 is
+2. `node --test test/*.test.mjs` passes with the seven tests of step 5 added; none of the 231 is
    removed or weakened.
 3. Every row of step 2's table is true of the page, checked against `src/Drop.sol` in the handoff,
    one line each.
@@ -172,8 +192,10 @@ Milestone criteria closed: 7 (the Disclaimer half), 8, and 10 as first measured 
 ## Open questions
 
 1. **Arbitrum.** The page's `NETWORKS` has eight chains, with 42161, because the read layer came
-   from Rake; the brief and criterion 8 name seven. Default: the table lists the brief's seven and
-   the handoff notes the difference. A ruling that Drop targets Arbitrum is a roadmap decision.
+   from Rake; the brief and criterion 8 name seven. **Answered by the amendment:** the table follows
+   `NETWORKS` as Rake's does, so it lists what the network menu lists, Arbitrum included as *pending
+   deployment*. Whether Drop deploys there is still a roadmap decision, and taking it out is one
+   edit to `NETWORKS`.
 2. **The Disclaimer's tense.** "Reviewed by the two-model method and Slither" is not yet true: Slither
    gates CI since #60, the two-model review is M03. Default: the README's wording, future tense for
    the review, and M03 changes both in one PR.

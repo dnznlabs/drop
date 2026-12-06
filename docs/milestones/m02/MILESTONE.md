@@ -259,7 +259,7 @@ Independent of each other. Both re-measure criterion 10.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m02-t03](tasks/m02-t03/TASK.md) | `#/docs` per brief § 4.7 with Disclaimer first and § Economics with the support form, the seeding sentence closing #13, the struct block pinned by `test/docs.test.mjs`, the chain table; criteria 7 (the Disclaimer half), 8; criterion 10 measured with the second chunk served for the first time | plan written 2026-12-06; gate open |
+| [m02-t03](tasks/m02-t03/TASK.md) | `#/docs` per brief § 4.7 with Disclaimer first and § Economics with the support form, the seeding sentence closing #13, the struct block pinned by `test/docs.test.mjs`, the chain table; criteria 7 (the Disclaimer half), 8; criterion 10 measured with the second chunk served for the first time | built 2026-12-06 on `m02/t03-docs`, on Rake's section skeleton (plan amended); awaiting merge |
 | [m02-t04](tasks/m02-t04/TASK.md) | `app/src/widget.js` from the mockup's sheet with its own decoder, the bar, the totals line and `data-for`; the `WIDGET_MAX` gate in `app/build.mjs` (`rake` `app/build.mjs` at `bce6b0f`); `Chunks.s.sol` uploading it; `tools/chain-doc.mjs` printing its hash; the dev host page; `test/widget.test.mjs`; criterion 9, criterion 11 in full | plan written 2026-12-06; gated on t03's merge (both edit `docs()` and re-measure criterion 10) |
 
 A close-out task is added here, as `rake` `m02-t06` was, if the reviews carry issues labelled `m02`

@@ -224,9 +224,25 @@ differ; regenerate with `devbox run -- slither . --triage-mode`).
   answers `isOwner(account)` true — every owner write becomes calldata to copy), `pending` (the
   account is `pendingOwner()` — the accept bar), else `visitor`. The `isOwner` probe is a raw
   `pageRead().request`: an EOA answers `0x` and a contract without it reverts empty, and both mean "not a vault".
-- **The alpha marker** (decision 24): the footer is `App.version()` read at boot, `v` stripped, plus
-  `alpha`; nothing until the read answers. The tag line sits in `layout.html` under the nav and in the
-  landing hero, `.alpha` in `drop.css`. Removing the marker is the decision's to rule, not a cleanup.
+- **The footer is the build's commit** (decision 30, amending 24): `dnzn labs ·` and the short
+  hash, linked to that tree on GitHub, from `CFG.commit`; the docs eyebrow reads the same value.
+  `mk/20-dapp.mk` gets it from `app/commit.mjs` (state-collection's at `9238a84`), which refuses a
+  tree that is not `HEAD` unless the bundle is a dev one or the chain a dev chain — so **the bundle
+  that ships to a public chain is built from a clean checkout**. The page reads no version from the
+  chain. The alpha tag line sits in `layout.html` under the nav, on every view, and nowhere else;
+  `.alpha` is in `drop.css`. Removing the tag line or the Disclaimer is decision 24's to rule, not a
+  cleanup.
+- **`#/docs` is Rake's article with Drop's sections** (Rake `docs()` at `a5ab262`): one `SECTIONS`
+  list feeds the rail and the `s-<id>` headings, and `#/docs#<id>` is the same route — a hash change
+  between two sections scrolls and does not repaint. Where Rake has a section Drop keeps its id,
+  order and heading; `fund`, `list`, `claim`, `change` and `operators` are Drop's. The support form
+  under Economics pays `SUPPORT`, DNZN's distribution on Rake (the one Rake features), never the
+  featured drop; `giveLoad()` paints it only where that address has code, and it sends through `tx()`. `STRUCTS` is a one-line string because the minifier strips leading
+  whitespace, and `test/docs.test.mjs` compares it with `src/Drop.sol` byte for byte; the same file
+  pins the section list, the Disclaimer's facts, the funding sentence, that the article cites no decision or
+  Runner, and that the contracts table
+  is built from `NETWORKS`. The sentences are the Product Owner's (decision 18): pin facts, not
+  wording. The page is three chunks since the docs landed.
 - Node tests are `test/*.test.mjs`.
 
 <!-- fragment: onchain-dapp -->
