@@ -125,7 +125,8 @@ idiom. Runner's queues are Drop's first operator.
 <!-- fragment: dapp -->
 ## The dapp
 
-- `app/src/index.html` is the dapp: no dependencies, no network but the wallet's EIP-1193 provider.
+- `app/src/index.html` is the dapp: no dependencies, no network but this chain's public endpoint and
+  the wallet's EIP-1193 provider.
   The build inlines `eth.js` (keccak and the ABI subset), `theme.css` and `layout.html` into it.
 - `theme.css`, `drop.css` and `layout.html` are the whole look. The script styles nothing: it emits
   classes and looks up ids, and state is a class (`warn`, `bad`, `err`, `on`), never an inline style.
@@ -154,8 +155,10 @@ idiom. Runner's queues are Drop's first operator.
   `/*DEV*/` fences unless `--dev`, minifies, and writes `app/dist/` (gitignored). It refuses to emit a
   bundle with an unresolved token, comments included. A deployed contract's token is its name,
   uppercased, between double underscores.
-- `make dapp` is the dev build `make serve` hosts on :3000; `?rpc=<url>&from=<address>` reads and
-  sends without a wallet. `make dapp-nodev` is the bundle that ships.
+- `make dapp` is the dev build `make serve` hosts on :3000; `?rpc=<url>&from=<address>` sends without
+  a wallet. Reads still go to `PUBLIC_RPC[chain]` (`127.0.0.1:8545` for 31337, `:8546` for 31338),
+  so a second dev chain runs on 8546 as 31338, not on an arbitrary port. `?cap=`, `?prune=`, `?win=`
+  and `?maxwin=` make anvil refuse `eth_getLogs` the way public endpoints do. `make dapp-nodev` is the bundle that ships.
 - Every `<script>` stays inline and attribute-free: `src`, `type="module"`, `defer` and `async` are
   refused by the build (`app/inline-scripts.mjs`), because contract hosting breaks on them silently.
 - The build minifier strips leading whitespace on every line, template literals included.
@@ -170,14 +173,30 @@ idiom. Runner's queues are Drop's first operator.
   by `block.timestamp`.
 - **Every write goes through `tx()`** in `index.html`: an `eth_call` preflight on exactly the params it
   will send, so a refusal is `Model.revertMessage`'s sentence and nothing is sent; then
-  `eth_sendTransaction` (its only call site); then the receipt. Revert bytes are read from `data`,
+  `eth_sendTransaction` (its only call site); then the receipt. A wallet on another chain is refused
+  before the preflight, by name. Revert bytes are read from `data`,
   never `message` — the dev `rpcProvider` throws the JSON-RPC error itself (`e.data`), a wallet wraps
   it one deeper (`e.data.data`), and anvil's `message` for a used salt is the four bytes as text.
   Owner writes are `wctl`, anyone's are `sctl`; a landed write re-reads the drop and its logs before
   repainting, never patching from the receipt. That re-read is pinned to the receipt's block and
-  retried (`Model.settle`, from state-collection): a wallet answers `latest` from a cached head that
-  can trail the receipt, which once opened a just-created drop as "nothing is deployed there". Create
+  retried (`Model.settle`, from state-collection): an endpoint answers `latest` from a head that can
+  trail the receipt, which once opened a just-created drop as "nothing is deployed there". Create
   changes the hash only after the receipt and keeps the landed line across it.
+- **Reads are the page's own, wallet or not** (Rake's read layer at `a5ab262`, its #375, #400 and
+  #403): every read of this document's chain — state, code, headers, the head, the preflight, the
+  receipt, names, the first history read — goes through `pageRead()`, this chain's `PUBLIC_RPC`
+  entry. The wallet is asked for its accounts, its chain, `eth_sendTransaction`, `load older`, the
+  `mine` scan, and the receipt once at the deadline; nothing else. A wallet on another chain costs
+  the writes only, and `chainBar()` says so without blocking the page. Several announced wallets
+  make Connect a menu (`drop.wallet` remembers the pick; Disconnect sets `drop.off`).
+- **Activity is the last 24 hours first**, for everyone: `head()`, then `readFloor` (a day of
+  *time*, found from block timestamps), then Rake's windowed `logs()` walk, which shrinks on a range
+  refusal and stops on a wall or a throttle with a line saying which. `load older` reads below it
+  through the wallet. The claim age, the revoked figures and the operators line come from those logs,
+  so they are as deep as the read; the operators line says so until the read is whole.
+- **Refresh** is a route entry: the stamp under the nav is the head the view was read at, and the
+  icon beside it re-runs `route()`, which clears `HEAD` and the day floor. `ROUTE` retires the
+  previous entry's reads, since a refresh does not change the hash.
 - **The paste editor refuses what `add` would**, through `Model.parseRows`, in the contract's order,
   before any call. A batch longer than `S.cap` (`Model.batchCap` of the block gas limit, 214 on anvil)
   is sent as `Model.chunk` transactions in sequence, stopping at the first that fails. The cap is an
@@ -185,7 +204,7 @@ idiom. Runner's queues are Drop's first operator.
 - **The view is decided once per detail load**: `owner` (the account is `owner()`), `vault` (the owner
   answers `isOwner(account)` true — every owner write becomes calldata to copy), `pending` (the
   account is `pendingOwner()` — the accept bar), else `visitor`. The `isOwner` probe is a raw
-  `P.request`: an EOA answers `0x` and a contract without it reverts empty, and both mean "not a vault".
+  `pageRead().request`: an EOA answers `0x` and a contract without it reverts empty, and both mean "not a vault".
 - **The alpha marker** (decision 24): the footer is `App.version()` read at boot, `v` stripped, plus
   `alpha`; nothing until the read answers. The tag line sits in `layout.html` under the nav and in the
   landing hero, `.alpha` in `drop.css`. Removing the marker is the decision's to rule, not a cleanup.

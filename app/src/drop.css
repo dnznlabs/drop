@@ -77,4 +77,14 @@
    hero's prose — Rake's theme.css 184–191, here because theme.css is byte-equal to the mockup. */
 .alpha{display:block;font:11px/1.5 var(--sans);color:var(--dim);padding:10px 0 0}
 .alpha:hover{color:var(--muted)}
+/* From Rake's theme.css at a5ab262, 193–201, which carries them in its base; Drop's theme.css is the
+   mockup's byte for byte, so they live here. The row under the rule is shared: the alpha line on the
+   left, and on the right the block the view was read at with the icon that re-reads it. `on` is a
+   read in flight. */
+.sub{display:flex;align-items:center;gap:6px;padding:10px 0 0}
+.sub .alpha{flex:1;min-width:0;padding:0}
+.asof{color:var(--dim);font-size:11px;white-space:nowrap}
+.rf{display:inline-flex;color:var(--dim)}.rf:hover{color:var(--accent)}.rf.on{color:var(--rule);cursor:default}
+.asof[hidden],.rf[hidden]{display:none}
+#wallet-menu{min-width:220px}.menu a{display:block;padding:9px 12px;font:12px/1.5 var(--sans);color:var(--ink);text-decoration:none}.menu a:hover{color:var(--accent)}
 .hero .alpha{padding:14px 0 0}

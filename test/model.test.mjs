@@ -41,13 +41,13 @@ const GRIT = { token: A2, symbol: 'GRIT', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
-  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chunk', 'dateToDeadline', 'parseRows', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict']);
+  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRows', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict', 'windows']);
   /* The file declares no other callable: the inlined build has no module boundary, so a stray
      helper would land in index.html's scope under whatever name it was given. */
   const declared = source.split('\n').filter(line => line.includes('function ')).length;
   assert.equal(declared, exported.length);
-  /* The two type strings are exports too, and the fourteen are the whole surface. */
-  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chunk', 'dateToDeadline', 'parseRows', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict']);
+  /* The two type strings are exports too, and the twenty are the whole surface. */
+  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRows', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict', 'windows']);
 });
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {

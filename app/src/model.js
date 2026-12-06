@@ -254,6 +254,139 @@ const Model = (() => {
     return `${Math.floor(d / DAY)}d ago`;
   }
 
+  /* Ported from dnznlabs/rake `app/src/model.js` at a5ab262, unchanged: `nodeSentence`, `isThrottle`,
+     `windows`, `rangeCap`, `isPruned`, `isWrappedRefusal`. Their comments are Rake's measurements. */
+  /** What a node said, when it said something and sent no revert bytes (#373).
+   *
+   *  A failure with no `data` is not a contract revert — it is the node refusing, and it usually
+   *  explains itself: out of gas, a nonce already used, a fee below the floor, a rate limit. The page
+   *  printed the bare word `reverted` for all of it, which names the wrong culprit (the contract) and
+   *  throws away the one sentence that would have told the reader what to do. So the sentence is kept.
+   *
+   *  Kept, but not kept whole. These strings carry things a status line should not: a JSON body, a
+   *  stack, an upgrade link, the same clause twice. So: one line, the prefix that says nothing
+   *  dropped, cut at a clause rather than mid-word, and capped. `null` when there is nothing left
+   *  worth printing, which is the caller's signal to fall back to `reverted`. */
+  function nodeSentence(message) {
+    let s = String(message == null ? '' : message).replace(/\s+/g, ' ').trim();
+    if (!s) return null;
+    // A wrapped JSON-RPC body: take the inner message rather than printing braces at a reader.
+    const inner = /"message"\s*:\s*"([^"]{3,})"/.exec(s);
+    if (inner) s = inner[1].trim();
+    // `Internal JSON-RPC error.` and friends say only that something went wrong.
+    if (/^internal (json-?rpc )?error\.?$/i.test(s)) return null;
+    // The prefix is what the bare word already said; what follows it is the part worth reading.
+    s = s.replace(/^(execution )?reverted:?\s*/i, '').trim();
+    if (!s) return null;
+    // A URL in a status line is noise a reader cannot click usefully, and it is usually an upsell.
+    s = s.replace(/https?:\/\/\S+/g, '').trim();
+    // Cut at the end of a clause if there is one in range, so the line does not stop mid-word.
+    if (s.length > 100) {
+      const cut = s.slice(0, 100);
+      const at = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf(', '), cut.lastIndexOf('; '));
+      s = (at > 40 ? cut.slice(0, at) : cut.replace(/\s+\S*$/, '')) + '…';
+    }
+    s = s.replace(/[\s.,;:]+$/, '');
+    return s.length > 2 ? s : null;
+  }
+
+  /* A refusal about **how often**, not about how much or how old. Every shape here was measured in
+   * m05-t01d step 1 against a real endpoint; none is guessed:
+   *
+   *   `25/second request limit reached`            sepolia.base.org, under an HTTP 429
+   *   `-32011 request limit reached`               mainnet.base.org, which answers nothing else
+   *   `-32005 rate limit exceeded`                 sepolia.gateway.tenderly.co
+   *   `-32016 over rate limit`                     rpc.flashbots.net
+   *   `You reached Public endpoint rate limit`     eth.drpc.org and base.drpc.org
+   *   `the RPC endpoint answered HTTP 429`         what `rpcProvider` raises when the body carries
+   *                                                no JSON-RPC error to read, as Base's does not
+   *
+   * It matters that this is its own question. A throttle is **not** a wall: a depth refusal cannot be
+   * passed by asking again, and a rate limit can. So the page keeps `load older` for this one, and
+   * says the endpoint is limiting requests rather than implying it has no history to give.
+   *
+   * `RANGEY` matches the bare word `limit`, so most of these would otherwise be read as a complaint
+   * about the width of the window and the walk would halve for the rest of its budget, which neither
+   * helps nor explains. This has to be asked first. */
+  /* `HTTP 429` anchored, not a bare `429`: a refusal can carry that number as a *figure* — a range
+   * cap, a result count — and `CAPS` reads digits out of the same strings, so a loose match would
+   * turn a width complaint into a throttle and keep a press that cannot help. `too many requests`
+   * was in the first draft of this and is gone: no endpoint measured in step 1 said it, and the rule
+   * for this list is measured shapes only. The status code is still read from the object, where it
+   * is unambiguous. */
+  const THROTTLED = /\brate limit\b|request limit reached|HTTP 429\b/i;
+  function isThrottle(text, e) {
+    const status = e && e.data && e.data.httpStatus;
+    if (status === 429) return true;
+    return THROTTLED.test(String(text == null ? '' : text));
+  }
+
+  /* ---- log windows (#76) --------------------------------------------------------------------- */
+
+  /** A block range as the list of windows a provider will accept: inclusive `[a, b]` pairs of at most
+     `size` blocks, ascending, together covering `from..to` exactly once. `from > to` is no range at
+     all — which is what a distribution created in the head block has behind it — and so is a
+     non-positive `size`. Numbers, not BigInts: a block height is far inside `Number`'s exact range,
+     and the caller hex-encodes them for the wire. */
+  function windows(from, to, size) {
+    const lo = BigInt(from), hi = BigInt(to), step = BigInt(size);
+    if (step <= 0n || hi < lo) return [];
+    const out = [];
+    for (let a = lo; a <= hi; a += step) {
+      const b = a + step - 1n;
+      out.push([Number(a), Number(b > hi ? hi : b)]);
+    }
+    return out;
+  }
+
+  /* The two shapes a provider's range refusal takes, both measured against the live endpoints on
+     2026-11-07: publicnode's Sepolia answers `-32701 exceed maximum block range: 50000` and
+     `sepolia.base.org` answers `-32614 eth_getLogs is limited to a 200 range` under an HTTP 413. The
+     number is the window to retry with, so it is read out rather than guessed at by halving. */
+  const CAPS = [/block range:\s*(\d+)/i, /limited to a\s+(\d+)\s+range/i];
+
+  /** The window size a provider's error names, or `null` for an error that names none — including a
+     pruned-history refusal, which is about which blocks are kept and not about how many were asked
+     for, and so is `isPruned`'s to answer. */
+  function rangeCap(message) {
+    const s = String(message == null ? '' : message);
+    for (const re of CAPS) { const m = re.exec(s); if (m) return Number(m[1]); }
+    return null;
+  }
+
+  /** Whether a provider refused a range because it no longer holds those blocks (publicnode's
+     `4444 pruned history unavailable`). No smaller window fixes this one: the history simply stops
+     there, and what the page can say is where. */
+  function isPruned(message) {
+    return /pruned history/i.test(String(message == null ? '' : message));
+  }
+
+  /* A third shape, and the only one with no range left in its text: the wallet's own object,
+     substituted for whatever the provider said. Measured through MetaMask on Base Sepolia on
+     2026-11-17 (#215), where `sepolia.base.org` refuses an over-range `eth_getLogs` at the
+     *transport* level — HTTP 413, with `-32614 eth_getLogs is limited to a 200 range` in the body —
+     and MetaMask discards that body and hands the page
+
+         { code: -32080, message: 'RPC endpoint returned HTTP client error.',
+           data: { httpStatus: 413, cause: null } }
+
+     The identical refusal from publicnode arrives at HTTP 200 with its body intact, which is the
+     whole reason `rangeCap` works on Sepolia and found nothing on Base Sepolia. So `CAPS` cannot be
+     widened to catch this: there is no number and no word of range left to match. The *shape* is the
+     only evidence the substitution leaves — hence an error-object predicate rather than another
+     regex, and hence this is not `rangeCap`'s to answer. */
+
+  /** Whether an error is a range refusal a wallet rewrote, leaving no range in its text: code
+     `-32080`, or any object carrying an HTTP 413. Shrinks the window like any other nameless
+     refusal — `rangeCap` is `null` for it by construction, so the caller halves. Takes the error
+     *object*: a string or `null` cannot carry the shape, and is not this. */
+  function isWrappedRefusal(e) {
+    if (e == null || typeof e !== 'object') return false;
+    if (e.code === -32080) return true;
+    const d = e.data;
+    return d != null && typeof d === 'object' && d.httpStatus === 413;
+  }
+
   /* Ported from dnznlabs/state-collection `app/src/model.js` at e1ba0d9. `read` until `ok`, at most
      `tries` times: after a receipt the RPC that answers may not have the block yet, and a throw is a
      retry, not a failure. False means it never settled. */
@@ -266,6 +399,6 @@ const Model = (() => {
     return false;
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, chunk, dateToDeadline, settle };
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal };
 })();
 export default Model;
