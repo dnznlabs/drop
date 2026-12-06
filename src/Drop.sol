@@ -476,6 +476,14 @@ contract Drop {
             revert(add(data, 0x20), mload(data))
         }
     }
+
+    /// @notice The version of this contract's code (decision 31). The same on the implementation
+    /// and on every clone, since a clone runs the implementation's code.
+    /// @dev A page that serves more than one factory version asks the drop rather than keeping a
+    /// table of factory addresses. A function and not a constant, to share `App.version()`'s name.
+    function version() external pure returns (string memory) {
+        return "v1.0";
+    }
 }
 
 /// @title DropFactory
@@ -561,5 +569,10 @@ contract DropFactory {
             mstore(0x24, 0)
         }
         return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }
+
+    /// @notice The version of this factory, and of the `Drop` it deploys (decision 31).
+    function version() external pure returns (string memory) {
+        return "v1.0";
     }
 }

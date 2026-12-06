@@ -68,12 +68,13 @@ test('the struct block in the reference is the contract\'s two declarations, ver
 test('every Drop function the selector fixture carries is in the function table', () => {
   /* The fixture is `cast`'s, so it is the oracle, and it is the whole surface of both contracts:
      the script asserts it byte-equal to `forge inspect … methods`. The factory's three are listed
-     under their own heading. */
+     under their own heading; `version()` is on both contracts, one line in the fixture, and is
+     wanted in both tables. */
   const FACTORY = ['create', 'predict', 'implementation'];
   const fixture = read('test/fixtures/abi/selectors.txt').trim().split('\n')
     .map(l => nameOf(l.split(' ')[0]))
     .filter(n => !FACTORY.includes(n));
-  assert.equal(fixture.length, 24, `the fixture named ${fixture.length} Drop functions, not 24`);
+  assert.equal(fixture.length, 25, `the fixture named ${fixture.length} Drop functions, not 25`);
 
   const shown = table('### Functions').map(r => nameOf(r[0]));
 
@@ -100,7 +101,7 @@ test('the error table is exactly the errors Drop declares', () => {
 });
 
 test('the factory table carries the factory\'s functions, event and errors', () => {
-  const want = ['create', 'predict', 'implementation']
+  const want = ['create', 'predict', 'implementation', 'version']
     .concat(declared('event', 'DropFactory', null))
     .concat(declared('error', 'DropFactory', null));
 
