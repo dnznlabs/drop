@@ -152,6 +152,33 @@ test('batchCap: 214 at anvil 30,000,000', () => {
   assert.equal(Model.batchCap(100000), 0);
 });
 
+test('batchCap: each verb at its own cost, add by default', () => {
+  assert.equal(Model.batchCap(30000000, 'add'), 214);
+  assert.equal(Model.batchCap(30000000, 'set'), 459);
+  assert.equal(Model.batchCap(30000000, 'revoke'), 469);
+  for (const v of ['add', 'set', 'revoke']) assert.equal(Model.batchCap(100000, v), 0, v);
+  assert.throws(() => Model.batchCap(30000000, 'claim'), /no cap for claim/);
+});
+
+test('batchCap: EIP-7825 caps the gas above a 33,554,432 block', () => {
+  /* At 2²⁵ half the block is exactly 2²⁴, so the cap there is the cap everywhere above it. */
+  const at = { add: 239, set: 513, revoke: 524 };
+  for (const [v, n] of Object.entries(at)) {
+    assert.equal(Model.batchCap(33554432, v), n, v);
+    assert.equal(Model.batchCap(60000000, v), n, v);
+    assert.equal(Model.batchCap(10n ** 12n, v), n, v);
+    assert.ok(Model.batchCap(33554430, v) <= n, v);
+  }
+  /* Without the ceiling a 60M block would answer 429 adds, a transaction no chain under 7825 takes. */
+  assert.ok(Model.batchCap(60000000) < Math.floor((30000000 - 66000) / 69643));
+});
+
+test('batchCap: no cap reaches geth\'s 128 KB transaction, so no byte bound is applied', () => {
+  const room = 131072 - 1024;
+  const bytes = { add: n => 4 + 128 + 64 * n, set: n => 4 + 128 + 64 * n, revoke: n => 4 + 64 + 32 * n };
+  for (const [v, size] of Object.entries(bytes)) assert.ok(size(Model.batchCap(10n ** 12n, v)) < room, v);
+});
+
 test('solvency: funded ⊃ allocated ⊃ claimed from one snapshot', () => {
   const s = Model.solvency(snap({
     balance: 750000000000000000n,
