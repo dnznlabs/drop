@@ -237,8 +237,10 @@ contract Drop {
         _claim(msg.sender);
     }
 
-    /// @notice Claim another address's entry on its behalf. It is still paid to `to`.
-    function claimFor(address to) external nonReentrant {
+    /// @notice Claim a listed address's entry on its behalf, owner only. It is still paid to `to`.
+    /// @dev The recourse for a recipient who asks the owner to push their entry; nobody else may
+    /// decide when a recipient is paid (decision 9, amended).
+    function claimFor(address to) external onlyOwner nonReentrant {
         _claim(to);
     }
 

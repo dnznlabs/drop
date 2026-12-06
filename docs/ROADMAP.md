@@ -121,7 +121,8 @@ approving this roadmap is the ruling on each.
    decision 2). `#/docs` carries Rake's § Economics in shape: free software, MIT, a "support" form that
    sends plain ETH to the drop the app features, nothing pre-filled, worded "support" and never "tip".
 9. **`claim()` carries nothing, and the widget never sends a transaction.** Overview § 5. `claimFor(address)`
-   is the one sponsorship path and still pays the listed address. The claim page is the contract's
+   is the one sponsorship path and still pays the listed address; since decision 27, only the owner
+   may send it. The claim page is the contract's
    own; a factory that mints claim pages is a phishing kit the moment a claim can take money.
 10. **No timelock on owner actions; `freeze` is the trust signal.** Overview § 3 and § 5. A revoke
     delay notifies the address being revoked. Reopened only by a concrete attack.
@@ -198,6 +199,15 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     `emit Seeded` buys nothing, measured by the engineer). M02's seeding copy says so
     ([#13](https://github.com/dnznlabs/drop/issues/13)). Rejected: dropping the guard so an ETH drop
     fits a cold `.transfer()` — a token drop would then hold ETH nothing can sweep before its deadline.
+27. **Only the owner may `claimFor`.** Amends decision 9. Ruled by Denizen on 2026-12-05, in session:
+    "you shouldn't be able to pay gas and claim for someone else. only the recipient can claim their
+    claim", then "maybe the owner/operator can 'claimFor' then so there is some recourse, but not
+    everyone? it would be by request not by any rando". A recipient decides when they are paid; the
+    owner's push is the recourse for one who asks, or who cannot send `claim()` themselves. It still
+    pays the listed address and stays open on a frozen drop. Rejected: anyone (a stranger chooses a
+    recipient's timing); operators as well (an operator "may credit, nothing else", and Runner's
+    queues need no more); removing `claimFor` (an address that cannot send its own transaction would
+    be stranded until revoked).
 
 ## Findings carried forward
 

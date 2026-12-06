@@ -25,7 +25,7 @@ transfer and logs `Seeded`, a token drop and the implementation itself refuse on
 | `set(address to, uint256 amount)` | owner, not frozen, not expired | overwrites one row's allocation and clears its revocation; `NotListed` if the address was never added, `BadEntry` if the amount is below what that row has already claimed (decision 1: claimed is final) |
 | `revoke(address[] to)` | owner, not frozen | takes back what is unclaimed on each row, setting `allocated = claimed` and stamping `revokedAt`; `NothingToClaim` for a row with nothing unclaimed, whether claimed out or already revoked. The claimed amount is never touched. Open after a strict deadline |
 | `claim()` | anyone, not expired | pays the caller `allocated − claimed` and marks the row claimed; `NothingToClaim` when that is zero — a double claim, a revoked row and an unlisted address are one error, and `allocationOf` tells the three apart. State is written before the push, so a `PayFailed` unwinds and the entry stays claimable (decision 21) |
-| `claimFor(address to)` | anyone, not expired | the same, for another address; it is still paid to `to` |
+| `claimFor(address to)` | owner, not expired | the same, for another address, at its request; it is still paid to `to`, and stays open on a frozen drop. `NotOwner` for anyone else, the recipient included (decision 27) |
 | `credit(address to, uint256 amount)` | operators, not frozen, not expired | adds to a row with the funds attached, appending the address if it was not listed and clearing any revocation; the one additive path (decision 23). `NotOperator` first, `TableFrozen` second so a frozen drop refuses the funds rather than stranding them, `Expired` third (decision 4's order, extended). Solvency holds by construction: the funds arrived with the call |
 | `setOperator(address operator, bool allowed)` | owner, not frozen | sets or clears an operator; `BadEntry` on the zero address. Operators are revocable, and `freeze` cuts them off through `credit`'s guard rather than by clearing the map. Open after a strict deadline |
 | `freeze()` | owner, not frozen | renounces edit rights permanently; irreversible, and claims continue (decision 10). Open after a strict deadline |
@@ -64,7 +64,7 @@ transfer and logs `Seeded`, a token drop and the implementation itself refuse on
 
 | error | thrown by | when |
 |:--|:--|:--|
-| `NotOwner()` | add, set, revoke, setOperator, freeze, sweep, transferOwnership | the caller is not the owner |
+| `NotOwner()` | add, set, revoke, claimFor, setOperator, freeze, sweep, transferOwnership | the caller is not the owner |
 | `NotOperator()` | credit | the caller is not an operator; the owner is not one by holding the drop, and `setOperator(owner, true)` makes it one |
 | `Unauthorized()` | init, acceptOwnership, receive | not the factory, already initialised, the implementation itself, not the pending owner, or ETH sent to a token drop or to the implementation |
 | `Locked()` | claim, claimFor, credit, sweep | re-entered while a push was still in flight |

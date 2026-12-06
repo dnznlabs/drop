@@ -139,6 +139,7 @@ contract DropTest is Test {
                 vm.prank(owner);
                 try d.revoke(tos) {} catch {}
             } else if (step == 3) {
+                vm.prank(owner);
                 try d.claimFor(who) {} catch {}
             } else if (step == 4) {
                 vm.prank(operator);
@@ -370,9 +371,9 @@ contract DropTest is Test {
         d.claim();
         assertEq(alice.balance, before + 1 ether);
 
-        // A stranger may pay for the push, which still lands on the listed address. Its `receive`
+        // The owner may push an entry, which still lands on the listed address. Its `receive`
         // writes storage, so the push forwarded far more than a 2,300-gas stipend (decision 21).
-        vm.prank(stranger);
+        vm.prank(owner);
         d.claimFor(address(r));
         assertEq(address(r).balance, 1 ether);
         assertEq(r.received(), 1, "the recipient's receive ran");
@@ -382,11 +383,13 @@ contract DropTest is Test {
         vm.expectRevert(Drop.NothingToClaim.selector);
         d.claim();
 
+        vm.prank(owner);
         vm.expectRevert(Drop.NothingToClaim.selector);
         d.claimFor(bob);
 
         vm.prank(owner);
         d.revoke(_one(carol));
+        vm.prank(owner);
         vm.expectRevert(Drop.NothingToClaim.selector);
         d.claimFor(carol);
 
@@ -460,17 +463,41 @@ contract DropTest is Test {
         assertEq(address(d).balance, 10 ether);
     }
 
+    /// @dev Decision 9, amended: only the owner may push an entry. A stranger, an operator and the
+    /// recipient itself are refused, and the recipient's own path is `claim()`.
+    function test_claimForOwnerOnly() public {
+        Drop d = _ethDrop(10 ether, 0);
+        _add(d, bob, 1 ether);
+        vm.prank(owner);
+        d.setOperator(operator, true);
+
+        address[3] memory refused = [stranger, operator, bob];
+        for (uint256 i; i < refused.length; ++i) {
+            vm.prank(refused[i]);
+            vm.expectRevert(Drop.NotOwner.selector);
+            d.claimFor(bob);
+        }
+        assertEq(d.allocationOf(bob).claimed, 0, "nothing was paid");
+
+        vm.prank(owner);
+        d.claimFor(bob);
+        assertEq(bob.balance, 1 ether, "paid to the listed address, not the owner");
+        assertEq(owner.balance, 0);
+    }
+
     function test_rejectingRecipientPayFailedStaysClaimable() public {
         Drop d = _ethDrop(10 ether, 0);
         RejectingRecipient r = new RejectingRecipient();
         _add(d, address(r), 1 ether);
 
+        vm.prank(owner);
         vm.expectRevert(Drop.PayFailed.selector);
         d.claimFor(address(r));
         assertEq(d.allocationOf(address(r)).claimed, 0);
         assertEq(d.unclaimed(), 1 ether, "the entry is still owed");
 
         r.setAccept(true);
+        vm.prank(owner);
         d.claimFor(address(r));
         assertEq(address(r).balance, 1 ether);
         assertEq(d.allocationOf(address(r)).claimed, 1 ether);
@@ -522,6 +549,7 @@ contract DropTest is Test {
         vm.prank(alice);
         d.claim();
         assertEq(alice.balance, 1 ether);
+        vm.prank(owner);
         d.claimFor(bob);
         assertEq(bob.balance, 1 ether);
 
