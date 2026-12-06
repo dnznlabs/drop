@@ -1,6 +1,6 @@
 # M02 — Dapp and widget on anvil
 
-Status: in progress · updated 2026-11-16 (plan written against `main` at `c226c52`, M01's last task merged; roster ruled on #5 2026-11-15; #26 ruled option 1 on 2026-11-16; no decision open; m02-t01 merged 2026-11-16 ([#37](https://github.com/dnznlabs/drop/pull/37), merge `06cce2f`); m02-t02 plan merged, its gate open; criteria 2 and 11 amended at t01's review, criterion 6 amended at t01's merge — the mark is the 3×3 cells and the model field is `surplus`, ruled in #37 at `9327d85`)
+Status: in progress · updated 2026-12-06 (m02-t01 merged 2026-11-16, [#37](https://github.com/dnznlabs/drop/pull/37); m02-t02 merged, with the work that followed it through #61; plans for m02-t03 and m02-t04 written against `main` at `cd35b70`; solo mode ruled 2026-12-06: the architect's and the engineer's work are done in the Product Owner's session, and merging stays his; no decision open; criteria 2 and 11 amended at t01's review, criterion 6 at t01's merge)
 
 The design mockup (`docs/brainstorming/design/drop-dapp.html`, its parts under
 `docs/brainstorming/design/src/`) rebuilt as the real dapp on DNZN Base v1 with Rake's idiom ported:
@@ -251,7 +251,7 @@ panel in its read-side states, the bar, and a dev chain with every fixture the p
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m02-t02](tasks/m02-t02/TASK.md) | `tx()`, `ext()`, `wctl`, `sctl`, `holdToFire`, `revertMessage` and `nameSweep` ported from `rake` at a named commit (`app/src/index.html`, `app/src/model.js` at `bce6b0f`); `claim` with its three lines and `PayFailed`; `#/create` with the `strict` toggle, predict and the `eth_getCode` guard; the add/set/revoke drawer with the paste editor and the batch cap; seed, `sweep`, `setOperator`, `freeze` and ownership behind acknowledgements and the hold; the vault view's copy-calldata; the alpha marker across the page (criterion 7); criteria 3 (the rest), 4, 5 | plan merged 2026-11-16 (#36, `ffe8fcb`); gated on t01's merge |
+| [m02-t02](tasks/m02-t02/TASK.md) | `tx()`, `ext()`, `wctl`, `sctl`, `holdToFire`, `revertMessage` and `nameSweep` ported from `rake` at a named commit (`app/src/index.html`, `app/src/model.js` at `bce6b0f`); `claim` with its three lines and `PayFailed`; `#/create` with the `strict` toggle, predict and the `eth_getCode` guard; the add/set/revoke drawer with the paste editor and the batch cap; seed, `sweep`, `setOperator`, `freeze` and ownership behind acknowledgements and the hold; the vault view's copy-calldata; the alpha marker across the page (criterion 7); criteria 3 (the rest), 4, 5 | merged ([handoff](tasks/m02-t02/HANDOFF.md)); followed by #52–#61: the drop page redesign, decisions 27–29, the Slither gate, and the wallet taken from `shared` |
 
 ### Phase 3 — Docs and the widget
 
@@ -259,11 +259,15 @@ Independent of each other. Both re-measure criterion 10.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| [m02-t03](tasks/m02-t03/TASK.md) | `#/docs` per brief § 4.7 with Disclaimer first and § Economics with the support form, the seeding sentence closing #13, the struct block pinned by `test/docs.test.mjs`, the chain table; criteria 7 (the Disclaimer half), 8; criterion 10 measured with the second chunk served for the first time | not started |
-| [m02-t04](tasks/m02-t04/TASK.md) | `app/src/widget.js` from the mockup's sheet with its own decoder, the bar, the totals line and `data-for`; the `WIDGET_MAX` gate in `app/build.mjs` (`rake` `app/build.mjs` at `bce6b0f`); `Chunks.s.sol` uploading it; `tools/chain-doc.mjs` printing its hash; the dev host page; `test/widget.test.mjs`; criterion 9, criterion 11 in full | not started |
+| [m02-t03](tasks/m02-t03/TASK.md) | `#/docs` per brief § 4.7 with Disclaimer first and § Economics with the support form, the seeding sentence closing #13, the struct block pinned by `test/docs.test.mjs`, the chain table; criteria 7 (the Disclaimer half), 8; criterion 10 measured with the second chunk served for the first time | plan written 2026-12-06; gate open |
+| [m02-t04](tasks/m02-t04/TASK.md) | `app/src/widget.js` from the mockup's sheet with its own decoder, the bar, the totals line and `data-for`; the `WIDGET_MAX` gate in `app/build.mjs` (`rake` `app/build.mjs` at `bce6b0f`); `Chunks.s.sol` uploading it; `tools/chain-doc.mjs` printing its hash; the dev host page; `test/widget.test.mjs`; criterion 9, criterion 11 in full | plan written 2026-12-06; gated on t03's merge (both edit `docs()` and re-measure criterion 10) |
 
 A close-out task is added here, as `rake` `m02-t06` was, if the reviews carry issues labelled `m02`
 that are not one of the four tasks' to close.
+
+| Task | Goal | Status |
+|:-----|:-----|:-------|
+| m02-t05 | Close-out: [#27](https://github.com/dnznlabs/drop/issues/27)'s remainder — `set` and `revoke` measured per entry in `test/DropGas.t.sol`, their caps derived in `Model` and stated in `docs/REFERENCE.md` § Gas and `#/docs`, in place of the page's "add's cap; unmeasured" lines. The per-chain figures against a public RPC stay M04's | plan not written; after t04 |
 
 ### Phase 4 — Signoff
 
