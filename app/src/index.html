@@ -903,8 +903,8 @@ const FLOW = (() => {
     states.forEach((k, i) => { const cx = L + (i % cols) * (cw + 4), cy = y + 56 + Math.floor(i / cols) * (cw + 4); cells += `<rect x="${cx}" y="${cy}" width="${cw}" height="${cw}" fill="none" stroke="currentColor" stroke-width="1" class="${k === 'r' ? 'q' : ''}"/>` + (k === 'c' ? `<rect class="t0" x="${cx + 1}" y="${cy + 1}" width="${cw - 2}" height="${cw - 2}"/>` : k === 'r' ? `<path class="q" d="M${cx} ${cy + cw} L${cx + cw} ${cy}" stroke="currentColor" stroke-width="1.5"/>` : ''); });
     const h2 = y + 56 + 2 * (cw + 4);
     return box(x, y, w, 186) + tx(L, y + 28, 'drop', { f: 12.5, b: 1 }) + tx(L, y + 44, '0xd1a7…e5f2 · one address, any chain', { c: 'd', f: 10 })
-      + cells + tx(L, h2 + 14, 'funded ≥ allocated, always · claimed in the accent', { c: 'd', f: 10 })
-      + `<path class="r" d="M${L} ${h2 + 30} H${x + w - 16}" stroke="currentColor"/>` + tx(L, h2 + 50, 'the drop pays the listed address only:', { c: 'd', f: 10 }) + tx(L, h2 + 66, 'claim() takes no value, no approval', { c: 'd', f: 10 });
+      + cells + tx(L, h2 + 14, 'a filled square is a claimed entry', { c: 'd', f: 10 })
+      + `<path class="r" d="M${L} ${h2 + 30} H${x + w - 16}" stroke="currentColor"/>` + tx(L, h2 + 50, 'it pays the listed address only:', { c: 'd', f: 10 }) + tx(L, h2 + 66, 'claim() takes no value, no approval', { c: 'd', f: 10 });
   };
   const svg = (w, h, c, body) => `<svg class="${c}" viewBox="0 0 ${w} ${h}" fill="currentColor" aria-hidden="true">${body}</svg>`;
   const wide = () => {
@@ -914,9 +914,9 @@ const FLOW = (() => {
     s += box(0, 196, 190, 56) + tx(16, 221, 'operator', { b: 1 }) + tx(16, 238, 'another contract · credit()', { c: 'd', f: 10 }) + line('M190 224 H260 V172');
     s += core(330, 79, 252);
     s += box(722, 64, 190, 56) + tx(738, 89, 'recipient', { b: 1 }) + tx(738, 106, 'listed · brings own gas', { c: 'd', f: 10 });
-    s += line('M800 120 V160 H590') + right(582, 160) + tx(806, 146, 'claim()', { c: 'd', f: 10 });
+    s += line('M800 120 V160 H590') + '<path d="M582 160l8 -4v8Z"/>' + tx(806, 146, 'claim()', { c: 'd', f: 10 });
     s += '<g class="t0">' + line('M582 100 H714') + right(722, 100) + tx(590, 92, 'amount → recipient', { f: 10, b: 1 }) + '</g>';
-    s += box(722, 258, 190, 56) + tx(738, 283, 'everyone else', { b: 1 }) + tx(738, 300, 'reads the table, nothing else', { c: 'd', f: 10 });
+    s += box(722, 258, 190, 56) + tx(738, 283, 'everyone else', { b: 1 }) + tx(738, 300, 'reads the table only', { c: 'd', f: 10 });
     s += line('M582 220 H672 V286 H714') + right(722, 286) + tx(590, 212, 'snapshot() · allocationOf()', { c: 'd', f: 10 });
     s += tx(456, 344, 'example · the owner seeds 4,200 and lists 24 addresses; each one claims its own share; what nobody claims stays, or is swept after the deadline', { c: 'd', f: 10, a: 'middle' });
     return svg(912, 352, 'wide', s);
@@ -926,10 +926,10 @@ const FLOW = (() => {
     s += box(190, 0, 170, 48) + tx(275, 21, 'operator', { a: 'middle', b: 1 }) + tx(275, 37, 'credit{value}(to, amt)', { a: 'middle', c: 'd', f: 10 });
     s += line('M85 48 V70 H180 V82') + line('M275 48 V70 H180') + down(180, 90);
     s += core(0, 90, 360);
-    s += line('M180 276 V300') + down(180, 308) + tx(188, 296, 'claim() · the recipient\'s own call', { c: 'd', f: 10 });
+    s += line('M180 276 V300') + down(180, 308) + tx(188, 296, 'claim() · their own call', { c: 'd', f: 10 });
     s += box(28, 308, 304, 44) + tx(180, 328, 'recipient', { a: 'middle', b: 1 }) + tx(180, 344, 'listed · brings their own gas', { a: 'middle', c: 'd', f: 10 });
     s += '<text x="180" y="384" text-anchor="middle" font-size="10" fill="var(--accent)" font-weight="700">amount → recipient · same transaction</text>';
-    s += tx(180, 410, 'example · each listed address collects its own share when it likes', { c: 'd', f: 10, a: 'middle' });
+    s += tx(180, 410, 'example · each address claims its share when it likes', { c: 'd', f: 10, a: 'middle' });
     return svg(360, 420, 'tall', s);
   };
   return { wide, tall };
