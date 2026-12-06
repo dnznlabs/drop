@@ -1085,7 +1085,7 @@ const FLOW = (() => {
     s += core(330, 79, 252);
     s += box(722, 64, 190, 56) + tx(738, 89, 'recipient', { b: 1 }) + tx(738, 106, 'listed · brings own gas', { c: 'd', f: 10 });
     s += line('M800 120 V160 H590') + right(582, 160) + tx(806, 146, 'claim()', { c: 'd', f: 10 });
-    s += '<g class="t0" style="color:var(--accent)">' + line('M582 100 H714') + right(722, 100) + tx(590, 92, 'amount → recipient', { f: 10, b: 1 }) + '</g>';
+    s += '<g class="t0">' + line('M582 100 H714') + right(722, 100) + tx(590, 92, 'amount → recipient', { f: 10, b: 1 }) + '</g>';
     s += box(722, 258, 190, 56) + tx(738, 283, 'everyone else', { b: 1 }) + tx(738, 300, 'reads the table, nothing else', { c: 'd', f: 10 });
     s += line('M582 220 H672 V286 H714') + right(722, 286) + tx(590, 212, 'snapshot() · allocationOf()', { c: 'd', f: 10 });
     s += tx(456, 344, 'example · the owner seeds 4,200 and lists 24 addresses; each one claims its own share; what nobody claims stays, or is swept after the deadline', { c: 'd', f: 10, a: 'middle' });
@@ -1678,7 +1678,7 @@ function landing() {
   const side = !d ? notice('could not read the featured drop.', 'err') : (() => {
     const n = Number(d.snap.count);
     return `<div id="featured" class="featured">${eyebrow(`featured · ${esc(d.snap.name)}`)}${dropBody(d)}`
-      + `<div class="status" style="margin-top:8px">${n} recipient${n === 1 ? '' : 's'} · <a href="#/drops/${d.addr}">view the drop →</a></div></div>`;
+      + `<div class="status">${n} recipient${n === 1 ? '' : 's'} · <a href="#/drops/${d.addr}">view the drop →</a></div></div>`;
   })();
   V.innerHTML = `<div class="landing"><div class="hero"><div>
   <h1>A table of who gets what, that pays on request.</h1>
@@ -1710,7 +1710,7 @@ function landing() {
   <div><b>promise more than it holds</b><span>Every add and set is checked against the balance less what is already owed. The owner can sweep only the surplus. Funded, allocated and claimed are read from the same contract and always add up.</span></div>
   <div><b>change after it is frozen</b><span>The owner may freeze the table once. After that no entry is added, changed or revoked, operators are cut off, and the only writes left are claims and, past the deadline, a sweep of what was never collected.</span></div>
   </div>
-  <p class="help" style="margin-top:14px">One thing an unfrozen drop can do: the owner may revoke any unclaimed entry at any time. The table says whether it is frozen; read it before you rely on it.</p>
+  <p class="help after">One thing an unfrozen drop can do: the owner may revoke any unclaimed entry at any time. The table says whether it is frozen; read it before you rely on it.</p>
   </div>`;
   loadField();
 }
@@ -1973,7 +1973,7 @@ function drawerHTML(d) {
       set: 'One line per listed address: the address, then its new amount. The amount replaces the one listed; it is not added to it, and it cannot go below what the address has already claimed. Setting a revoked entry lists it again.',
       revoke: 'One listed address per line. Revoking returns what an entry has not claimed to the surplus and marks the address in the table. What was claimed stays claimed.',
     })[ED.mode]}</p>`
-    + `<div class="tabs" style="margin:0 0 20px;max-width:280px">${tabs}</div>` + body + '</div>';
+    + `<div class="tabs">${tabs}</div>` + body + '</div>';
 }
 const unitWord = d => (d.snap.token === ZERO ? 'ETH' : (d.unit ? d.unit.symbol : 'the token'));
 const addState = d => Model.parseRows(ED.text, decOf(d), listedOf(d), Model.solvency(d.snap).surplus, w => amt(d, w));
@@ -1987,7 +1987,7 @@ function addHTML(d) {
   const cap = clean.length ? `<div class="help">${clean.length} entr${clean.length === 1 ? 'y' : 'ies'} in ${n} batch${n === 1 ? '' : 'es'} of at most ${S.cap} — the cap is derived from the chain's block gas limit and M01's per-entry measurement, an estimate until measured against a public RPC (M04)</div>` : '';
   return field('recipients', `<textarea id="a-text" class="paste" rows="6" aria-label="recipients" placeholder="0x… ${d.snap.token === ZERO ? '0.005' : '120'}&#10;0x… ${d.snap.token === ZERO ? '0.01' : '80'}">${esc(ED.text)}</textarea>`, `Paste from a sheet. Amounts in ${esc(unitWord(d))}. ${NAME_GATE[0].toUpperCase() + NAME_GATE.slice(1)}.`)
     + rows
-    + `<div class="solv"><div><div class="k">to allocate</div><b>${esc(amt(d, st.need))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b>${short_ ? ` <span class="status warn" style="display:inline">· ${esc(amt(d, short_))} short</span>` : ''}</div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.need))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
+    + `<div class="solv"><div><div class="k">to allocate</div><b>${esc(amt(d, st.need))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b>${short_ ? ` <span class="status warn">· ${esc(amt(d, short_))} short</span>` : ''}</div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.need))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
     + cap
     + `<div class="acts">${wctl('add', `Add (${n} transaction${n === 1 ? '' : 's'})`, {
       to: d.addr, sig: 'add(address[],uint256[])', label: 'add', locked: !st.ok || vaultMany,

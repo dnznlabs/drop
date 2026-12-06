@@ -112,3 +112,10 @@ footer{padding-bottom:16px}
 .oprow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-size:12px}
 .oprow+.oprow{border-top:1px solid var(--rule)}
 .del{display:inline-flex;padding:4px;color:var(--dim)}.del:hover{color:var(--err)}.del:disabled{color:var(--rule);cursor:default}
+/* What the page once set inline (#40): only the bar's two widths stay inline, because they are read
+   from the chain. The flow diagram's accent arrow strokes with currentColor, so its group takes the colour. */
+.lfig g.t0{color:var(--accent)}
+.featured .status{margin-top:8px}
+.uses+.help.after{margin-top:14px}
+.drawer .tabs{margin:0 0 20px;max-width:280px}
+.solv .status{display:inline}
