@@ -207,7 +207,12 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     pays the listed address and stays open on a frozen drop. Rejected: anyone (a stranger chooses a
     recipient's timing); operators as well (an operator "may credit, nothing else", and Runner's
     queues need no more); removing `claimFor` (an address that cannot send its own transaction would
-    be stranded until revoked).
+    be stranded until revoked). **A renounced drop has no push path** (ruled 2026-12-06 on the
+    review of #54, "option 1"): with no owner nobody can `claimFor` or `revoke`, so a recipient
+    that cannot send `claim()` itself is stranded for good, as `sweep` and `revoke` already end at
+    a renounce. The code stands, and the page's renounce copy says so. Rejected: opening
+    `claimFor` to anyone once there is no owner (a branch and an asymmetry for a gesture that is
+    meant to be final).
 28. **`add`, `set` and `revoke` all take lists; there is no single form.** Ruled by Denizen on
     2026-12-06, in session, on #51: "option 1 yeah". `set(address[],uint256[])` replaces
     `set(address,uint256)`, so an owner or a script changes many rows in one transaction, with one
