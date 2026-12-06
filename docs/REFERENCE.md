@@ -214,7 +214,7 @@ costlier, because one list may mix open and revoked rows.
 Half the block, because a batch that fills a whole block is one a builder can always find a reason
 to drop. 16,777,216 is [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825)'s cap on one
 transaction's gas (Final, in Fusaka); it binds above a 33,554,432 block. No byte bound is applied:
-under that cap the largest batch is 513 changes, about 33 KB, well inside go-ethereum's 128 KB
+under that cap the largest batch by bytes is 513 `set`s, about 33 KB, well inside go-ethereum's 128 KB
 `txMaxSize` (`core/txpool/legacypool`).
 
 ## Verifying a deployment

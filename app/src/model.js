@@ -107,7 +107,7 @@ const Model = (() => {
   /** How many entries one `add`, `set` or `revoke` can carry under a block gas limit: the smaller of
      half the block and EIP-7825's per-transaction cap, less the fixed cost, over the verb's
      per-entry cost. Half, because a batch that fills a whole block is one the builder can always
-     find a reason to drop. No byte bound: under 2²⁴ gas the largest batch is 513 changes, about
+     find a reason to drop. No byte bound: under 2²⁴ gas the largest batch by bytes is 513 sets, about
      33 KB, well inside geth's 128 KB pool limit. BigInt arithmetic because a gas limit arrives as
      one; a `Number` out, because it is a row count. An unknown verb throws rather than guess. */
   function batchCap(gasLimit, verb = 'add') {

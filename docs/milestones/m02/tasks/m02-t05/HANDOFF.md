@@ -116,11 +116,13 @@ equals `sha256sum app/dist/index.html`; widget sha256 `41fd49cc…31e840` equals
 
 - **The dev seed, `scripts/forge/Seed.s.sol` and `mk/15-seed.mk`.** The fresh-chain deploy hung
   twice in the seed: 102 sent, 16 mined, `forge` polling receipts. `txpool_inspect` held nonces 16
-  and 17, two big-table `add`s at 19,284,876 and 20,419,334 gas, with 84–101 queued behind them. t04's
-  200-row batches cost about 14.5M, forge's 30% margin puts them over EIP-7825's 2²⁴, two do not fit
-  one 30M block, and with every transaction sent at once automine had nothing left to trigger the
-  next block. Fixed both ways: `BIG_BATCH` 100 (about 7M gas a batch, same thousand rows) and
-  `--slow` on the seed's `forge script`. The fixture had only ever been seeded onto an existing
+  and 17, two big-table `add`s at 19,284,876 and 20,419,334 gas, with 84–101 queued behind them. With
+  every transaction sent at once and out of nonce order, automine had nothing left to trigger the
+  next block. The fix is `--slow` on the seed's `forge script`. *Corrected in review:* this note and
+  the first commit blamed EIP-7825, but anvil does not enforce it (Lakos measured declared limits up
+  to 29,000,000 accepted and mined at `Bpo1`), and the held transactions were in the pool, which the
+  EIP's pool rule would have refused. `BIG_BATCH` is 100 all the same (about 7M gas, same thousand
+  rows): 200 rows, about 20M with forge's margin, is over 2²⁴ on a chain that enforces it. The fixture had only ever been seeded onto an existing
   chain, which is why t04 did not see it.
 - **`make deploy` on the long-running 31337 chain** stops at the first script with
   `CreateCollision` at the factory's deterministic address: nothing is sent. The fresh-chain deploy

@@ -168,8 +168,10 @@ contract Seed is Script {
     }
 
     uint256 constant BIG_ROWS = 1000;
-    /// @dev 100 rows is about 7M gas, under EIP-7825's 16,777,216 per transaction once forge adds
-    /// its 30% margin; 200 was about 20M, which a fresh anvil left pending.
+    /// @dev 100 rows is about 7M gas, inside EIP-7825's 16,777,216 per transaction even with forge's
+    /// 30% margin; 200 rows is about 20M, over it. Anvil does not enforce that cap, so a 200-row batch
+    /// still mines here and fails only on a chain that does. The fresh-chain hang this was found with
+    /// is `--slow`'s fix in `mk/15-seed.mk`, not this one.
     uint256 constant BIG_BATCH = 100;
     string constant BIG_NAME = "big table";
 

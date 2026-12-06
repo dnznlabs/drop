@@ -110,8 +110,9 @@ gate, and 12 is not a measurement. Re-run rather than quote.
    term since #37's `9327d85`, 2026-11-16; this read "the free balance") shows the
    shortfall in amber and the Add button stays locked until the batch is clean and covered (overview
    § 5, decision 23). A batch longer than the cap is sent as several `add` transactions: the cap is
-   `floor((gasLimit / 2 − 66,000) / 69,631)` with `gasLimit` read from `eth_getBlockByNumber` at boot
-   and the two constants from `docs/REFERENCE.md` § Gas (69,031 per entry plus about 600 of calldata;
+   `floor((gasLimit / 2 − 66,000) / 69,643)` with `gasLimit` read from `eth_getBlockByNumber` at boot
+   and the two constants from `docs/REFERENCE.md` § Gas (69,043 per entry plus about 600 of calldata;
+   69,031 and 69,631 before #50 packed the claimed total into `unclaimed`'s slot;
    21,000 base plus 45,000 fixed) — 214 on anvil's 30,000,000, an estimate derived from M01's
    measurement and labelled so in the page's docs, re-measured in M04 against a public RPC. A model
    test pins the formula. Today no paste editor exists. *Amended by m02-t05 (2026-12-06):* `set` and
