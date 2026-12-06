@@ -9,9 +9,13 @@
     <a href="#/docs" id="nav-docs">docs</a>
     <span class="anchor"><button class="pill" id="theme-btn" aria-label="theme"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 1.6a4.4 4.4 0 0 1 0 8.8Z" fill="currentColor"/></svg></button><div class="menu" id="theme-menu" hidden><div data-t="light">light</div><div data-t="dark">dark</div><div data-t="system">system</div></div></span>
     <span class="anchor"><button class="pill" id="net" aria-label="network"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .8 8.8 3v4L5 9.2 1.2 7V3Z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span class="netname" id="netname">…</span></button><div class="menu" id="net-menu" hidden></div></span>
-    <span class="anchor"><button class="pill ink" id="who">connect</button><div class="menu" id="who-menu" hidden><div data-a="off">disconnect</div></div></span>
+    <span class="anchor"><button class="pill ink" id="who">connect</button><div class="menu" id="who-menu" hidden><div data-a="off">disconnect</div></div><div class="menu" id="wallet-menu" hidden></div></span>
   </div>
 </nav>
+<div class="sub"><a class="alpha" href="#/docs#disclaimer">alpha software is alpha, act accordingly.</a><span class="asof" id="asof"></span><button class="rf" id="refresh" title="refresh" aria-label="refresh"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M10.2 6.4A4.2 4.2 0 1 1 8.9 3"/><path d="M9.6 .9v2.6H7"/></svg></button></div>
+<!-- The wallet's chain, when it is not this document's (Rake #403): non-blocking, filled by
+     `chainBar()`, empty and hidden otherwise. -->
+<div id="chainbar" hidden></div>
 <main id="view"><div class="notice">reading the chain…</div></main>
 <footer><span id="ver"></span><span id="flinks"></span></footer>
 </div>

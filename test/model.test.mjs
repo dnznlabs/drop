@@ -41,13 +41,13 @@ const GRIT = { token: A2, symbol: 'GRIT', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
-  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'solvency', 'verdict']);
+  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict', 'windows']);
   /* The file declares no other callable: the inlined build has no module boundary, so a stray
      helper would land in index.html's scope under whatever name it was given. */
   const declared = source.split('\n').filter(line => line.includes('function ')).length;
   assert.equal(declared, exported.length);
-  /* The two type strings are exports too, and the seven are the whole surface. */
-  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'solvency', 'verdict']);
+  /* The two type strings are exports too, and the twenty-two are the whole surface. */
+  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'units', 'verdict', 'windows']);
 });
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {
@@ -172,4 +172,173 @@ test('ago', () => {
   assert.equal(Model.ago(now - 5 * 3600, now), '5h ago');
   assert.equal(Model.ago(now - 13 * 86400, now), '13d ago');
   assert.equal(Model.ago(now - 120, now), '2m ago');
+});
+
+test('revertMessage: one key per error the two contracts declare', () => {
+  // Arrange: every error signature in docs/REFERENCE.md, which docs.test.mjs pins to src/.
+  const ref = readFileSync(join(here, '../docs/REFERENCE.md'), 'utf8');
+  const drop = ref.slice(ref.indexOf('### Errors'), ref.indexOf('### The structs'));
+  const factory = ref.slice(ref.indexOf('## DropFactory'), ref.indexOf('## Gas'));
+  const sigs = text => [...text.matchAll(/^\| `(\w+)\(([^)]*)\)` \| (?:error \| )?/gm)]
+    .filter(m => /^[A-Z]/.test(m[1]) && (text === drop || /\| error \|/.test(m[0])))
+    .map(m => `${m[1]}(${m[2].split(',').map(p => p.trim().split(' ')[0]).filter(Boolean).join(',')})`);
+  const dropSigs = sigs(drop), factorySigs = sigs(factory);
+  assert.equal(dropSigs.length, 12);
+  assert.equal(factorySigs.length, 2);
+  // Act
+  const keys = [...dropSigs, ...factorySigs].map(s => '0x' + Eth.sel(s));
+  // Assert: every selector reads as a sentence, and no sentence is for an error that does not exist.
+  for (const k of keys) assert.doesNotMatch(Model.revertMessage(k + '0'.repeat(64), w => String(w)), /^reverted/, k);
+  assert.equal(new Set(keys).size, 14);
+  const table = source.match(/'0x[0-9a-f]{8}':/g).map(k => k.slice(1, 11)).sort();
+  assert.deepEqual(table, [...keys].sort());
+});
+
+test('revertMessage: Underfunded decodes its shortfall in the drop\'s unit', () => {
+  const data = '0x2a08cb46' + Eth.pad(950000000000000000n);
+  const text = Model.revertMessage(data, w => Model.amount(w, null));
+  assert.ok(text.startsWith('Ξ0.9500 short'), text);
+});
+
+test('revertMessage: empty, bare and unknown', () => {
+  assert.equal(Model.revertMessage(''), 'reverted');
+  assert.equal(Model.revertMessage(null), 'reverted');
+  assert.equal(Model.revertMessage('0x'), 'reverted');
+  assert.equal(Model.revertMessage('0xdeadbeef'), 'reverted (0xdeadbeef)');
+});
+
+test('units: ETH and token decimals, and what is refused', () => {
+  assert.equal(Model.units('0.005', 18), 5000000000000000n);
+  assert.equal(Model.units('120', 0), 120n);
+  assert.equal(Model.units('1.5', 0), null);
+  assert.equal(Model.units('', 18), null);
+  assert.equal(Model.units('0', 18), 0n);
+  assert.equal(Model.units('abc', 18), null);
+  assert.equal(Model.units('.005', 18), 5000000000000000n);
+  assert.equal(Model.units('5.', 18), 5n * ETH);
+  assert.equal(Model.units('.', 18), null);
+  assert.equal(Model.units('.5', 0), null);
+});
+
+test('salt: the sender then the index', () => {
+  assert.equal(Model.salt('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266', 7),
+    '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000007');
+});
+
+test('parseRows: the four refusals, in the contract\'s order', () => {
+  // Arrange
+  const listed = new Set([A1.toLowerCase()]);
+  const A3 = '0x90F79bf6EB2c4f870365E785982E1f101E93b906';
+  // Act / Assert: a bad line wins over everything after it.
+  let r = Model.parseRows(`nope 1\n${A2} 0.1`, 18, listed, ETH);
+  assert.equal(r.ok, false);
+  assert.equal(r.why, '1 line cannot be read');
+  assert.equal(r.rows[0].bad, 'not an address');
+  // A duplicate, case-insensitive.
+  r = Model.parseRows(`${A2} 0.1\n${A2.toLowerCase()} 0.2`, 18, listed, ETH);
+  assert.equal(r.why, 'an address is listed twice — the contract refuses it');
+  assert.equal(r.rows[1].dup, true);
+  // Already listed.
+  r = Model.parseRows(`${A1}, 0.1`, 18, listed, ETH);
+  assert.equal(r.rows[0].exists, true);
+  assert.match(r.why, /already listed/);
+  // Past the surplus: the shortfall is need − surplus.
+  r = Model.parseRows(`${A2} 0.5\n${A3}\t0.24`, 18, listed, 240000000000000000n);
+  assert.equal(r.ok, false);
+  assert.ok(r.why.startsWith('Ξ0.5000 short'), r.why);
+  // Clean and covered.
+  r = Model.parseRows(`  ${A2.toLowerCase()} 0.1 \n\n${A3};0.2`, 18, listed, ETH);
+  assert.equal(r.ok, true);
+  assert.equal(r.need, 300000000000000000n);
+  assert.equal(r.rows[0].addr, A2);
+  assert.equal(r.why, '2 new entries · Ξ0.3000 from the surplus');
+  // Too many decimals and a zero amount are each their own reason.
+  assert.equal(Model.parseRows(`${A2} 1.5`, 0, listed, ETH).rows[0].bad, "more decimals than this drop's unit allows");
+  assert.equal(Model.parseRows(`${A2} 0`, 18, listed, ETH).rows[0].bad, 'needs an amount above zero');
+  assert.equal(Model.parseRows('', 18, listed, ETH).why, 'paste addresses and amounts, one pair per line');
+});
+
+test('chunk: 215 at 214 is two, 214 is one, none is none', () => {
+  const rows = n => Array.from({ length: n }, (_, i) => i);
+  assert.deepEqual(Model.chunk(rows(215), 214).map(c => c.length), [214, 1]);
+  assert.deepEqual(Model.chunk(rows(214), 214).map(c => c.length), [214]);
+  assert.deepEqual(Model.chunk([], 214), []);
+  assert.deepEqual(Model.chunk(rows(3), 2), [[0, 1], [2]]);
+});
+
+test('dateToDeadline: the day\'s last second, none, past, garbage', () => {
+  const now = Date.UTC(2026, 11, 5, 12) / 1000;
+  assert.equal(Model.dateToDeadline('2026-12-06', now), Date.UTC(2026, 11, 6, 23, 59, 59) / 1000);
+  assert.equal(Model.dateToDeadline('', now), 0);
+  assert.equal(Model.dateToDeadline('2026-12-04', now), null);
+  assert.equal(Model.dateToDeadline('2026-12-05', now), null, 'today is refused');
+  assert.equal(Model.dateToDeadline('2026-02-30', now), null);
+  assert.equal(Model.dateToDeadline('tomorrow', now), null);
+});
+
+test('settle: retries a throw and a not-yet, stops at the first ok, gives up after tries', async () => {
+  // Arrange
+  const answers = ['throw', false, true, true];
+  let reads = 0, seen = false, slept = 0;
+  const read = async () => { const a = answers[reads++]; if (a === 'throw') throw new Error('header not found'); seen = a; };
+  const sleep = async () => { slept++; };
+  // Act
+  const settled = await Model.settle(read, () => seen, 10, 1000, sleep);
+  const never = await Model.settle(async () => {}, () => false, 3, 1000, sleep);
+  // Assert
+  assert.equal(settled, true);
+  assert.equal(reads, 3);
+  assert.equal(never, false);
+  assert.equal(slept, 2 + 2);
+});
+
+const entryOf = (allocated, claimed = 0n, revokedAt = 0n) => ({ allocated, claimed, revokedAt });
+const rowsBy = table => key => table[key];
+
+test('parseSet: judged against each row as the contract holds it', () => {
+  // Arrange
+  const A3 = '0x90F79bf6EB2c4f870365E785982E1f101E93b906';
+  const table = { [A1.toLowerCase()]: entryOf(ETH / 2n, ETH / 4n), [A2.toLowerCase()]: entryOf(ETH / 10n), [A3.toLowerCase()]: entryOf(0n) };
+  // Act / Assert: an unread row holds the paste rather than guessing.
+  let r = Model.parseSet(`${A1} 1`, 18, () => undefined, ETH);
+  assert.equal(r.ok, false);
+  assert.equal(r.cls, 'warn');
+  assert.equal(r.rows[0].wait, true);
+  // Never listed, and below what was claimed.
+  r = Model.parseSet(`${A3} 1\n${A1} 0.1`, 18, rowsBy(table), ETH);
+  assert.match(r.rows[0].bad, /never listed/);
+  assert.match(r.rows[1].bad, /already claimed/);
+  assert.equal(r.why, '2 lines cannot be sent');
+  // One address on two lines.
+  r = Model.parseSet(`${A1} 1\n${A1.toLowerCase()} 2`, 18, rowsBy(table), ETH);
+  assert.equal(r.why, 'an address is on two lines');
+  // The net change is the sum of the differences, and past the surplus it is short by the rest.
+  r = Model.parseSet(`${A1} 1\n${A2} 0.05`, 18, rowsBy(table), ETH / 4n);
+  assert.equal(r.net, ETH / 2n - ETH / 20n);
+  assert.ok(r.why.startsWith('Ξ0.2000 short'), r.why);
+  // Covered; a paste that only lowers amounts gives back.
+  r = Model.parseSet(`${A1} 0.3, \n${A2}\t0.05`, 18, rowsBy(table), 0n);
+  assert.equal(r.ok, true);
+  assert.equal(r.why, '2 rows · Ξ0.2500 back to the surplus');
+  assert.equal(r.rows[0].was, ETH / 2n);
+});
+
+test('parseRevoke: what the contract would refuse, and what comes back', () => {
+  // Arrange
+  const A3 = '0x90F79bf6EB2c4f870365E785982E1f101E93b906', A4 = '0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65';
+  const table = {
+    [A1.toLowerCase()]: entryOf(ETH / 2n, ETH / 4n), [A2.toLowerCase()]: entryOf(ETH, ETH),
+    [A3.toLowerCase()]: entryOf(0n, 0n, 99n), [A4.toLowerCase()]: entryOf(0n),
+  };
+  // Act
+  const bad = Model.parseRevoke(`${A2}\n${A3}\n${A4}\nnope`, rowsBy(table));
+  const good = Model.parseRevoke(`${A1} 0.5`, rowsBy(table));
+  const waiting = Model.parseRevoke(A1, () => undefined);
+  // Assert
+  assert.deepEqual(bad.rows.map(r => r.bad), ['claimed in full — nothing left to revoke', 'already revoked', 'never listed', 'not an address']);
+  assert.equal(bad.ok, false);
+  assert.equal(good.ok, true);
+  assert.equal(good.back, ETH / 4n);
+  assert.equal(good.why, '1 entry · Ξ0.2500 back to the surplus');
+  assert.equal(waiting.cls, 'warn');
 });

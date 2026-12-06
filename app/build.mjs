@@ -71,7 +71,7 @@ function deployed() {
 }
 
 const { out: found, withheld } = deployed();
-const values = { VERSION: 'v0.1', ...found, CHAIN_ID: chain };
+const values = { ...found, CHAIN_ID: chain };
 argv.forEach((a, i) => {
   if (a !== '--set') return;
   const [k, ...v] = (argv[i + 1] || '').split('=');
