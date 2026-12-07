@@ -63,7 +63,7 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
    token drop, strict and not. It holds at least: `unclaimed` equals the sum of what each listed row
    has left; the balance covers `unclaimed` until a sweep past the deadline; `claimed` equals the
    sum of every row's claimed part and never falls; `count` never falls and no listed address
-   leaves the table; a frozen drop's rows change only by a claim or a `credit`; the owner changes
+   leaves the table; a frozen drop's rows change only by a claim (`credit` refuses a frozen drop); the owner changes
    only through `acceptOwnership` or a renounce; the reentrancy lock is never held at rest. The
    task plan fixes the list from `src/Drop.sol`, not from this sentence. The handoff shows the
    suite failing on one planted fault per property, and the handler's refusals counted per entry
@@ -136,7 +136,7 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
 Asked in session, since the loop is solo. **Each default is a commitment**: it stands when the task
 that needs it starts, and `ROADMAP.md` records it as taken by default. **D6 is first and gates
 Phase 2**: it is the one row that can move a struct, and m03-t01 measures the page that reads them.
-D1 and D2 are needed by m03-t01's plan, D3 and D4 by m03-t06's. **D5 and D6 are ruled** (2026-12-06,
+D1 and D2 stand on their defaults since m03-t01's plan (decisions 36 and 37); D3 and D4 are needed by m03-t06's. **D5 and D6 are ruled** (2026-12-06,
 in session; `ROADMAP.md` decisions 34 and 35).
 
 D3, D4 and D6 touch one-way doors, and a door's ruling ordinarily has no default. These three have
@@ -189,8 +189,8 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m03-t01 | Criterion 2: the claim-gas test against a Safe and a vault clone, from `rake`'s `test/PushGas.t.sol` and bytecode fixtures at a named commit; `snapshot` page gas in `test/DropGas.t.sol` and `docs/REFERENCE.md` § Gas; `.gas-snapshot` regenerated | not started |
-| m03-t02 | Criterion 3: `test/invariant/` in the shape of `rake`'s m04-t07 (`76eeba1`, `e35ae13`), `foundry.toml`'s budget, the planted-fault record; `DropTest` split so #14 closes | not started |
+| m03-t01 | Criterion 2: the claim-gas test against a Safe and a vault clone, from `rake`'s `test/PushGas.t.sol` and bytecode fixtures at a named commit; `snapshot` page gas in `test/DropGas.t.sol` and `docs/REFERENCE.md` § Gas; `.gas-snapshot` regenerated | [planned](tasks/m03-t01/TASK.md) |
+| m03-t02 | Criterion 3: `test/invariant/` in the shape of `rake`'s m04-t07 (`76eeba1`, `e35ae13`), `foundry.toml`'s budget, the planted-fault record; `DropTest` split so #14 closes | [planned](tasks/m03-t02/TASK.md) |
 | m03-t03 | Criterion 3's last clause: `make mutate` from `rake`'s `mk/10-forge.mk` at a named commit, `slither-mutate` over `Drop`, `DropFactory` and `App`, with the second run its header says a shared file needs (`DropFactory` is declared after `Drop` in one file); every survivor killed by a new test or dispositioned in `SECURITY.md` § Mutation; logs under `audits/mutation/<sha>/` | not started |
 
 ### Phase 3 — The review
