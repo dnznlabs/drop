@@ -74,9 +74,9 @@ All forty pass at every depth. **`depth = 100`**: 200 fits the 60 s budget by on
 10-core host, and CI's runner has fewer. The table is the comment above `[invariant]`.
 
 **`.gas-snapshot` keeps the invariant rows.** `forge snapshot --check --no-match-test 'testFuzz_'`
-exits 0 under the default seed, `--fuzz-seed 12345` and `--fuzz-seed 777` (117 rows, 40 of them
+exits 0 under the default seed, `--fuzz-seed 12345` and `--fuzz-seed 777` (117 rows when built, 127 rebased onto #72, 40 of them
 invariant rows reading `runs: 256, calls: 25600, reverts: 0`). CI's row count now greps
-`^\s+(test|invariant_)` and derives 117. Cost: a snapshot regeneration and CI's snapshot step each
+`^\s+(test|invariant_)` and derives the same count. Cost: a snapshot regeneration and CI's snapshot step each
 run the invariant suite once more (about 20 s here).
 
 ## One recorded campaign per configuration
@@ -126,13 +126,11 @@ Each a one-line change to `src/Drop.sol`, run against one configuration, restore
 
 ## Deviations
 
-- **#14 did not reproduce on `main`.** The baseline's red-before failed: deleting the `vm.deal` line,
-  the issue's line 46 and `vm.warp(T0);` from `DropTest.setUp()` at `6ced06d` all build. `DropTest`
-  has changed since the issue was filed, which is enough to move a `via_ir` assembler limit. The split
-  was done as planned and every probe builds; the PR can close #14 as no longer reproducing and
-  prevented, not as fixed.
-- **Not committed.** Step 1 was meant to be its own commit; the split alone is saved as
-  `/tmp/claude-1000/s/447667389200/step1.patch` for that commit (scratchpad, not durable).
+- **#14 no longer reproduces on `main`**, which is what the issue's own closing condition asks to be
+  recorded: deleting the `vm.deal` line, the issue's line 46 and `vm.warp(T0);` from
+  `DropTest.setUp()` at `6ced06d` all build. `DropTest` has changed since the issue was filed, enough
+  to move a `via_ir` assembler limit. The split was done as planned, every probe builds, and
+  `.gas-snapshot`, CI's row count and `AGENTS.md` are updated as the issue asks.
 - **Rare gates go through a hash.** `dice % 64 == 0` landed about one draw in fifteen, because the
   fuzzer draws 0 and edge values far more often than uniform; the same bias kept `warp` small, so
   only one run in ten crossed the deadline. Both now hash the input. The deadline is three days, not
@@ -155,4 +153,4 @@ Each a one-line change to `src/Drop.sol`, run against one configuration, restore
 6. Met: the check exits 0 under three seeds; CI's count derives from `forge test --list`.
 7. Met: `src/` and `app/` untouched; `snapshots/DropGasTest.json` unchanged.
 8. Met locally: `forge build --force` 0 warnings, `forge fmt --check` 0, `forge lint` 0 warnings,
-   `make slither` 0 results. CI not yet run. #14 to be closed by the PR.
+   `make slither` 0 results. CI green on the PR. #14 closed 2026-12-07.

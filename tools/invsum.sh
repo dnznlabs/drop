@@ -12,6 +12,7 @@ log=${1:-out/invsum.log}
 [ -s "$log" ] || { echo "no $log: run the suite under INV_SUMMARY=1 first" >&2; exit 1; }
 awk '
 BEGIN {
+  # Positional, in the handler selector order: a new handler function is added here in its place.
   split("add set revoke claim claimFor credit seed sweep setOperator freeze transferOwnership acceptOwnership warp", name, " ")
 }
 {

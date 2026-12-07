@@ -77,7 +77,8 @@ from `slither . --json` as `SECURITY.md` says).
   `forge test --list --no-match-test 'testFuzz_'`, not hard-coded, since t03. The invariant suite's
   forty rows are kept (m03-t02): each records `runs`, `calls` and `reverts`, which held under seeds
   12345 and 777, so CI counts `^\s+(test|invariant_)` and `reverts: 0` is pinned for free. A
-  `.gas-snapshot` regeneration now runs the invariant suite too, about 20 s on this host.
+  `.gas-snapshot` regeneration now runs the invariant suite too: about 20 s on this host, about four
+  minutes in CI, where the `test` and `gas snapshot` steps each run it.
 - **`DropTest` is split** (m03-t02, #14): `test/DropHarness.sol` holds `setUp` and the helpers,
   `test/Drop.t.sol` the table's tests and `test/DropGuards.t.sol` the guards. The single contract had
   thrown solc 0.8.34's *Tag too large for reserved space* under a one-line edit; put a new test in
@@ -130,7 +131,8 @@ from `slither . --json` as `SECURITY.md` says).
   `Drop`'s errors fails `afterInvariant`. Ghosts follow the spec, not the drop: a success the rules
   forbid leaves them unchanged so a property diverges. For drawn/accepted/refused counts per entry
   point over a whole campaign: `rm -f out/invsum.log`, run one property under `INV_SUMMARY=1`, then
-  `tools/invsum.sh`. The budget and its measurements are the comment above `[invariant]`.
+  `tools/invsum.sh`. Its column names are positional: a handler function added later goes into its
+  name list in the handler's selector order, in the same change. The budget and its measurements are the comment above `[invariant]`.
 - `test/DropGas.t.sol` measures `add`, `set` (raising and re-opening) and `revoke`, the last two on
   rows listed in `setUp()` so the measured call finds them cold; `snapshots/DropGasTest.json` is its record, checked by
   `FORGE_SNAPSHOT_CHECK=true` in CI. A change to `Drop` that moves a figure re-measures, commits the
