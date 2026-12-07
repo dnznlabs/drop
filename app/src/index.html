@@ -1525,7 +1525,7 @@ function landing() {
   <div class="sechead"><b>view a drop</b></div>
   ${loadBox()}
   </div></div>
-  <div class="sechead"><b>use cases</b><span>small lists that change, where the recipients should come and get it</span></div>
+  <div class="sechead"><b>use cases</b><span>lists that change</span></div>
   <div class="uses">
   <div><b>contributor rewards</b><span>A season's payouts to a dozen or a hundred addresses. List them as the work lands, revoke a mistake before it is claimed, freeze the table when the season closes.</span></div>
   <div><b>refunds and prizes</b><span>Overpaid mints, a cancelled event, a contest's winners. Pull, not push: nobody pays gas to addresses that may never come back, and a contract wallet brings its own gas.</span></div>
@@ -1540,7 +1540,7 @@ function landing() {
   ${verb('03', 'claim', 'A recipient calls claim(). The drop transfers what is left of their entry to their address. Only the owner can send a claim on a recipient\'s behalf, and it still pays the recipient.', 'the recipient · pays the gas')}
   ${verb('04', 'revoke', 'The owner removes an entry that has not been claimed. Its amount returns to the surplus. A claimed entry cannot be revoked.', 'owner only · before the claim')}
   </div>
-  <div class="sechead"><b>what a drop cannot do</b><span>enforced by the contract, not by this page</span></div>
+  <div class="sechead"><b>what a drop cannot do</b><span>enforced by the contract</span></div>
   <div class="uses">
   <div><b>take anything from a recipient</b><span><code>claim()</code> carries no value and needs no approval. It moves one amount, to one listed address, and that is all the function can do. A page that asks for more is not this contract.</span></div>
   <div><b>promise more than it holds</b><span>Every add and set is checked against the balance less what is already owed. The owner can sweep only the surplus. Funded, allocated and claimed are read from the same contract and always add up.</span></div>
