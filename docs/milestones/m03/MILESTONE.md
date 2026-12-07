@@ -30,8 +30,8 @@ verbs (m02-t05). So this plan is five tasks, not Rake's ten, unless the review f
 
 Every command runs from the repo root through `devbox run --`; versions are the ones `devbox.json`
 pins (forge 1.7.1, solc 0.8.34). Measured against `main` at `f4b3c16` on 2026-12-06: `forge test` 79
-passed across 5 suites; `node --test test/*.test.mjs` 264 passed (through
-`devbox run -- bash -c '…'`, or the glob does not expand); `forge build --sizes` gives `Drop` 7,664
+passed across 5 suites; `devbox run -- node --test test/*.test.mjs` 264 passed on node v24.12.0,
+the pin; `forge build --sizes` gives `Drop` 7,664
 bytes of runtime, `DropFactory` 1,142 (init code 9,001) and `App` 7,155; `make slither` triages 7
 results; `RUNBOOK.md`, `audits/`, `test/invariant/` and `test/fixtures/bytecode/` do not exist;
 `README.md`'s `AUDIT` cell reads `none yet (M03)`; `foundry.toml` has no `[invariant]` block;
@@ -40,7 +40,9 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
 
 1. **Nothing is open.** Every row of § Needs from the Product Owner is recorded in `ROADMAP.md`
    § Decisions, numbered on from 34, each saying whether it was ruled or taken by default and on
-   what date. `gh issue list --label decision --state open` prints nothing.
+   what date. `gh issue list --label decision --state open` prints nothing: it prints nothing today
+   too, since D1–D6 are asked in session, so this half only bites when Phase 2 or the review files a
+   finding as a `decision` issue.
 2. **The measurements are closed, in code.**
    - *ETH claim gas (decision 21).* A test deploys a Safe v1.4.1 and a multisig.software vault clone
      from their canonical runtime bytecode, codehash-asserted (`test/fixtures/bytecode/`, provenance
@@ -69,8 +71,10 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
    budget with the wall time measured, and CI's gas-snapshot row count still derives.
 4. **A two-model review has read the final code and `SECURITY.md` dispositions all of it.**
    `make audit` is complete in the method's own sense (shared `forge-audit`, decision 16):
-   `audits/<date>/AUDIT.md` exists, its provenance block names the review commit, and both leg
-   directories are non-empty. `audits/SCOPE` is D1's, every exclusion reasoned. The front-end pass
+   `audits/<date>/AUDIT.md` exists, its provenance block names the review commit, both leg
+   directories are non-empty, and **the block's `sandbox` line names a bubblewrap version, not
+   `none`**: a run with `SANDBOX=0` leaves the checkout and its known answer readable to the legs,
+   and does not count. `audits/SCOPE` is D1's, every exclusion reasoned. The front-end pass
    is run by hand over D1's second list and its findings are dispositioned beside the contracts'.
    `SECURITY.md` gains, in Rake's shape: § Prior reviews (date, method, scope commit, result,
    called a two-model agent review and never an audit), § Threat model, one disposition row per
@@ -98,9 +102,13 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
    Creator key is unrecoverable and part of the address (decisions 11 and 13); a `cast code` check
    of `predict(salt)` on every chain before `create`; the EVM each chain must execute (`PUSH0`,
    `cancun`, and transient storage, which the reentrancy lock uses); the asset chosen before the address is funded;
-   the commit rule for the bundle that ships (`app/commit.mjs`, decision 30); and a table of the
-   eight chains in the page's `NETWORKS` (1, 8453, 42161, 10, 4326, 4663, 11155111, 84532), each
-   with the proxy's presence checked.
+   the commit rule for the bundle that ships (`app/commit.mjs`, decision 30); a table of the
+   eight chains in the page's `NETWORKS` (1, 8453, 42161, 10, 11155111, 84532, and M05's stretch
+   pair 4326 and 4663), each with the `cast code` command that checks the proxy and the 69 bytes
+   it must answer; and what to do where the proxy is absent, which is to send its presigned
+   keyless transaction before step 1, so a stretch chain keeps the shared address. The table
+   names the check; **performing it against a public endpoint is M04's**, per chain, before the
+   first deploy.
 8. **Carried out and clean.** `gh issue list --label carried --label m03 --state open` prints
    nothing: #14 is closed by the task that splits `DropTest`, and anything the reviews carry is
    closed or relabelled with a one-line reason in § Carried issues. M02's criteria 10 and 11 are
@@ -123,20 +131,29 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
 ## Needs from the Product Owner
 
 Asked in session, since the loop is solo. **Each default is a commitment**: it stands when the task
-that needs it starts, and `ROADMAP.md` records it as taken by default. D1 and D2 are needed by
-m03-t01's plan, D5 by m03-t03's, D3 and D4 by m03-t05's.
+that needs it starts, and `ROADMAP.md` records it as taken by default. **D6 is first and gates
+Phase 2**: it is the one row that can move a struct, and m03-t01 measures the page that reads them.
+D1 and D2 are needed by m03-t01's plan, D5 by m03-t03's, D3 and D4 by m03-t05's.
+
+D3, D4 and D6 touch one-way doors, and a door's ruling ordinarily has no default. These three have
+one because the door is *fixed* here and *closed* by M04's first broadcast: until then a different
+prefix or salt costs a re-mine and a re-run of the rehearsal, and nothing else. M04's plan asks
+D3 and D4 again, without a default, before anything is sent.
 
 | # | Question | Options, with cost | Default |
 |:--|:---------|:-------------------|:--------|
 | **D1** | What does the review read? | (a) `src/Drop.sol`, `src/App.sol`, `scripts/forge/Deploy.s.sol`, `DeployApp.s.sol` for the two legs; `app/src/model.js`, `index.html` and `widget.js` for the front-end pass; not `Chunks.s.sol` or `Seed.s.sol`, which are owner-run and never shipped (`rake` decision 29). (b) contracts only: cheaper, and the roadmap's reason for M03 following M02 goes unmet. | (a) |
 | **D2** | Does an ETH claim get a gas cap after the measurement? | (a) none, decision 21 as it stands: `claim()` is paid for by the recipient, and `claimFor` costs the owner one transaction if a recipient burns it. (b) a cap: a wallet that needs more can never be paid, the shape Rake had to add a pull path to undo. | (a), with the figures in `SECURITY.md` |
-| **D3** | Are `FACTORY_SALT` and `APP_SALT` mined for a prefix? | (a) mined, as `rake` decision 37; the prefixes are his to name. (b) zero: nothing to mine, addresses nobody recognises. | (a), with Rake's `00d1` and `00a9` if none is named |
-| **D4** | DNZN's first drop: which salt? | The top 20 bytes are the org-wide Creator key (decision 13). The low 12 are his; `…0001` is proposed. The asset, owner, deadline and `strict` do not enter the address, so the address is predicted now and those are M05's. | `…0001` |
-| **D5** | A mutation campaign before the address is fixed? | (a) M04, as Rake: hours of wall time, after testnets. (b) here, before the review: a surviving mutant is a missing test found while `src/` is still free. | (a) |
-| **D6** | Is there a change to the primitive he wants before the door? | Anything: a rename, an event, a getter. Free today; a new factory at a new address after M04. | none |
+| **D3** | Are `FACTORY_SALT` and `APP_SALT` mined for a prefix? | (a) mined, as `rake` decision 37; the prefixes are his to name. (b) zero: nothing to mine, addresses nobody recognises. | (a), with Rake's `00d1` and `00a9` if none is named; re-asked in M04 |
+| **D4** | DNZN's first drop: which salt? | The top 20 bytes are the org-wide Creator key (decision 13). The low 12 are his; `…0001` is proposed. The asset, owner, deadline and `strict` do not enter the address, so the address is predicted now and those are M05's. | `…0001`; re-asked in M04 |
+| **D5** | A mutation campaign before the address is fixed? | (a) M04, as Rake: hours of wall time, after testnets. (b) here, before the review: a surviving mutant is a missing test found while `src/` is still free. | (a). Its cost: a mutant that survives in M04 and turns out to be a bug is a new factory at a new address |
+| **D6** | Is there a change to the primitive he wants before the door? **Asked first; gates m03-t01.** | Anything: a rename, an event, a getter. Free today; a new factory at a new address after M04. | none |
 
-Also his: merging one docs PR per task plan and one code PR per task, and the two CLIs the method
-runs. `codex` here is 0.157.1 and the method asks for 0.158.0; `claude` and `bwrap` are present.
+Also his: merging one docs PR per task plan and one code PR per task, and the machine the review
+runs on. The method asks for `claude` 2.1.268, `codex` 0.158.0 logged in, and `bwrap`; which of
+them a host has differs by host (measured on two on 2026-12-06: one had `bwrap` 0.12.0 on `PATH`
+and `codex` 0.157.1, the other `codex` 0.158.0 and no `bwrap`), so m03-t03 adds `bubblewrap` to
+`devbox.json` and checks all three where it runs, before the first leg.
 
 ## Phases
 
@@ -157,7 +174,7 @@ flowchart LR
 
 ### Phase 1 — Rulings
 
-D1–D6. Nothing to build.
+D6 first, then D1–D5. Nothing to build.
 
 ### Phase 2 — The code the review will read
 
@@ -173,7 +190,7 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m03-t03 | Criteria 4 and 5: `add.sh forge-audit`, `audits/SCOPE` and `audits/KNOWN_ANSWER.md` (the § Known shapes list, which the legs are not told), `make audit` on the blinded tree, the front-end pass by hand, `SECURITY.md` in full, the README cell | not started |
+| m03-t03 | Criteria 4 and 5: `bubblewrap` pinned in `devbox.json`; `add.sh forge-audit`, `audits/SCOPE` and `audits/KNOWN_ANSWER.md` (the § Known shapes list, which the legs are not told), `make audit` on the blinded tree, the front-end pass by hand, `SECURITY.md` in full, the README cell | not started |
 | m03-t04 | Each accepted finding fixed with a test that fails on the review commit, the docs sentences it makes false, then the second two-leg run on the result. **Retires on a clean review** | not started |
 
 ### Phase 4 — The runbook
