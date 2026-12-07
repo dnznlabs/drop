@@ -10,7 +10,10 @@ gas each wallet's `receive` needs is a recorded figure rather than decision 21's
 allows. Nothing under `src/` moves: a figure that argues for a change is a finding, filed as a
 `decision` issue and ruled before m03-t04.
 
-**Roles.** Solo mode (`MILESTONE.md`, status line). Merging stays the Product Owner's.
+**Roles.** Solo mode (`MILESTONE.md`, status line). The handbook's `roles/solo.md` lists `TASK.md`
+among what solo drops; this plan was written anyway, at the Product Owner's request in session on
+2026-12-06, because the task is large enough to need one. The amendment to `solo.md` that would say
+so is proposed, not made.
 
 **Gate.** D6 is ruled (decision 34), so the structs the page reads are final. D1 and D2 stand on
 their defaults from the day this plan merges (decisions 36 and 37). Independent of m03-t02: the two
@@ -19,7 +22,7 @@ may be built in either order or side by side. Branch `m03/t01-measurements` from
 **Baseline.** `main` at `6fb885e`, 2026-12-06: `forge test` 79 passed across 5 suites;
 `devbox run -- node --test test/*.test.mjs` 264 passed; `snapshots/DropGasTest.json` holds 12 keys;
 `.gas-snapshot` holds one row per non-fuzz test; `test/fixtures/bytecode/` and
-`tools/bytecode-fixtures.sh` do not exist; `app/src/index.html` 646 has `const PAGE = 50`.
+`tools/bytecode-fixtures.sh` do not exist; `app/src/index.html` declares `const PAGE = 50`.
 Re-run all of it on the branch through `devbox run --` before the first edit, and record it.
 
 ## Plan
@@ -57,8 +60,8 @@ What is Drop's:
 | `test_receiveMinima` | `rake`'s `_minimumCap`, from a state snapshot taken before the first touch: the smallest `gas:` under which a 1-wei push lands, per wallet. | Both are under a stated bound; the figures are logged. |
 | `test_claimCostAgainstAnEOA` | `claimFor` to a fresh EOA, to the Safe and to the vault clone, each recorded with `vm.snapshotGasLastCall("ClaimGasTest", …)`. | Recorded, not bounded: the difference from the EOA row is what the wallet costs the sender. |
 
-- **`PayFailed` is an error, not an event.** Criterion 2's "neither emits `PayFailed`" is asserted
-  as: neither call reverts and the value arrives.
+- **`PayFailed` is an error, not an event**, so there is nothing to look for in the logs: the
+  assertion is that neither call reverts and the value arrives, as criterion 2 says.
 - **`claim()` sent by the wallet.** The first choice is the wallet's own execution path: a Safe's
   `execTransaction` from its one owner with a pre-validated signature (`v = 1`, `r` the owner,
   from memory: confirm against the singleton's source before relying on it), and the vault's
@@ -133,9 +136,9 @@ merges second rebases and regenerates.
    `FORGE_SNAPSHOT_CHECK=true make test` and `forge snapshot --check --no-match-test 'testFuzz_'`
    both exit 0.
 4. `docs/REFERENCE.md` § Gas carries the page table, the marginal figure, the cap with its source
-   and the largest page run under it; `node --test test/*.test.mjs` passes with the new assertions
+   and the largest page run under it; `devbox run -- node --test test/*.test.mjs` passes with the new assertions
    added to the 264, nothing removed.
-5. `git diff --stat origin/main -- src/ app/` is empty, unless a `#/docs` sentence was made false,
+5. After `git fetch`, `git diff --stat $(git merge-base origin/main HEAD) -- src/ app/` is empty, unless a `#/docs` sentence was made false,
    in which case the handoff names it.
 6. `forge build --force` prints no `Warning (` or `warning[`; `forge fmt --check` exits 0;
    `forge lint` prints no `warning[`; CI is green.

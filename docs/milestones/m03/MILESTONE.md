@@ -48,8 +48,9 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
      from their canonical runtime bytecode, codehash-asserted (`test/fixtures/bytecode/`, provenance
      beside them, from `rake`'s `tools/bytecode-fixtures.sh`), lists both as recipients of an ETH
      drop, and each receives through `claim()` sent by the wallet and through `claimFor` sent by
-     the owner. Neither emits `PayFailed`. The handoff and `SECURITY.md` record the gas each
-     `receive` consumed. `_push` stays uncapped unless D2 rules otherwise.
+     the owner. Neither call reverts (`PayFailed` is an error, not an event) and each wallet's
+     balance rises by its entry. The handoff and `SECURITY.md` record the gas each `receive`
+     consumed. `_push` stays uncapped unless D2 rules otherwise.
    - *Page size.* `snapshot(0, 50)` on a drop of 50 listed rows, and on one of 1,000, is measured
      cold and recorded in `snapshots/DropGasTest.json`; `docs/REFERENCE.md` § Gas states both, the
      marginal cost of a row read, and the largest `limit` that fits a stated `eth_call` gas cap.
