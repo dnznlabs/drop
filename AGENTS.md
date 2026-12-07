@@ -74,7 +74,15 @@ from `slither . --json` as `SECURITY.md` says).
   #15): it exits 1 naming the test, so the count is not what proves a row exists. CI's extra
   assertion guards the two things the check cannot see — a `testFuzz` row that crept back in while
   filtered out of the run, and the file drifting from the suite — and its row count is derived from
-  `forge test --list --no-match-test 'testFuzz_'`, not hard-coded, since t03.
+  `forge test --list --no-match-test 'testFuzz_'`, not hard-coded, since t03. The invariant suite's
+  forty rows are kept (m03-t02): each records `runs`, `calls` and `reverts`, which held under seeds
+  12345 and 777, so CI counts `^\s+(test|invariant_)` and `reverts: 0` is pinned for free. A
+  `.gas-snapshot` regeneration now runs the invariant suite too: about 20 s on this host, about four
+  minutes in CI, where the `test` and `gas snapshot` steps each run it.
+- **`DropTest` is split** (m03-t02, #14): `test/DropHarness.sol` holds `setUp` and the helpers,
+  `test/Drop.t.sol` the table's tests and `test/DropGuards.t.sol` the guards. The single contract had
+  thrown solc 0.8.34's *Tag too large for reserved space* under a one-line edit; put a new test in
+  the smaller contract or a new file rather than growing one back toward that limit.
 - **Slither's compile rebuilds `out/` without the test artifacts**, so run `forge build --force` before
   any test count or `forge snapshot --check` that follows a `make slither`. It costs wall time, not a
   wrong answer: forge rebuilds what is missing. CI orders `slither` last for that reason.
@@ -113,6 +121,18 @@ from `slither . --json` as `SECURITY.md` says).
 - `docs/REFERENCE.md` is the contract surface and `test/docs.test.mjs` fails when it drifts from
   `src/Drop.sol`; `tools/abi-vectors.sh` regenerates `test/fixtures/abi/` from `cast`, and the
   fixtures are never hand-edited.
+- `test/invariant/` is the stateful suite (m03-t02, `rake`'s method at `76eeba1`): `DropHandler` wraps
+  each of the drop's thirteen state-changing entry points in one function making one call, over four
+  configurations (ETH and token, strict and not), one `Drop.inv.t.sol` contract each, ten properties
+  each. Run it alone with `devbox run -- forge test --match-path 'test/invariant/*'`; `-vv` adds forge's
+  call summary, whose `Reverts` column must read 0. **A handler function catches every refusal with
+  `try`/`catch` and counts it**, because `fail_on_revert = false` discards a bubbled revert silently and
+  a handler that reaches nothing reads as green as one that works; a caught refusal that is not one of
+  `Drop`'s errors fails `afterInvariant`. Ghosts follow the spec, not the drop: a success the rules
+  forbid leaves them unchanged so a property diverges. For drawn/accepted/refused counts per entry
+  point over a whole campaign: `rm -f out/invsum.log`, run one property under `INV_SUMMARY=1`, then
+  `tools/invsum.sh`. Its column names are positional: a handler function added later goes into its
+  name list in the handler's selector order, in the same change. The budget and its measurements are the comment above `[invariant]`.
 - `test/DropGas.t.sol` measures `add`, `set` (raising and re-opening) and `revoke`, the last two on
   rows listed in `setUp()` so the measured call finds them cold; `snapshots/DropGasTest.json` is its record, checked by
   `FORGE_SNAPSHOT_CHECK=true` in CI. A change to `Drop` that moves a figure re-measures, commits the

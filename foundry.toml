@@ -23,3 +23,38 @@ path = "./app/dist"
 [[profile.default.fs_permissions]]
 access = "read"
 path = "./test/fixtures"
+
+# The invariant suite's per-run counts under INV_SUMMARY=1, summed by tools/invsum.sh.
+[[profile.default.fs_permissions]]
+access = "write"
+path = "./out/invsum.log"
+
+# test/invariant/ — one handler, ten properties, four configurations (ETH and token, strict and not),
+# so forty campaigns of `runs × depth` calls each (m03-t02). Measured on this host (10 cores), the
+# invariant suite alone at `runs = 256`, all forty passing at every depth:
+#
+#   depth   wall    CPU
+#      50    9.7 s   35 s
+#     100   20.4 s   82 s
+#     200   39.2 s  145 s
+#     500  100.1 s  369 s
+#
+# The budget is 60 s on this host. 100 is the chosen point: about two runs in three end past the
+# three-day deadline, so both sides of it are reached; 200 fits the budget here by 1.5 times and no
+# more. Lower `depth` before `runs` if the margin goes, and lower neither lightly: depth is what reaches
+# past the deadline, which properties 2 and 9 and the sweep path need.
+#
+# CI pays far more than the wall figure. Measured on the PR at depth 100, on GitHub's standard runner:
+# the `test` step 4 m 13 s and the `gas snapshot` step 4 m 06 s, against 8 s and 1 s without the suite;
+# the job 9 m 30 s against 1 m 18 s. It runs twice per push, once under `FORGE_SNAPSHOT_CHECK` and once
+# under `forge snapshot --check`, which are different checks. If that cost has to go, excluding
+# `test/invariant/*` from the `gas snapshot` step halves it and gives up the pinned `reverts: 0` rows.
+#
+# `fail_on_revert = false` because the handler catches every refusal itself and counts it per entry
+# point; a revert that bubbles out of a handler function is a handler bug, and the `Reverts` column of
+# `forge test --match-path 'test/invariant/*' -vv` is where to read it. AGENTS.md § Contracts says
+# what that means for a handler function added later.
+[invariant]
+runs = 256
+depth = 100
+fail_on_revert = false
