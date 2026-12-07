@@ -24,7 +24,7 @@ Rake's M03 is the template, and four things it had to build are already here: Sl
 since #46 (`SECURITY.md` § Static analysis, seven rows); `App` carries the EIP-7702 chunk check
 (`rake` `SECURITY.md` F11) because it was ported after that fix; `Deploy.s.sol` already places the
 factory through the keyless proxy with `FACTORY_SALT`; and the batch cap is measured for all three
-verbs (m02-t05). So this plan is five tasks, not Rake's ten, unless the review finds otherwise.
+verbs (m02-t05). So this plan is six tasks, not Rake's ten, unless the review finds otherwise.
 
 ## Acceptance criteria
 
@@ -68,7 +68,11 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
    task plan fixes the list from `src/Drop.sol`, not from this sentence. The handoff shows the
    suite failing on one planted fault per property, and the handler's refusals counted per entry
    point. `testFuzz_solvencyAcrossInterleavings` stays. `foundry.toml` carries the `[invariant]`
-   budget with the wall time measured, and CI's gas-snapshot row count still derives.
+   budget with the wall time measured, and CI's gas-snapshot row count still derives. **A mutation
+   campaign has run over `src/` on that suite** (D5, decision 35): its logs are under
+   `audits/mutation/<sha>/`, and every surviving mutant is either killed by a test added for it or
+   listed in `SECURITY.md` § Mutation with the reason it is equivalent or accepted. `<sha>` is the
+   review commit or an ancestor whose diff to it under `src/` is empty.
 4. **A two-model review has read the final code and `SECURITY.md` dispositions all of it.**
    `make audit` is complete in the method's own sense (shared `forge-audit`, decision 16):
    `audits/<date>/AUDIT.md` exists, its provenance block names the review commit, both leg
@@ -76,7 +80,7 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
    `none`**: a run with `SANDBOX=0` leaves the checkout and its known answer readable to the legs,
    and does not count. `audits/SCOPE` is D1's, every exclusion reasoned. The front-end pass
    is run by hand over D1's second list and its findings are dispositioned beside the contracts'.
-   `SECURITY.md` gains, in Rake's shape: § Prior reviews (date, method, scope commit, result,
+   `SECURITY.md` gains, in Rake's shape (§ Mutation is m03-t03's): § Prior reviews (date, method, scope commit, result,
    called a two-model agent review and never an audit), § Threat model, one disposition row per
    finding, § Invariants the suite holds, § Known shapes, § What the review did not cover, and
    § The reviewed commit, which is the commit `main` carries at close-out or an ancestor whose diff
@@ -122,7 +126,6 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
 - The batch caps and the page size against a public endpoint: **M04** (#66).
 - A phone wallet over `https:`, name resolution exercised, the `web3://` gateway: **M04**.
 - A paid external review: an M05 go/no-go input (decision 16).
-- A mutation campaign over `src/`, unless D5 rules it in. Rake ran its in M04.
 - `App.lock()`. The runbook deploys `App` unlocked and says so.
 - Any change under `app/` beyond what an accepted finding or an ABI change forces, and the claims
   in `#/docs` and `docs/REFERENCE.md` it makes false. The dapp is signed off.
@@ -133,7 +136,8 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
 Asked in session, since the loop is solo. **Each default is a commitment**: it stands when the task
 that needs it starts, and `ROADMAP.md` records it as taken by default. **D6 is first and gates
 Phase 2**: it is the one row that can move a struct, and m03-t01 measures the page that reads them.
-D1 and D2 are needed by m03-t01's plan, D5 by m03-t03's, D3 and D4 by m03-t05's.
+D1 and D2 are needed by m03-t01's plan, D3 and D4 by m03-t06's. **D5 and D6 are ruled** (2026-12-06,
+in session; `ROADMAP.md` decisions 34 and 35).
 
 D3, D4 and D6 touch one-way doors, and a door's ruling ordinarily has no default. These three have
 one because the door is *fixed* here and *closed* by M04's first broadcast: until then a different
@@ -146,18 +150,19 @@ D3 and D4 again, without a default, before anything is sent.
 | **D2** | Does an ETH claim get a gas cap after the measurement? | (a) none, decision 21 as it stands: `claim()` is paid for by the recipient, and `claimFor` costs the owner one transaction if a recipient burns it. (b) a cap: a wallet that needs more can never be paid, the shape Rake had to add a pull path to undo. | (a), with the figures in `SECURITY.md` |
 | **D3** | Are `FACTORY_SALT` and `APP_SALT` mined for a prefix? | (a) mined, as `rake` decision 37; the prefixes are his to name. (b) zero: nothing to mine, addresses nobody recognises. | (a), with Rake's `00d1` and `00a9` if none is named; re-asked in M04 |
 | **D4** | DNZN's first drop: which salt? | The top 20 bytes are the org-wide Creator key (decision 13). The low 12 are his; `…0001` is proposed. The asset, owner, deadline and `strict` do not enter the address, so the address is predicted now and those are M05's. | `…0001`; re-asked in M04 |
-| **D5** | A mutation campaign before the address is fixed? | (a) M04, as Rake: hours of wall time, after testnets. (b) here, before the review: a surviving mutant is a missing test found while `src/` is still free. | (a). Its cost: a mutant that survives in M04 and turns out to be a bug is a new factory at a new address |
-| **D6** | Is there a change to the primitive he wants before the door? **Asked first; gates m03-t01.** | Anything: a rename, an event, a getter. Free today; a new factory at a new address after M04. | none |
+| **D5** | A mutation campaign before the address is fixed? | (a) M04, as Rake: hours of wall time, after testnets. (b) here, before the review: a surviving mutant is a missing test found while `src/` is still free. | **Ruled (b) by Denizen, 2026-12-06: "now".** Decision 35; m03-t03 |
+| **D6** | Is there a change to the primitive he wants before the door? **Asked first; gates m03-t01.** | Anything: a rename, an event, a getter. Free today; a new factory at a new address after M04. | **Ruled none by Denizen, 2026-12-06: "i don't know of anything that we need to change in contracts".** Decision 34 |
 
 Also his: merging one docs PR per task plan and one code PR per task, and the machine the review
 runs on. The method asks for `claude` 2.1.268, `codex` 0.158.0 logged in, and `bwrap`; which of
 them a host has differs by host (measured on two on 2026-12-06: one had `bwrap` 0.12.0 on `PATH`
-and `codex` 0.157.1, the other `codex` 0.158.0 and no `bwrap`), so m03-t03 adds `bubblewrap` to
+and `codex` 0.157.1, the other `codex` 0.158.0 and no `bwrap`), so m03-t04 adds `bubblewrap` to
 `devbox.json` and checks all three where it runs, before the first leg.
 
 ## Phases
 
-In order. Phase 2's two tasks are independent of each other. Phase 3 starts when `src/` is final.
+In order. Phase 2's first two tasks are independent of each other; the mutation campaign runs on
+the suite they leave. Phase 3 starts when `src/` is final.
 The runbook can be drafted while Phase 3 runs, since it reads no finding, but its salts and its
 rehearsal are against the code Phase 3 signs off. Task plans are written one ahead.
 
@@ -165,10 +170,11 @@ rehearsal are against the code Phase 3 signs off. Task plans are written one ahe
 flowchart LR
   p1[Phase 1 rulings] --> t01[m03-t01 measurements]
   p1 --> t02[m03-t02 invariants]
-  t01 --> t03[m03-t03 review]
+  t01 --> t03[m03-t03 mutation]
+  t03 --> t04[m03-t04 review]
   t02 --> t03
-  t03 --> t04[m03-t04 fixes, if any]
-  t04 --> t05[m03-t05 runbook]
+  t04 --> t05[m03-t05 fixes, if any]
+  t05 --> t06[m03-t06 runbook]
   t05 --> p5[Phase 5 close-out]
 ```
 
@@ -185,26 +191,27 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 |:-----|:-----|:-------|
 | m03-t01 | Criterion 2: the claim-gas test against a Safe and a vault clone, from `rake`'s `test/PushGas.t.sol` and bytecode fixtures at a named commit; `snapshot` page gas in `test/DropGas.t.sol` and `docs/REFERENCE.md` § Gas; `.gas-snapshot` regenerated | not started |
 | m03-t02 | Criterion 3: `test/invariant/` in the shape of `rake`'s m04-t07 (`76eeba1`, `e35ae13`), `foundry.toml`'s budget, the planted-fault record; `DropTest` split so #14 closes | not started |
+| m03-t03 | Criterion 3's last clause: `make mutate` from `rake`'s `mk/10-forge.mk` at a named commit, `slither-mutate` over `Drop`, `DropFactory` and `App`, with the second run its header says a shared file needs (`DropFactory` is declared after `Drop` in one file); every survivor killed by a new test or dispositioned in `SECURITY.md` § Mutation; logs under `audits/mutation/<sha>/` | not started |
 
 ### Phase 3 — The review
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m03-t03 | Criteria 4 and 5: `bubblewrap` pinned in `devbox.json`; `add.sh forge-audit`, `audits/SCOPE` and `audits/KNOWN_ANSWER.md` (the § Known shapes list, which the legs are not told), `make audit` on the blinded tree, the front-end pass by hand, `SECURITY.md` in full, the README cell | not started |
-| m03-t04 | Each accepted finding fixed with a test that fails on the review commit, the docs sentences it makes false, then the second two-leg run on the result. **Retires on a clean review** | not started |
+| m03-t04 | Criteria 4 and 5: `bubblewrap` pinned in `devbox.json`; `add.sh forge-audit`, `audits/SCOPE` and `audits/KNOWN_ANSWER.md` (the § Known shapes list, which the legs are not told), `make audit` on the blinded tree, the front-end pass by hand, `SECURITY.md` in full, the README cell | not started |
+| m03-t05 | Each accepted finding fixed with a test that fails on the review commit, the docs sentences it makes false, then the second two-leg run on the result. **Retires on a clean review** | not started |
 
 ### Phase 4 — The runbook
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m03-t05 | Criteria 6 and 7: `RUNBOOK.md` from `rake`'s at a named commit, cut to what Drop deploys; the salts mined against the final init-code hashes; the two-anvil rehearsal recorded under § Rehearsed on anvil; DNZN's first drop predicted | not started |
+| m03-t06 | Criteria 6 and 7: `RUNBOOK.md` from `rake`'s at a named commit, cut to what Drop deploys; the salts mined against the final init-code hashes; the two-anvil rehearsal recorded under § Rehearsed on anvil; DNZN's first drop predicted | not started |
 
 ### Phase 5 — Close-out
 
 Criteria 1–8 re-run on the final `main` and recorded under § Acceptance criteria; § Carried issues
 filled; `ROADMAP.md`'s row dated. No task.
 
-**Estimate, labelled as one:** five tasks, one of which retires on a clean review. Rake's took
+**Estimate, labelled as one:** six tasks, one of which retires on a clean review. Rake's took
 twelve days and three two-leg runs; expect one run here and a second only if t04 opens.
 
 ## Carried issues
