@@ -163,6 +163,33 @@ test("each of Model's per-entry constants is its measured marginal plus its call
   }
 });
 
+test('the page table, its marginal row and the largest page are the recorded measurements', () => {
+  const rows = table('### A page of the table');
+  assert.deepEqual(rows, [
+    ['snapshot(0, 0)', '50', fmt(GAS.snapshot_0of50)],
+    ['snapshot(0, 50)', '50', fmt(GAS.snapshot_50of50)],
+    ['snapshot(0, 50)', '1,000', fmt(GAS.snapshot_50of1000)],
+    ['snapshot(0, 1000)', '1,000', fmt(GAS.snapshot_1000of1000)],
+  ]);
+  const perRow = Math.floor((Number(GAS.snapshot_1000of1000) - Number(GAS.snapshot_50of1000)) / 950);
+  assert.ok(REF.includes(`One more row on a page costs **${fmt(perRow)} gas**`), `no bold per-row figure ${fmt(perRow)}`);
+
+  /* The page the dapp reads must be one the stated cap allows. */
+  const largest = REF.match(/the largest page that ran\s+under it is \*\*([\d,]+) rows\*\*/);
+  assert.ok(largest, 'the section does not state the largest page that ran under the cap');
+  const page = read('app/src/index.html').match(/const PAGE = (\d+);/);
+  assert.ok(page, 'index.html declares no PAGE');
+  assert.ok(Number(page[1]) <= Number(largest[1].replace(/,/g, '')), `PAGE ${page[1]} is above ${largest[1]}`);
+});
+
+test("SECURITY.md's claimFor figures are the recorded measurements", () => {
+  const claim = JSON.parse(read('snapshots/ClaimGasTest.json'));
+  const sec = read('SECURITY.md');
+  const body = sec.slice(sec.indexOf('## ETH claims carry no gas cap'), sec.indexOf('## Static analysis'));
+  const cells = body.split('\n').filter(l => /^\| (an EOA|Safe|multisig)/.test(l)).map(l => l.split('|').at(-2).trim());
+  assert.deepEqual(cells, [claim.claimFor_eoa, claim.claimFor_safe, claim.claimFor_vault].map(fmt));
+});
+
 test('the docs page gives every verb its cap at thirty million and calls none unmeasured', () => {
   const docsSrc = HTML.slice(HTML.indexOf('/* ---- docs'), HTML.indexOf('/* ---- routing'));
   for (const v of ['add', 'set', 'revoke']) {

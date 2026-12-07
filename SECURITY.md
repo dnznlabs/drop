@@ -1,7 +1,7 @@
 # Security
 
-> **Purpose:** Security posture for Drop's contracts: how to report a problem, and the disposition
-> of every result the static-analysis step raises.
+> **Purpose:** Security posture for Drop's contracts: how to report a problem, what an ETH claim
+> needs from the wallet it pays, and the disposition of every result the static-analysis step raises.
 
 ## Reporting a vulnerability
 
@@ -11,6 +11,30 @@ a public issue or pull request for a security problem.
 
 Say which contract or page, on which chain, and what you saw; a transaction hash or a failing test
 is the fastest route to an answer. There is no bug bounty.
+
+## ETH claims carry no gas cap
+
+`_push` sends ETH with `call` and forwards all remaining gas (`ROADMAP.md` decisions 21 and 37), so a
+recipient that is a contract can do whatever its `receive` needs. `test/ClaimGas.t.sol` measures that
+against the two wallets a drop is most likely to pay, each the canonical mainnet bytecode, etched at
+its mainnet address and held to its codehash (`test/fixtures/bytecode/PROVENANCE.md`):
+
+| recipient | smallest gas cap its `receive` needs | `claimFor`, cold |
+|:--|--:|--:|
+| an EOA that already exists | — | 29,840 |
+| Safe v1.4.1 proxy | 4,029 | 36,169 |
+| multisig.software vault clone | 404 | 32,544 |
+
+The cap is what the call must carry on top of the 2,300-gas stipend a value transfer adds; the
+`claimFor` figures are `snapshots/ClaimGasTest.json`, the call's execution gas from a state where
+the drop, both wallets and both singletons are cold. A Safe costs its claimer 6,329 gas more than an
+EOA, a vault clone 2,704. Both wallets also take a `claim()` they send themselves, through
+`execTransaction` and `execute`. Nothing measured argues for a cap.
+
+A recipient whose `receive` reverts or burns all the gas it is given costs no one else anything. A
+`claim()` it sends itself fails and spends its own gas; a `claimFor` the owner sends fails, reverts
+`PayFailed`, and spends one of the owner's transactions. The row is unchanged in both cases and stays
+claimable, and no other row is touched, because every claim pays one recipient.
 
 ## Static analysis — disposition
 

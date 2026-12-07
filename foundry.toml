@@ -18,3 +18,8 @@ line_length = 120
 [[profile.default.fs_permissions]]
 access = "read"
 path = "./app/dist"
+
+# ClaimGas.t.sol etches the wallet bytecode fixtures.
+[[profile.default.fs_permissions]]
+access = "read"
+path = "./test/fixtures"

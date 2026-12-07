@@ -116,7 +116,14 @@ from `slither . --json` as `SECURITY.md` says).
 - `test/DropGas.t.sol` measures `add`, `set` (raising and re-opening) and `revoke`, the last two on
   rows listed in `setUp()` so the measured call finds them cold; `snapshots/DropGasTest.json` is its record, checked by
   `FORGE_SNAPSHOT_CHECK=true` in CI. A change to `Drop` that moves a figure re-measures, commits the
-  file and updates `docs/REFERENCE.md` § Gas in the same PR.
+  file and updates `docs/REFERENCE.md` § Gas in the same PR. Its second contract, `DropPageGasTest`,
+  records what a page of `snapshot` costs into the same group; `DropPageCapTest` runs the largest page
+  under go-ethereum's `eth_call` cap, which § Gas states and `test/docs.test.mjs` holds `PAGE` under.
+- `test/ClaimGas.t.sol` (`rake`'s `PushGas.t.sol` at `a5ab262`) pays a real Safe v1.4.1 and a real
+  multisig.software vault clone out of an ETH drop, etched from `test/fixtures/bytecode/` at their
+  mainnet addresses and held to their codehashes; `snapshots/ClaimGasTest.json` and `SECURITY.md`
+  § ETH claims carry no gas cap are its record. The fixtures are never hand-edited:
+  `BLOCK=26283809 devbox run -- tools/bytecode-fixtures.sh` rewrites them and must leave the tree clean.
 - The placeholder page under `app/` reads the factory's `implementation()` until M02 replaces it.
 - `forge script` prints `Warning: Detected artifacts built from source files that no longer exist`
   when `out/` holds artifacts for a deleted source. It is neither solc's `Warning (` nor lint's
