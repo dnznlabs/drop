@@ -231,7 +231,8 @@ contract DropPageCapTest is DropPageHarness {
     uint256 private constant CAP = 50_000_000;
     /// @dev What an `eth_call` spends before the drop's code runs: the 21,000 intrinsic gas and at
     /// most 68 bytes of calldata at 16 gas each. Taken off `CAP` so the inner call gets what a real
-    /// call would.
+    /// call would. Most of those bytes are zeros at 4 gas, so this overcharges and the largest page
+    /// found is a floor, not an estimate.
     uint256 private constant INTRINSIC = 21_000 + 68 * 16;
     uint160 private constant TABLE = 10_000;
 
@@ -270,6 +271,9 @@ contract DropPageCapTest is DropPageHarness {
 
     function _fits(uint256 limit, uint256 cold) private returns (bool ok) {
         vm.revertToState(cold);
+        // Under the 63/64 rule a probe with less than this left gets less than it asked for, fails,
+        // and reads as "too big": the figure would drift down without a word.
+        assertGe(gasleft(), (CAP - INTRINSIC) * 64 / 63 + 5000, "probe starved");
         (ok,) = address(d).staticcall{gas: CAP - INTRINSIC}(abi.encodeCall(Drop.snapshot, (0, limit)));
     }
 }

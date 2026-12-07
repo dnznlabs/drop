@@ -232,13 +232,16 @@ call finds them cold, as an `eth_call` does.
 
 One more row on a page costs **7,997 gas**, `(snapshot_1000of1000 − snapshot_50of1000) / 950`: three
 cold slots (the `_listed` element and the row's two words) and the row's share of the returned
-memory. The size of the table does not matter, only the size of the page.
+memory. The size of the table does not matter, only the size of the page: a page that reaches the
+end of the table takes the other arm of `snapshot`'s clamp, which is the 15 gas between the two
+50-row figures.
 
 That figure is not the way to the largest page. Memory cost grows with the square of its size, so a
 line drawn through it overstates what fits. Under go-ethereum's default `eth_call` cap of 50,000,000
 gas (`RPCGasCap`, `eth/ethconfig/config.go`; the `--rpc.gascap` flag), `DropPageCapTest` runs the read
-itself on a 10,000-row table, with the cap less a call's intrinsic gas: the largest page that ran
-under it is **5,250 rows**, and 5,251 does not fit. The dapp reads 50 rows a page, under 1% of the cap.
+itself on a 10,000-row table, with the cap less a call's intrinsic gas, every calldata byte charged
+as non-zero: the largest page that ran under it is **5,250 rows**, and 5,251 does not fit. That
+overcharge makes 5,250 a floor. The dapp reads 50 rows a page, under 1% of the cap.
 What a public endpoint allows is its own setting, which M04 measures
 ([#66](https://github.com/dnznlabs/drop/issues/66)).
 
