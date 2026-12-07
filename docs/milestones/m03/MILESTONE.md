@@ -190,7 +190,7 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m03-t01 | Criterion 2: the claim-gas test against a Safe and a vault clone, from `rake`'s `test/PushGas.t.sol` and bytecode fixtures at a named commit; `snapshot` page gas in `test/DropGas.t.sol` and `docs/REFERENCE.md` § Gas; `.gas-snapshot` regenerated | [planned](tasks/m03-t01/TASK.md) |
+| m03-t01 | Criterion 2: the claim-gas test against a Safe and a vault clone, from `rake`'s `test/PushGas.t.sol` and bytecode fixtures at a named commit; `snapshot` page gas in `test/DropGas.t.sol` and `docs/REFERENCE.md` § Gas; `.gas-snapshot` regenerated | built, in review ([plan](tasks/m03-t01/TASK.md), [handoff](tasks/m03-t01/HANDOFF.md)) |
 | m03-t02 | Criterion 3: `test/invariant/` in the shape of `rake`'s m04-t07 (`76eeba1`, `e35ae13`), `foundry.toml`'s budget, the planted-fault record; `DropTest` split so #14 closes | [planned](tasks/m03-t02/TASK.md) |
 | m03-t03 | Criterion 3's last clause: `make mutate` from `rake`'s `mk/10-forge.mk` at a named commit, `slither-mutate` over `Drop`, `DropFactory` and `App`, with the second run its header says a shared file needs (`DropFactory` is declared after `Drop` in one file); every survivor killed by a new test or dispositioned in `SECURITY.md` § Mutation; logs under `audits/mutation/<sha>/` | not started |
 

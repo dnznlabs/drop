@@ -131,8 +131,9 @@ follows that proxy, `FACTORY_SALT` and its own bytes — never a deployer's nonc
 
 ## Gas
 
-Measured at `cee6c7c` on 2026-12-06 with `forge test --match-contract DropGasTest`, forge 1.7.1 /
-solc 0.8.34. The figures are `snapshots/DropGasTest.json`, which `test/DropGas.t.sol` writes through
+Measured at `6ced06d` on 2026-12-06 with `forge test --match-path test/DropGas.t.sol`, forge 1.7.1 /
+solc 0.8.34; `src/` is unchanged there since `cee6c7c`, where the `add`, `set` and `revoke` figures
+were first taken. The figures are `snapshots/DropGasTest.json`, which `test/DropGas.t.sol` writes through
 `vm.snapshotGasLastCall` and CI re-checks with `FORGE_SNAPSHOT_CHECK=true`, so this table cannot
 drift from the contract.
 
@@ -216,6 +217,33 @@ to drop. 16,777,216 is [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825)'s cap
 transaction's gas (Final, in Fusaka); it binds above a 33,554,432 block. No byte bound is applied:
 under that cap the largest batch by bytes is 513 `set`s, about 33 KB, well inside go-ethereum's 128 KB
 `txMaxSize` (`core/txpool/legacypool`).
+
+### A page of the table
+
+What `snapshot(offset, limit)` costs, measured by `DropPageGasTest` on rows listed in `setUp()` so the
+call finds them cold, as an `eth_call` does.
+
+| the call | rows in the table | gas |
+|:--|--:|--:|
+| `snapshot(0, 0)` | 50 | 15,640 |
+| `snapshot(0, 50)` | 50 | 397,454 |
+| `snapshot(0, 50)` | 1,000 | 397,439 |
+| `snapshot(0, 1000)` | 1,000 | 7,994,893 |
+
+One more row on a page costs **7,997 gas**, `(snapshot_1000of1000 − snapshot_50of1000) / 950`: three
+cold slots (the `_listed` element and the row's two words) and the row's share of the returned
+memory. The size of the table does not matter, only the size of the page: a page that reaches the
+end of the table takes the other arm of `snapshot`'s clamp, which is the 15 gas between the two
+50-row figures.
+
+That figure is not the way to the largest page. Memory cost grows with the square of its size, so a
+line drawn through it overstates what fits. Under go-ethereum's default `eth_call` cap of 50,000,000
+gas (`RPCGasCap`, `eth/ethconfig/config.go`; the `--rpc.gascap` flag), `DropPageCapTest` runs the read
+itself on a 10,000-row table, with the cap less a call's intrinsic gas, every calldata byte charged
+as non-zero: the largest page that ran under it is **5,250 rows**, and 5,251 does not fit. That
+overcharge makes 5,250 a floor. The dapp reads 50 rows a page, under 1% of the cap.
+What a public endpoint allows is its own setting, which M04 measures
+([#66](https://github.com/dnznlabs/drop/issues/66)).
 
 ## Verifying a deployment
 
