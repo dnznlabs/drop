@@ -1,6 +1,6 @@
 # Drop · roadmap
 
-Proposed 2026-11-10 · approved 2026-12-05 by Denizen, with M02 under way
+Proposed 2026-11-10 · approved 2026-12-05 by Denizen · M02 done 2026-12-06, M03 planned
 
 A pull-distribution primitive: one address per drop, one asset, an on-chain table of recipients and
 amounts that can never exceed what the drop holds, `claim()` with no arguments and no value, owner
@@ -16,7 +16,7 @@ demonstrably met — a command someone else can run and watch pass, not a judgem
 |:----------|:-----|:-------|
 | [M01 — The contract](milestones/m01/MILESTONE.md) | `Drop` + `DropFactory` built from the overview under the rulings, every test in the definition of done (§ 10) passing, gas snapshot committed with the per-entry cost of `add` measured, deployed into `make serve` | **done 2026-11-15** — t01 ([#11](https://github.com/dnznlabs/drop/pull/11)), t02 ([#18](https://github.com/dnznlabs/drop/pull/18)), t03 ([#25](https://github.com/dnznlabs/drop/pull/25)) merged; every criterion re-run and passing on `main` at `c226c52` ([MILESTONE.md](milestones/m01/MILESTONE.md), the *holds at* lines); `add` measured at **69,031 gas** per entry; carried #13, #27 → M02, #14 → M03 |
 | [M02 — Dapp and widget on anvil](milestones/m02/MILESTONE.md) | The mockup rebuilt on DNZN Base with Rake's idiom ported: `snapshot()` and `allocationOf()` read, the writes sent through `tx()`, the claim panel in every state of the brief § 4.4, the roster ruling ([#5](https://github.com/dnznlabs/drop/issues/5)) applied, the paste editor refusing what the contract refuses, `#/docs` with Rake's § Economics, the read-only widget as `App`'s second document; end to end from a local chain; ends on Denizen's signoff | **done 2026-12-06** — t01 ([#37](https://github.com/dnznlabs/drop/pull/37)) through t05 ([#67](https://github.com/dnznlabs/drop/pull/67)) merged; signed off by Denizen (criterion 12), criteria 10 and 11 re-run under the line ([MILESTONE.md](milestones/m02/MILESTONE.md)); the caps per chain carried as #66 → M04 |
-| M03 — Hardening and deploy readiness | The two-model review dispositioned in `SECURITY.md`; Slither as a gate; the solvency invariant as a stateful suite; the open measurements closed in code (ETH claim gas, batch cap, page size); a rehearsed runbook for a same-address deploy through the keyless proxy, predicting DNZN's first drop offline | not started |
+| [M03 — Hardening and deploy readiness](milestones/m03/MILESTONE.md) | The two-model review dispositioned in `SECURITY.md`; Slither as a gate; the solvency invariant as a stateful suite; the open measurements closed in code (ETH claim gas, batch cap, page size); a rehearsed runbook for a same-address deploy through the keyless proxy, predicting DNZN's first drop offline | **planned 2026-12-06** — six tasks; D5 and D6 ruled (decisions 34, 35), D1–D4 on their defaults ([MILESTONE.md](milestones/m03/MILESTONE.md)); nothing started |
 | M04 — Testnets | The runbook executed on Sepolia and Base Sepolia at one address, the dapp read through a 5219 gateway, an ERC-20 test drop claimed from a stranger's wallet, a multisig vault listed as a recipient and claiming through a multisig proposal (the Ops vault on Sepolia; noted by Denizen 2026-12-06), Denizen accepts from a browser wallet | not started |
 | M05 — Mainnet | The runbook on Ethereum, Base, Arbitrum and OP Mainnet at one address, MegaETH and Robinhood Chain as a stretch row; the first user live — a token distribution or State-holder drop owned by the Ops multisig; dapp mirrored at dnzn.dev and IPFS; Runner's reward-sink integration as the second user once Runner ships | not started |
 | M06 — Merkle bulk path | Optional, after mainnet, as the overview § 6 gates it: a second allocation source (`root`, `rootTotal`, `claim(amount, proof)`), additive to the table ABI, only if proof verification fits the html budget. Decided after v1 ships, not before | not started |
@@ -277,6 +277,15 @@ Ruled by Denizen on 2026-11-11 over Telegram, with `runner` decision 19.
     2026-12-06, in session, when the full form left 314 bytes under 10,240: "size is fine - if we
     have to go up another chunk it is what it is". `WIDGET_MAX` stays the gate every build checks;
     a widget that needs more raises it in the same change, by a ruling, never to make a build pass.
+
+Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.com/dnznlabs/drop/pull/70)).
+
+34. **Nothing changes in the primitive before the review.** M03's D6: "i don't know of anything
+    that we need to change in contracts". `src/` goes to the review as it stands at M02's signoff;
+    a change after it is a finding's, ruled on its own.
+35. **The mutation campaign runs in M03, before the review.** M03's D5: "now". A surviving mutant
+    is a missing test found while a byte of `src/Drop.sol` is still free. Rejected: M04, as Rake
+    ran its, where a survivor that proves to be a bug costs a new factory at a new address.
 
 ## Findings carried forward
 
