@@ -1,6 +1,6 @@
 # M02 — Dapp and widget on anvil
 
-Status: in progress · updated 2026-12-06 (m02-t01 merged 2026-11-16, [#37](https://github.com/dnznlabs/drop/pull/37); m02-t02 merged, with the work that followed it through #61; plans for m02-t03 and m02-t04 written against `main` at `cd35b70`; solo mode ruled 2026-12-06: the architect's and the engineer's work are done in the Product Owner's session, and merging stays his; no decision open; criteria 2 and 11 amended at t01's review, criterion 6 at t01's merge)
+Status: **done 2026-12-06**, signed off by Denizen (criterion 12) · updated 2026-12-06 (m02-t01 merged 2026-11-16, [#37](https://github.com/dnznlabs/drop/pull/37); m02-t02 merged, with the work that followed it through #61; plans for m02-t03 and m02-t04 written against `main` at `cd35b70`; solo mode ruled 2026-12-06: the architect's and the engineer's work are done in the Product Owner's session, and merging stays his; no decision open; criteria 2 and 11 amended at t01's review, criterion 6 at t01's merge)
 
 The design mockup (`docs/brainstorming/design/drop-dapp.html`, its parts under
 `docs/brainstorming/design/src/`) rebuilt as the real dapp on DNZN Base v1 with Rake's idiom ported:
@@ -184,6 +184,26 @@ gate, and 12 is not a measurement. Re-run rather than quote.
     inputs the phase touched is re-run with them. If #26 is ruled option 1 or proceeds on its default,
     the `#/docs` text is his and the line is not dated while the draft stands.
 
+    **Signed off by Denizen on 2026-12-06, in session: "close out m02", then "sign off on it".** The pass was his, from a
+    browser wallet against anvil, including the DEV token drop (claimed). He kept the `#/docs` draft
+    ("docs are fine - no need to rewrite anything", decision 18 amended) and the bar at `--bar-h`
+    32px ("the bar is great, no need to change"). The pass changed two subheadings that wrapped on a
+    phone (`88cebc9`). A phone wallet was not exercised: the emulator served the page over `http:`,
+    where `phoneLinks()` offers no *open in* links by design, so that is M04's, on Sepolia over
+    `https:` (§ Out of scope). Re-run on `m02/signoff-copy` at `88cebc9`, through `devbox run --`:
+    - Criterion 10, on 31337: `make dapp-nodev && make chunks && make chain-doc` exit 0; raw 190,110,
+      payload 59,375, `html()` 79,845, three chunks, widget 9,770; `inflated sha256` `b15caf71…b0eb8abe`
+      equals `sha256sum app/dist/index.html`, widget sha256 `41fd49cc…31e840` equals the file's.
+    - Criterion 11: `forge build --force` 0 `Warning (`/`warning[`; `forge fmt --check` exit 0;
+      `forge lint` 0 `warning[`; `forge test` 79 passed across 5 suites; `forge snapshot --check
+      --no-match-test 'testFuzz_'` exit 0; `FORGE_SNAPSHOT_CHECK=true make test` exit 0; the 31338
+      deploy on a fresh chain exit 0 in 21 s; `git status --porcelain` empty. **`git diff --stat
+      c226c52 -- src/Drop.sol` is not empty** (64 insertions, 21 deletions): `src/` moved under
+      rulings made during the milestone (decisions 27, 28, 29 and 31, and the *surplus* rename in
+      `9327d85`), each in its own PR. The clause is superseded by those rulings, not failed by
+      drift.
+    - Criterion 8's inputs moved (two subheadings): `node --test test/*.test.mjs` 264 passed.
+
 ## Out of scope
 
 - **Any change to `src/Drop.sol`.** The struct and the ABI M01 fixed are what this milestone renders;
@@ -289,8 +309,8 @@ first.
 
 | Item | Goal | Status |
 |:-----|:-----|:-------|
-| docs text | `#/docs` rewritten in his register (#26 ruled option 1, 2026-11-16); criterion 8's checks re-run; criterion 10 re-chunked | not started — his, in the signoff phase |
-| bar height | the solvency bar's height inside the 1.5–2× range he gave on #5, and the accent hue if slate 190 reads too close to Rake (the brief's fallback is 200, never warmer) | not started |
+| docs text | `#/docs` rewritten in his register (#26 ruled option 1, 2026-11-16); criterion 8's checks re-run; criterion 10 re-chunked | kept as drafted — ruled by Denizen 2026-12-06 (decision 18 amended) |
+| bar height | the solvency bar's height inside the 1.5–2× range he gave on #5, and the accent hue if slate 190 reads too close to Rake (the brief's fallback is 200, never warmer) | kept — `--bar-h` 32px and slate 190, ruled by Denizen 2026-12-06 |
 
 ## One-way doors
 
