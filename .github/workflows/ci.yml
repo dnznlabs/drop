@@ -103,14 +103,16 @@ jobs:
         # `--check` already fails a row that is missing from the file (drop #15); the count below
         # guards the two things it cannot: a testFuzz row that crept back in while filtered out of the
         # run, and a file that drifted from the suite. Derived, so adding a test never edits this step.
+        # Invariant rows are kept (m03-t02): each records `runs`, `calls` and `reverts`, which hold
+        # under a changed seed, so `reverts: 0` is the handler's catch-every-refusal rule pinned for free.
         run: |
           devbox run -- forge snapshot --check --no-match-test 'testFuzz_'
           rows=$(grep -c '' .gas-snapshot)
           fuzz=$(grep -c testFuzz .gas-snapshot || true)
-          want=$(devbox run -- forge test --list --no-match-test 'testFuzz_' 2>/dev/null | grep -cE '^\s+test')
+          want=$(devbox run -- forge test --list --no-match-test 'testFuzz_' 2>/dev/null | grep -cE '^\s+(test|invariant_)')
           echo "rows=$rows fuzz=$fuzz want=$want"
           if [ "$rows" -ne "$want" ] || [ "$fuzz" -ne 0 ]; then
-            echo "::error::.gas-snapshot must hold one row per non-fuzz test ($want) and no testFuzz row (got $rows / $fuzz)"
+            echo "::error::.gas-snapshot must hold one row per non-fuzz test and invariant ($want) and no testFuzz row (got $rows / $fuzz)"
             exit 1
           fi
 
