@@ -211,11 +211,12 @@ grep -q 'Compiling [0-9]* files' "$LOGS/build.log" || stop "the build compiled n
 and returns what it read; a chain missing any of them reverts or returns something else:
 
 ```sh
-[ "$(cast call --create 0x602a5f5d5f5c5f5260205f60205e60206020f3 --rpc-url "$RPC")" = \
+[ "$(cast call --rpc-url "$RPC" --create 0x602a5f5d5f5c5f5260205f60205e60206020f3)" = \
   0x000000000000000000000000000000000000000000000000000000000000002a ] || stop "this chain does not execute PUSH0, TSTORE, TLOAD and MCOPY"
-cast call --create "$(forge inspect DropFactory bytecode)" --rpc-url "$RPC" | wc -c   # 2,286: the factory's 1,142-byte runtime
+cast call --rpc-url "$RPC" --create "$(forge inspect DropFactory bytecode)" | wc -c   # 2,286: the factory's 1,142-byte runtime
 ```
 
+`--rpc-url` goes before `--create`: everything after the code is read as the call's arguments.
 The second line runs the factory's constructor, which creates the implementation, on this chain.
 `record:` both.
 
