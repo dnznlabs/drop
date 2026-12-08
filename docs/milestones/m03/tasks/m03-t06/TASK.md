@@ -27,9 +27,9 @@ plan's own steps re-measure all of it. `src/` has not moved since `0469730`, so 
 
 | Measured | Value at `2c25404` |
 |:--|:--|
-| `forge inspect DropFactory bytecode` | 9,001 bytes, keccak `0x7b0ccfca119f705c97958f76c3350fe67cd62c6ff79820b3fbe6c6a6c47bd902` |
+| `forge inspect DropFactory bytecode` | 9,001 bytes, keccak `0x6b0181dfa04b698d0610c11d66e79154e15f2dc4f3380021f7d99da0ed562fcd` |
 | `App` init code **with constructor args** (`OWNER` the Ops vault, `APP_VERSION` `v1.0`) | 7,910 bytes, keccak `0xd725a1324eabac0b25083b87bbb4805bc6356d78bc168c4c368dc530f9e77cfc` |
-| `cast create2 --deployer 0x4e59b448… --starts-with 00d7` against the factory hash | found in **2.274972 ms**, 10 threads → `0x00D7E58993a2d199CA6d533723BBa374f139fA57`, salt `0x0f56b7ed883bcae3e6b73ed68bc1604147bbf2ed0a6d1dbbc3533367d402732c` |
+| `cast create2 --deployer 0x4e59b448… --starts-with 00d7` against the factory hash | found in **1.905878 ms**, 10 threads → `0x00D7C420f2FC139C70F21C6BDa2122114CBBcbF8`, salt `0x82ad3084eb2450e455309e3c4253d39b9f576edab5968eef39af65d29ecf88c4` |
 | the same with `--starts-with 00a3` against the `App` hash | found in **4.492569 ms** → `0x00A36e94F9fB6Afa59924726e951E43Ae9F67930`, salt `0x8ad68ee282ddc7b4afb2f05f8500f6af0b1501d2c0973713eaf559dcb12c62da` |
 | `mk/10-forge.mk`'s `DEPLOYED` | already selects `"CREATE" or "CREATE2"` — Rake had to fix this and the fix is ported, so nothing to do |
 | `app/src/index.html:40` `NETWORKS` | `[1, 8453, 42161, 10, 4326, 4663, 11155111, 84532]` — criterion 7's eight, in that order |
@@ -41,7 +41,12 @@ is settled. Two traps found while measuring, both of which will cost someone an 
 1. **`git worktree add` does not populate submodules.** In a fresh worktree `forge inspect
    DropFactory` succeeds — `src/Drop.sol` has no imports — while `forge inspect App` fails with
    `Source "solady/auth/Ownable.sol" not found`. A half-failure reads like a broken contract rather
-   than a missing checkout. Run `git submodule update --init --recursive`, or `make libs`, first.
+   than a missing checkout. Run `make setup` (`git submodule update --init --recursive`) first;
+   `make libs` only checks. **And the half that succeeds is wrong:** forge's auto-detected
+   remappings are in the metadata settings and the metadata hash is in the bytecode, so with `lib/`
+   empty `DropFactory` hashes to `0x7b0ccfca…b902` instead of the table's `0x6b0181df…2fcd`, on
+   identical `src/`. This plan's first draft carried that hash and a salt mined against it. Read an
+   init-code hash only from a tree whose `lib/` is populated, after `forge build --force`.
 2. **`--starts-with` is a regex, anchored.** `cast create2` echoes `Regex patterns: ["^00d7"]`.
    Pass plain hex and nothing else. Also: neither `bc` nor `/usr/bin/time` is in the devbox
    environment, and no external timer is needed — `cast create2` prints its own elapsed time, which
@@ -62,7 +67,9 @@ holds; another agent's `make serve` has held 8545.
 owner, and therefore `App`'s address.** Nothing in this
 task may mine `APP_SALT` or write an `App` address until it is answered, because `OWNER` is inside the
 init code the salt is mined against. Everything else in the plan is independent of it. If the answer
-is not in hand, do steps 1–4 and 8 and stop before step 5.
+is not in hand, do steps 1, 2 and 4, step 3 with `OWNER` left naming the question, the factory half
+of step 5 and step 6's items 1, 2, 5 and 7, and stop there: `App`'s salt, steps 6.3, 6.4 and 6.6's
+walk, the rehearsal and step 8 wait for it.
 
 ### Step 1 — Prove the scripts place through the proxy, on anvil
 
@@ -147,7 +154,9 @@ check as a performed one.
 
 ### Step 5 — Mine both salts, against the final init code
 
-Only after step 0. `cast create2 --deployer $PROXY --starts-with 00d7 --init-code-hash $(cast keccak
+`APP_SALT` only after step 0; `FACTORY_SALT` does not wait. Both from a tree whose `lib/` is
+populated, after `forge build --force` (baseline trap 1).
+`cast create2 --deployer $PROXY --starts-with 00d7 --init-code-hash $(cast keccak
 $(forge inspect DropFactory bytecode))` for the factory, and the same with `00a3` against `App`'s
 init code **with its constructor arguments ABI-appended** — `forge inspect App bytecode` concatenated
 with `cast abi-encode "f(address,string)" $OWNER "$APP_VERSION"`, minus the second's `0x`. The
@@ -160,13 +169,17 @@ write that sentence into § 0 beside the two salts, because it is the sentence t
 reusing them after a `src/` change.
 
 Check: for each salt, `cast create2 --deployer $PROXY --salt <mined> --init-code-hash <hash>`
-re-prints the recorded address; both addresses start with their prefix.
+re-prints the recorded address; both addresses start with their prefix; and both hashes re-read
+after a second `forge build --force` equal the recorded ones.
 
 ### Step 6 — § 2, the steps
 
 In order, each ending in a read that proves it:
 
-1. **Preflight, nothing broadcast.** Proxy has code; the four addresses computed offline; `cast code`
+1. **Preflight, nothing broadcast.** Proxy has code; both init-code hashes recomputed from this
+   checkout equal the ones § 0 records beside the salts, and the step refuses when either differs,
+   because a salt sent with other bytecode lands at an address nobody predicted; the four addresses
+   computed offline; `cast code`
    of each is empty; the signer's balance covers the step's gas at the run's ceiling. **The funding
    gate takes a margin above the rehearsal total, not equality** — `state-collection`'s real run came
    in 2.9% above its rehearsal, which left 1.7% of margin where the runbook implied 4.6%. State the
@@ -189,7 +202,14 @@ In order, each ending in a read that proves it:
 ### Step 7 — The rehearsal, criterion 6 verbatim
 
 Two anvils, `--chain-id 31337` and `--chain-id 31338`, each with the keyless proxy's runtime code
-placed at `0x4e59b44847b379578588920cA78FbF26c0B4956C` before step 1. Walk the runbook start to
+at `0x4e59b44847b379578588920cA78FbF26c0B4956C` before step 1. Read `cast code` there first: `rake`'s
+rehearsal needed no `anvil_setCode` because anvil already carried it.
+
+**No real key is loaded.** With the real `OWNER` and `DNZN_SALT` (open question 2), the Ops vault has
+no code on anvil and `create` reverts unless the sender is the Creator key, so both act through
+`anvil_impersonateAccount` and `--unlocked`, funded with `anvil_setBalance`. That proves the
+addresses and the calls. Under #76 (a) it does not prove the vault's propose, sign and execute, and
+the record says so in as many words rather than leaving the reader to infer it. Walk the runbook start to
 finish on both. What must hold, and these are the criterion's words, not a paraphrase:
 
 - `DropFactory` lands at the address the runbook predicted **offline before any transaction**, and
@@ -294,7 +314,8 @@ this task's measurement is the rehearsal, and the plan says which is which.
    re-running — which the measured 2.3 ms and 4.5 ms make trivial. (b) Zeros, as `rake` chose
    deliberately: the runbook takes the salt as a variable, so the rehearsal proves the method and not
    the address.
-   *Recommendation and default.* (a), taken when step 7 starts. It is strictly stronger than (b) and
+   *Recommendation and default.* (a), taken when step 7 starts, with the vault and the Creator key
+   impersonated on anvil as step 7 says. It is strictly stronger than (b) and
    `rake`'s reason for (b) — cost of re-mining — is measured here at milliseconds. The handoff says
    which was used, because a reader of § Rehearsed on anvil must not mistake a zero-salt address for
    a production one.
