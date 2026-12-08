@@ -157,6 +157,9 @@ writeFileSync(join(here, 'dist/index.html.gz'), gz);
 /* Raw, never gzipped: App's `widget()` serves the bytes as they are. */
 writeFileSync(join(here, 'dist/widget.js'), widget);
 writeFileSync(join(here, 'dist/host.html'), host);
+/* What this dist is, for whatever reads it next: an upload must not take a dev bundle, or one built
+   for another chain (`shared`'s dapp template at c2c9a14; `tools/upload-calldata.mjs` reads it). */
+writeFileSync(join(here, 'dist/build.json'), JSON.stringify({ chain, dev }, null, 2) + '\n');
 /* byteLength, not length: the document may carry multi-byte characters. */
 console.log(`dapp: raw ${Buffer.byteLength(html)} bytes · gzip ${gz.length} bytes · chain ${chain}${dev ? ' · dev overrides kept' : ''}`);
 console.log(`widget: raw ${widgetBytes} bytes · budget ${WIDGET_MAX} · ${WIDGET_MAX - widgetBytes} left · ${widgetSri}`);
