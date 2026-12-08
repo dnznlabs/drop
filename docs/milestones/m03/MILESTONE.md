@@ -100,8 +100,10 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
    finish places `DropFactory` at the address the runbook predicts **offline** before any
    transaction, the same on both; `implementation()` answers the same address on both; `App` lands
    at its predicted address on both; and `predict(<DNZN_SALT>)` answers the same address on both,
-   equal to the one `RUNBOOK.md` states as DNZN's first drop. `FACTORY_SALT` and `APP_SALT` are D4's,
-   computed against the final init code. `grep -c 'lock()' RUNBOOK.md` hits only under § Not in this
+   equal to the one `RUNBOOK.md` states as DNZN's first drop. `FACTORY_SALT` and `APP_SALT` are D3's,
+   computed against the final init code (**corrected 2026-12-07**: this read D4's, which is the
+   drop's salt; D3 is the mined pair). `APP_SALT` is computed against init code that contains
+   `OWNER` and `APP_VERSION`, so it holds only for the owner it was mined for — see D3. `grep -c 'lock()' RUNBOOK.md` hits only under § Not in this
    runbook.
 7. **The runbook says what the door requires.** Each is a non-empty grep on `RUNBOOK.md`: that the
    Creator key is unrecoverable and part of the address (decisions 11 and 13); a `cast code` check
@@ -137,7 +139,7 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
 Asked in session, since the loop is solo. **Each default is a commitment**: it stands when the task
 that needs it starts, and `ROADMAP.md` records it as taken by default. **D6 is first and gates
 Phase 2**: it is the one row that can move a struct, and m03-t01 measures the page that reads them.
-D1 and D2 stand on their defaults since m03-t01's plan (decisions 36 and 37); D3 and D4 are needed by m03-t06's. **D5 and D6 are ruled** (2026-12-06,
+D1 and D2 stand on their defaults since m03-t01's plan (decisions 36 and 37). **D3 and D4 are ruled** (2026-12-07, in Telegram; decisions 38 and 40), together with the owner precondition D3 did not name (decision 39), so m03-t06 has everything it needs and its runbook may be drafted while Phase 3 runs. **D5 and D6 are ruled** (2026-12-06,
 in session; `ROADMAP.md` decisions 34 and 35).
 
 D3, D4 and D6 touch one-way doors, and a door's ruling ordinarily has no default. These three have
@@ -147,10 +149,10 @@ D3 and D4 again, without a default, before anything is sent.
 
 | # | Question | Options, with cost | Default |
 |:--|:---------|:-------------------|:--------|
-| **D1** | What does the review read? | (a) `src/Drop.sol`, `src/App.sol`, `scripts/forge/Deploy.s.sol`, `DeployApp.s.sol` for the two legs; `app/src/model.js`, `index.html` and `widget.js` for the front-end pass; not `Chunks.s.sol` or `Seed.s.sol`, which are owner-run and never shipped (`rake` decision 29). (b) contracts only: cheaper, and the roadmap's reason for M03 following M02 goes unmet. | (a) |
+| **D1** | What does the review read? | (a) `src/Drop.sol`, `src/App.sol`, `scripts/forge/Deploy.s.sol`, `DeployApp.s.sol` for the two legs; `app/src/model.js`, `index.html` and `widget.js` for the front-end pass; not `Chunks.s.sol` or `Seed.s.sol`, which are owner-run and never shipped (`rake` decision 29). (b) contracts only: cheaper, and the roadmap's reason for M03 following M02 goes unmet. | (a), taken by default 2026-12-06 (decision 36). **The front-end half was amended 2026-12-08** on [#74](https://github.com/dnznlabs/drop/issues/74), ruled by Denizen: that pass reads **every file the build writes into the shipped document and every module the build imports**, which is eight files at `0469730` rather than three. The rule is the decision; the list is derived |
 | **D2** | Does an ETH claim get a gas cap after the measurement? | (a) none, decision 21 as it stands: `claim()` is paid for by the recipient, and `claimFor` costs the owner one transaction if a recipient burns it. (b) a cap: a wallet that needs more can never be paid, the shape Rake had to add a pull path to undo. | (a), with the figures in `SECURITY.md` |
-| **D3** | Are `FACTORY_SALT` and `APP_SALT` mined for a prefix? | (a) mined, as `rake` decision 37; the prefixes are his to name. (b) zero: nothing to mine, addresses nobody recognises. | (a), with Rake's `00d1` and `00a9` if none is named; re-asked in M04 |
-| **D4** | DNZN's first drop: which salt? | The top 20 bytes are the org-wide Creator key (decision 13). The low 12 are his; `…0001` is proposed. The asset, owner, deadline and `strict` do not enter the address, so the address is predicted now and those are M05's. | `…0001`; re-asked in M04 |
+| **D3** | Are `FACTORY_SALT` and `APP_SALT` mined for a prefix? | (a) mined, as `rake` decision 37; the prefixes are his to name. Cost is not the issue — Rake measured **2.4 ms per salt**. **`APP_SALT` has a precondition this milestone had not named: `App`'s address depends on `OWNER` and `APP_VERSION` as well as the salt** (`DeployApp.s.sol`'s own comment; `rake` `RUNBOOK.md` § 1f), so a mined `APP_SALT` holds only for one owner. `APP_VERSION` is settled at `v1.0` (decision **30**, which replaced decision 24's `v0.1`; decision 31 is `Drop`'s and `DropFactory`'s own `version()`); who owns `App` was **not** ruled when this row was written — decision 13 names the Ops multisig as the owner passed to `create`, not as `App`'s owner. **Ruled 2026-12-07 as decision 39:** the Ops vault `0x00c0e887…3790`, confirmed by Denizen against its address, as on Rake and State-Collection. (b) zero: nothing to mine, addresses nobody recognises. | **Ruled (a) by Denizen, 2026-12-07:** mined as Rake did, with the architect's proposed pair — `0x00d7…` for `DropFactory`, `0x00a3…` for `App`. Decision 38; m03-t06. The "Rake's `00d1` and `00a9`" fallback this row first carried is **withdrawn**, since Rake's live pair already occupies both prefixes. **The owner half is decision 39**, ruled the same day. Re-asked in M04 |
+| **D4** | DNZN's first drop: which salt? | The top 20 bytes are the org-wide Creator key (decision 13). The low 12 are his; `…0001` is proposed. The asset, owner, deadline and `strict` do not enter the address, so the address is predicted now and those are M05's. | **`…0001`, on the default and the architect's recommendation, 2026-12-07.** Decision 40; nothing is mined. Re-asked in M04 |
 | **D5** | A mutation campaign before the address is fixed? | (a) M04, as Rake: hours of wall time, after testnets. (b) here, before the review: a surviving mutant is a missing test found while `src/` is still free. | **Ruled (b) by Denizen, 2026-12-06: "now".** Decision 35; m03-t03 |
 | **D6** | Is there a change to the primitive he wants before the door? **Asked first; gates m03-t01.** | Anything: a rename, an event, a getter. Free today; a new factory at a new address after M04. | **Ruled none by Denizen, 2026-12-06: "i don't know of anything that we need to change in contracts".** Decision 34 |
 
@@ -198,7 +200,7 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m03-t04 | Criteria 4 and 5: `bubblewrap` pinned in `devbox.json`; `add.sh forge-audit`, `audits/SCOPE` and `audits/KNOWN_ANSWER.md` (the § Known shapes list, which the legs are not told), `make audit` on the blinded tree, the front-end pass by hand, `SECURITY.md` in full, the README cell | not started |
+| m03-t04 | Criteria 4 and 5: `bubblewrap` pinned in `devbox.json`; `add.sh forge-audit`, `audits/SCOPE` and `audits/KNOWN_ANSWER.md` (the § Known shapes list, which the legs are not told), `make audit` on the blinded tree, the front-end pass by hand, `SECURITY.md` in full, the README cell | planned 2026-12-07 ([plan](tasks/m03-t04/TASK.md)), not started |
 | m03-t05 | Each accepted finding fixed with a test that fails on the review commit, the docs sentences it makes false, then the second two-leg run on the result. **Retires on a clean review** | not started |
 
 ### Phase 4 — The runbook
