@@ -48,7 +48,7 @@ the first:
 
 | date | run | chains | commit | record |
 |:--|:--|:--|:--|:--|
-| 2026-12-08 | A, rehearsal | anvil 31337, anvil 31338 | see § Rehearsed on anvil | § Rehearsed on anvil |
+| 2026-12-08 | A and B, rehearsal | anvil 31337, anvil 31338 | `f1669ed` | § Rehearsed on anvil |
 
 ## 0 — variables
 
@@ -433,4 +433,93 @@ Filled by M04: one row per Run B, with its commit, its two pointer lists and the
 
 ## Rehearsed on anvil
 
-To be filled by the rehearsal.
+**Every `sh` block of this file, in order, on two fresh anvils** — `--chain-id 31337` on port 8555 and
+`--chain-id 31338` on port 8556 — at commit **`f1669ed`**, from a clean worktree after `make setup`,
+forge `1.7.1-dev`, on 2026-12-08. The blocks were extracted from this file and run as written; the
+only lines not taken from it are the four substitutions below, and the record is that run's output.
+Two earlier walks stopped at a `STOP` and the file was fixed and walked again from the top; the
+handoff says what each got wrong.
+
+**With the real § 0**, not zero salts: the mined `FACTORY_SALT` and `APP_SALT`, the Ops vault as
+`OWNER`, and the real `DNZN_SALT`. So the addresses below are the ones M04 will broadcast, provided the
+bytes do not change. The substitutions, all for keys and code this rehearsal does not hold:
+
+- **Typed per run:** `RPC` the anvil, `SIGNER="--unlocked --sender 0xf39F…2266"`, `WRITER` that
+  account, `GAS_CEILING` the anvil's `cast gas-price`.
+- **The Creator key** is impersonated with `anvil_impersonateAccount` and given 10 ETH with
+  `anvil_setBalance` **before step 1**, whose gate reads its balance; step 6's `SENDER` is
+  `--unlocked --from $CREATOR`, and its `DNZN_NAME`, `DNZN_TOKEN`, `DNZN_DEADLINE` and `DNZN_STRICT`
+  are `"rehearsal placeholder"`, ETH, 0 and `false`.
+- **Step 4c, the vault's propose, sign and execute, is not rehearsed.** In its place the vault's own
+  code is put at `$OWNER` — the multisig.software implementation from
+  `test/fixtures/bytecode/multisig/implementation.hex` at `0xD54cb652…19f4FB0`, and the 45-byte clone
+  the Ops vault answers on Ethereum, which points at it — the vault is impersonated, and `$BATCH` is
+  sent from the vault to itself. That proves the calldata 4b printed does what it says when the
+  vault's own `batch` runs it, from the vault's address. **It does not prove the proposal, the
+  signatures, the delay or `executeQueued`**, which are M04's on the testnets.
+- **The proxy** was already in both anvils' genesis: step 1c's keccak passed without `anvil_setCode`.
+
+**The prediction, printed by step 1f before any transaction**, identical on both chains:
+
+```text
+FACTORY   0x00D7C420f2FC139C70F21C6BDa2122114CBBcbF8
+IMPL      0x26392381d8ba95F8089A53d4538858c72E4A6ed7
+APP       0x00a39330a4bc65aB9C86267daA595af4c88e66af
+PREDICTED 0x0103fFA7A38304Ba42CA15343D7B5652e22E1f24
+```
+
+**And what landed.** Each row's command printed the same address on both chains:
+
+| | command | 31337 | 31338 |
+|:--|:--|:--|:--|
+| `DropFactory` predicted | step 1f | `0x00D7C420…CBBcbF8` | `0x00D7C420…CBBcbF8` |
+| `DropFactory` landed | `Deploy.s.sol`'s `DropFactory` log line | `0x00D7C420…CBBcbF8` | `0x00D7C420…CBBcbF8` |
+| `implementation()` | `cast call $FACTORY 'implementation()(address)'` | `0x26392381…E4A6ed7` | `0x26392381…E4A6ed7` |
+| `App` predicted | step 1f | `0x00a39330…c88e66af` | `0x00a39330…c88e66af` |
+| `App` landed | `DeployApp.s.sol`'s `App` log line | `0x00a39330…c88e66af` | `0x00a39330…c88e66af` |
+| `predict($DNZN_SALT)` | `cast call $FACTORY 'predict(bytes32)(address)' $DNZN_SALT` | `0x0103fFA7…e22E1f24` | `0x0103fFA7…e22E1f24` |
+| equal to § 0's `DNZN` | step 1f's `same $PREDICTED $DNZN`, and step 6's | yes | yes |
+| DNZN's drop created there | step 6's `create`, then `owner()` and `version()` | `$OWNER`, `"v1.0"` | `$OWNER`, `"v1.0"` |
+
+Both broadcast logs record the factory and `App` as `transactionType` `CREATE2` with
+`transaction.to` the proxy `0x4e59b448…0b4956c`. `App` read back `owner()` the Ops vault, `version()`
+`"v1.0"` and `locked()` `false` on both. Step 1d returned `0x…2a` and the factory's 1,142-byte runtime
+on both.
+
+**The documents.** `make dapp-nodev` built a 190,110-byte page (59,372 gzipped) and a 9,770-byte
+widget for each chain. `make chunks-write` wrote three page chunks and one widget chunk from
+`0xf39F…2266` — four contract creations by that account, `to` empty — at the same four pointers on
+both chains, `0x9fE46736…3c7fa6e0`, `0xCf7Ed3Ac…34fB0Fc9`, `0xDc64a140…62f0cF6C9` and
+`0x5FC8d326…9F875707`. Step 4b accepted them against the build and printed an **804-byte** `batch`
+calldata; **one transaction from the vault's address to itself** ran it on each chain. Afterwards:
+
+| | 31337 | 31338 |
+|:--|:--|:--|
+| `batch` transaction | `0xd049cb7c…310024c8` | `0x7b565a9a…66cc30d7` |
+| `upload-verify` | serves this page and this widget | serves this page and this widget |
+| `html()` inflated sha256 | `38597407…d63ffcbf` | `dd9ab4ef…ffecdee1a` |
+| `sha256sum app/dist/index.html` | `38597407…d63ffcbf` | `dd9ab4ef…ffecdee1a` |
+| `widget()` sha256 | `41fd49cc…fd31e840` | `41fd49cc…fd31e840` |
+| `sha256sum app/dist/widget.js` | `41fd49cc…fd31e840` | `41fd49cc…fd31e840` |
+
+The page differs between the chains and the widget does not: the build writes the chain ID into the
+page.
+
+**Gas**, read from each receipt with `cast receipt`, the same on both chains:
+
+| step | payer | gas |
+|:--|:--|--:|
+| 2, the factory | `WRITER` | 1,989,137 |
+| 3, `App` | `WRITER` | 1,568,671 |
+| 4a, page chunk 0 | `WRITER` | 5,243,337 |
+| 4a, page chunk 1 | `WRITER` | 5,243,433 |
+| 4a, page chunk 2 | `WRITER` | 2,512,467 |
+| 4a, widget chunk | `WRITER` | 2,166,330 |
+| **`WRITER` total** | | **18,723,375** |
+| 4c, the `batch` alone | the vault's executor | 209,345 |
+| 6, `create` | `CREATOR` | 117,743 |
+
+§ 0's `WRITER_GAS` is 18,723,447, from the walk before this one at `cc0b43c`: a bundle built at
+another commit names another commit in its footer, and the gzip moves by a few bytes. The `batch`
+figure is the self-call alone; the real `executeQueued` adds the vault's own checks, which only a
+testnet execution measures.

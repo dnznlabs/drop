@@ -30,6 +30,7 @@ Alpha software. The contracts will be reviewed before mainnet by the shared two-
 | [Project overview](docs/brainstorming/PROJECT_OVERVIEW.md) | The spec the roadmap was planned from |
 | [Design brief](docs/brainstorming/DESIGN_HANDOFF.md) | The UI contract: constraints, pages, the claim panel, the roster |
 | [M01](docs/milestones/m01/MILESTONE.md) | The contract |
+| [Runbook](RUNBOOK.md) | Deploying the contracts and uploading the documents, chain by chain |
 | [Working Conventions](AGENTS.md) | Workflow, commands and gotchas for contributors, human or agent |
 
 ## Development
@@ -45,6 +46,7 @@ make addresses      # Print deployed addresses
 make dapp-nodev     # Build the bundle that ships
 make chunks         # Upload it to App on the dev chain
 make chain-doc      # Read back and hash the documents the chain serves
+make chunks-write   # Where the vault owns App: write the chunks, then see RUNBOOK.md step 4
 make help           # List every command
 ```
 

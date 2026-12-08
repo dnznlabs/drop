@@ -105,6 +105,11 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
    drop's salt; D3 is the mined pair). `APP_SALT` is computed against init code that contains
    `OWNER` and `APP_VERSION`, so it holds only for the owner it was mined for — see D3. `grep -c 'lock()' RUNBOOK.md` hits only under § Not in this
    runbook.
+   *Rehearsed (m03-t06, at `f1669ed`, real salts and real `OWNER`):* `DropFactory`
+   `0x00D7C420…CBBcbF8`, `implementation()` `0x26392381…E4A6ed7`, `App` `0x00a39330…c88e66af` and
+   `predict(DNZN_SALT)` `0x0103fFA7…e22E1f24`, each predicted offline and equal on both chains;
+   `RUNBOOK.md` § Rehearsed on anvil. `lock()` hits lines 25, 29 and 33, inside § Not in this runbook
+   (23–35). The Phase 5 re-run on the final `main` is what closes it.
 7. **The runbook says what the door requires.** Each is a non-empty grep on `RUNBOOK.md`: that the
    Creator key is unrecoverable and part of the address (decisions 11 and 13); a `cast code` check
    of `predict(salt)` on every chain before `create`; the EVM each chain must execute (`PUSH0`,
@@ -116,6 +121,9 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
    keyless transaction before step 1, so a stretch chain keeps the shared address. The table
    names the check; **performing it against a public endpoint is M04's**, per chain, before the
    first deploy.
+   *Written (m03-t06):* each clause's line in `RUNBOOK.md` is in the
+   [handoff](tasks/m03-t06/HANDOFF.md#acceptance-criteria); the table has one row per `NETWORKS`
+   entry, eight.
 8. **Carried out and clean.** `gh issue list --label carried --label m03 --state open` prints
    nothing: #14 is closed by the task that splits `DropTest`, and anything the reviews carry is
    closed or relabelled with a one-line reason in § Carried issues. M02's criteria 10 and 11 are
@@ -207,7 +215,7 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m03-t06 | Criteria 6 and 7: `RUNBOOK.md` from `rake`'s at a named commit, cut to what Drop deploys; the salts mined against the final init-code hashes; the two-anvil rehearsal recorded under § Rehearsed on anvil; DNZN's first drop predicted | planned 2026-12-08 ([plan](tasks/m03-t06/TASK.md)), not started. [#76](https://github.com/dnznlabs/drop/issues/76) is ruled (decision 41), so nothing in it waits |
+| m03-t06 | Criteria 6 and 7: `RUNBOOK.md` from `rake`'s at a named commit, cut to what Drop deploys; the salts mined against the final init-code hashes; the two-anvil rehearsal recorded under § Rehearsed on anvil; DNZN's first drop predicted | built 2026-12-08 ([plan](tasks/m03-t06/TASK.md), [handoff](tasks/m03-t06/HANDOFF.md)): `RUNBOOK.md` walked block by block on anvil 31337 and 31338 at `f1669ed`, every address equal to its offline prediction on both. Criterion 6 is re-run on the final `main` at Phase 5 |
 
 ### Phase 5 — Close-out
 
