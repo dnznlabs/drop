@@ -107,16 +107,9 @@ contract App is Ownable {
         return (404, "", new KeyValue[](0));
     }
 
-    /// @notice Store one chunk (<= 24,575 bytes) and append its pointer.
-    function addChunk(bytes calldata data) external onlyOwner returns (address ptr) {
-        if (locked) revert Locked();
-        ptr = SSTORE2.write(data);
-        chunks.push(ptr);
-        emit ChunksSet(chunks.length, gzipped);
-    }
-
-    /// @notice Replace the whole pointer list (reuse already-deployed chunks, reorder, or reset).
-    /// @dev These pointers arrive from calldata, unlike `addChunk`'s, so each must hold code.
+    /// @notice Replace the whole pointer list. The chunks are written first, by anyone, with
+    ///         `SSTORE2.write`, so nothing served moves until this one call.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
     function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
         if (locked) revert Locked();
         if (ptrs.length == 0) revert EmptyDocument();
@@ -129,16 +122,9 @@ contract App is Ownable {
         emit ChunksSet(ptrs.length, gzipped_);
     }
 
-    /// @notice Store one widget chunk (<= 24,575 bytes) and append its pointer.
-    function addWidgetChunk(bytes calldata data) external onlyOwner returns (address ptr) {
-        if (locked) revert Locked();
-        ptr = SSTORE2.write(data);
-        widgetChunks.push(ptr);
-        emit WidgetChunksSet(widgetChunks.length);
-    }
-
-    /// @notice Replace the whole widget pointer list. No gzip flag: the widget is always raw.
-    /// @dev These pointers arrive from calldata, unlike `addWidgetChunk`'s, so each must hold code.
+    /// @notice Replace the whole widget pointer list, written beforehand as the dapp's are. No gzip
+    ///         flag: the widget is always raw.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
     function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
         if (locked) revert Locked();
         if (ptrs.length == 0) revert EmptyDocument();
