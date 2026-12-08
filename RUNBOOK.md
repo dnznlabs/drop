@@ -80,7 +80,7 @@ export FACTORY_HASH=0x6b0181dfa04b698d0610c11d66e79154e15f2dc4f3380021f7d99da0ed
 export APP_HASH=0xb25f7263c1d4a6b780ecf711decb8d1f06357b37e8a2d93ae0ed0ac16bf068dc      # read at 1616c22, OWNER and v1.0 appended
 export DNZN_SALT=${CREATOR}000000000000000000000001        # decision 40
 export DNZN=0x0103fFA7A38304Ba42CA15343D7B5652e22E1f24     # DNZN's first drop, predict($DNZN_SALT): step 1 recomputes it
-export WRITER_GAS=0 CREATOR_GAS=0                          # § Rehearsed on anvil's totals, for step 1's gate
+export WRITER_GAS=18723447 CREATOR_GAS=117743             # § Rehearsed on anvil's totals, for step 1's gate
 stop() { echo "STOP: $*" >&2; return 1; }
 same() { [ "$(printf %s "$1" | tr A-F a-f)" = "$(printf %s "$2" | tr A-F a-f)" ]; }
 export LOGS=$(mktemp -d)                                   # this run's tee'd output
@@ -213,12 +213,14 @@ and returns what it read; a chain missing any of them reverts or returns somethi
 ```sh
 [ "$(cast call --rpc-url "$RPC" --create 0x602a5f5d5f5c5f5260205f60205e60206020f3)" = \
   0x000000000000000000000000000000000000000000000000000000000000002a ] || stop "this chain does not execute PUSH0, TSTORE, TLOAD and MCOPY"
-cast call --rpc-url "$RPC" --create "$(forge inspect DropFactory bytecode)" | wc -c   # 2,286: the factory's 1,142-byte runtime
+R=$(cast call --rpc-url "$RPC" --create "$(forge inspect DropFactory bytecode)")
+[ $(( (${#R} - 2) / 2 )) = 1142 ] || stop "the factory's constructor did not return its 1,142-byte runtime here"
 ```
 
 `--rpc-url` goes before `--create`: everything after the code is read as the call's arguments.
-The second line runs the factory's constructor, which creates the implementation, on this chain.
-`record:` both.
+The second runs the factory's constructor, which creates the implementation, on this chain, and
+checks the length of what it returns; the bytes themselves carry the implementation's address in an
+immutable, so they are not `forge inspect DropFactory deployedBytecode` and the length is the check.
 
 **1e. The sender check decision 12 requires.** Through the proxy a constructor sees the proxy as
 `msg.sender`, so a constructor that reads it, or `tx.origin`, would read the wrong account:
