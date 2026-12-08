@@ -1,0 +1,336 @@
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -102,7 +102,7 @@
+             headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+             return (200, html(), headers);
+         }
+-        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
++        if (resource.length <= 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+             headers = new KeyValue[](1);
+             headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+             return (200, widget(), headers);
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -102,7 +102,7 @@
+             headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+             return (200, html(), headers);
+         }
+-        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
++        if (resource.length == 1 && _eq(resource[0], "widget.js") && resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length > 0) {
+             headers = new KeyValue[](1);
+             headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+             return (200, widget(), headers);
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -115,7 +115,7 @@
+     /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+     function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
+         if (locked) revert Locked();
+-        if (ptrs.length == 0) revert EmptyDocument();
++        if (ptrs.length <= 0) revert EmptyDocument();
+         delete chunks;
+         for (uint256 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -117,7 +117,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete chunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint256 i; i != ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             chunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -130,7 +130,7 @@
+     /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+     function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
+         if (locked) revert Locked();
+-        if (ptrs.length == 0) revert EmptyDocument();
++        if (ptrs.length <= 0) revert EmptyDocument();
+         delete widgetChunks;
+         for (uint256 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -132,7 +132,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete widgetChunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint256 i; i != ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             widgetChunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -156,7 +156,7 @@
+     ///      change afterwards, which is exactly the promise `lock()` exists to make.
+     function lock() external onlyOwner {
+         uint256 n = chunks.length;
+-        if (n == 0) revert EmptyDocument();
++        if (n <= 0) revert EmptyDocument();
+         for (uint256 i; i < n; ++i) {
+             _requireChunk(chunks[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -157,7 +157,7 @@
+     function lock() external onlyOwner {
+         uint256 n = chunks.length;
+         if (n == 0) revert EmptyDocument();
+-        for (uint256 i; i < n; ++i) {
++        for (uint256 i; i != n; ++i) {
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -161,7 +161,7 @@
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+-        for (uint256 i; i < w; ++i) {
++        for (uint256 i; i != w; ++i) {
+             _requireChunk(widgetChunks[i]);
+         }
+         locked = true;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -178,7 +178,7 @@
+ 
+     function _raw(address[] storage list) internal view returns (bytes memory out) {
+         uint256 n = list.length;
+-        for (uint256 i; i < n; ++i) {
++        for (uint256 i; i != n; ++i) {
+             out = bytes.concat(out, SSTORE2.read(list[i]));
+         }
+     }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -194,7 +194,7 @@
+             extcodecopy(ptr, 0x00, 0x00, 0x01)
+             first := mload(0x00)
+         }
+-        if (n == 0) revert CodelessChunk(ptr);
++        if (n <= 0) revert CodelessChunk(ptr);
+         if (first[0] != 0x00) revert ForeignChunk(ptr);
+         if (n == 1) revert EmptyChunk(ptr);
+     }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -195,7 +195,7 @@
+             first := mload(0x00)
+         }
+         if (n == 0) revert CodelessChunk(ptr);
+-        if (first[0] != 0x00) revert ForeignChunk(ptr);
++        if (first[0] > 0x00) revert ForeignChunk(ptr);
+         if (n == 1) revert EmptyChunk(ptr);
+     }
+ 
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -196,7 +196,7 @@
+         }
+         if (n == 0) revert CodelessChunk(ptr);
+         if (first[0] != 0x00) revert ForeignChunk(ptr);
+-        if (n == 1) revert EmptyChunk(ptr);
++        if (n <= 1) revert EmptyChunk(ptr);
+     }
+ 
+     function _eq(string memory a, string memory b) private pure returns (bool) {
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -117,7 +117,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete chunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint128 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             chunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -117,7 +117,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete chunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint128 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             chunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -132,7 +132,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete widgetChunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint128 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             widgetChunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -132,7 +132,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete widgetChunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint128 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             widgetChunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -157,7 +157,7 @@
+     function lock() external onlyOwner {
+         uint256 n = chunks.length;
+         if (n == 0) revert EmptyDocument();
+-        for (uint256 i; i < n; ++i) {
++        for (uint128 i; i < n; ++i) {
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -157,7 +157,7 @@
+     function lock() external onlyOwner {
+         uint256 n = chunks.length;
+         if (n == 0) revert EmptyDocument();
+-        for (uint256 i; i < n; ++i) {
++        for (uint128 i; i < n; ++i) {
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -161,7 +161,7 @@
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+-        for (uint256 i; i < w; ++i) {
++        for (uint128 i; i < w; ++i) {
+             _requireChunk(widgetChunks[i]);
+         }
+         locked = true;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -161,7 +161,7 @@
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+-        for (uint256 i; i < w; ++i) {
++        for (uint128 i; i < w; ++i) {
+             _requireChunk(widgetChunks[i]);
+         }
+         locked = true;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -178,7 +178,7 @@
+ 
+     function _raw(address[] storage list) internal view returns (bytes memory out) {
+         uint256 n = list.length;
+-        for (uint256 i; i < n; ++i) {
++        for (uint128 i; i < n; ++i) {
+             out = bytes.concat(out, SSTORE2.read(list[i]));
+         }
+     }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -178,7 +178,7 @@
+ 
+     function _raw(address[] storage list) internal view returns (bytes memory out) {
+         uint256 n = list.length;
+-        for (uint256 i; i < n; ++i) {
++        for (uint128 i; i < n; ++i) {
+             out = bytes.concat(out, SSTORE2.read(list[i]));
+         }
+     }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -186,7 +186,7 @@
+     /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+     ///      least one byte after it.
+     function _requireChunk(address ptr) private view {
+-        uint256 n;
++        uint128 n;
+         bytes32 first;
+         /// @solidity memory-safe-assembly
+         assembly {
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -117,7 +117,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete chunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint256 i; i < ptrs.length; i++) {
+             _requireChunk(ptrs[i]);
+             chunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -132,7 +132,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete widgetChunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint256 i; i < ptrs.length; i++) {
+             _requireChunk(ptrs[i]);
+             widgetChunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -157,7 +157,7 @@
+     function lock() external onlyOwner {
+         uint256 n = chunks.length;
+         if (n == 0) revert EmptyDocument();
+-        for (uint256 i; i < n; ++i) {
++        for (uint256 i; i < n; i++) {
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -178,7 +178,7 @@
+ 
+     function _raw(address[] storage list) internal view returns (bytes memory out) {
+         uint256 n = list.length;
+-        for (uint256 i; i < n; ++i) {
++        for (uint256 i; i < n; i++) {
+             out = bytes.concat(out, SSTORE2.read(list[i]));
+         }
+     }
+

@@ -194,7 +194,7 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 |:-----|:-----|:-------|
 | m03-t01 | Criterion 2: the claim-gas test against a Safe and a vault clone, from `rake`'s `test/PushGas.t.sol` and bytecode fixtures at a named commit; `snapshot` page gas in `test/DropGas.t.sol` and `docs/REFERENCE.md` § Gas; `.gas-snapshot` regenerated | merged in #72 ([plan](tasks/m03-t01/TASK.md), [handoff](tasks/m03-t01/HANDOFF.md)) |
 | m03-t02 | Criterion 3: `test/invariant/` in the shape of `rake`'s m04-t07 (`76eeba1`, `e35ae13`), `foundry.toml`'s budget, the planted-fault record; `DropTest` split so #14 closes | merged in #73 ([plan](tasks/m03-t02/TASK.md), [handoff](tasks/m03-t02/HANDOFF.md)) |
-| m03-t03 | Criterion 3's last clause: `make mutate` from `rake`'s `mk/10-forge.mk` at a named commit, `slither-mutate` over `Drop`, `DropFactory` and `App`, with the second run its header says a shared file needs (`DropFactory` is declared after `Drop` in one file); every survivor killed by a new test or dispositioned in `SECURITY.md` § Mutation; logs under `audits/mutation/<sha>/` | built, in review ([plan](tasks/m03-t03/TASK.md), [handoff](tasks/m03-t03/HANDOFF.md)): 883 of 986 caught; 103 survivors, 35 killed by 17 tests, 68 equivalent |
+| m03-t03 | Criterion 3's last clause: `make mutate` from `rake`'s `mk/10-forge.mk` at a named commit, `slither-mutate` over `Drop`, `DropFactory` and `App`, with the second run its header says a shared file needs (`DropFactory` is declared after `Drop` in one file); every survivor killed by a new test or dispositioned in `SECURITY.md` § Mutation; logs under `audits/mutation/<sha>/` | built, in review ([plan](tasks/m03-t03/TASK.md), [handoff](tasks/m03-t03/HANDOFF.md)): 883 of 986 caught; 103 survivors, 35 killed by 17 tests, 68 equivalent. `App` re-run at `bbcc853` after decision 41 changed it: 186 of 214 caught, 28 survivors, all equivalent |
 
 ### Phase 3 — The review
 
@@ -207,7 +207,7 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m03-t06 | Criteria 6 and 7: `RUNBOOK.md` from `rake`'s at a named commit, cut to what Drop deploys; the salts mined against the final init-code hashes; the two-anvil rehearsal recorded under § Rehearsed on anvil; DNZN's first drop predicted | planned 2026-12-08 ([plan](tasks/m03-t06/TASK.md)), not started. **Its step 0 waits on [#76](https://github.com/dnznlabs/drop/issues/76)**, which decides `App`'s constructor owner and therefore `APP_SALT`; the runbook's shape, the chain table and the factory's salt do not |
+| m03-t06 | Criteria 6 and 7: `RUNBOOK.md` from `rake`'s at a named commit, cut to what Drop deploys; the salts mined against the final init-code hashes; the two-anvil rehearsal recorded under § Rehearsed on anvil; DNZN's first drop predicted | planned 2026-12-08 ([plan](tasks/m03-t06/TASK.md)), not started. [#76](https://github.com/dnznlabs/drop/issues/76) is ruled (decision 41), so nothing in it waits |
 
 ### Phase 5 — Close-out
 

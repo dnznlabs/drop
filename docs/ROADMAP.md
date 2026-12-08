@@ -360,6 +360,26 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     m03-t06 and those choices stay M05's. Re-asked in M04 without a default, as that milestone's
     plan requires. Rejected: grinding the 96 free bits for a vanity drop address — the factory
     carries the house prefix and a drop address is read from the page, not typed.
+41. **`App` is constructed with the Ops vault as owner, and its document arrives in one proposal.**
+    M03's D8 ([#76](https://github.com/dnznlabs/drop/issues/76)), ruled by Denizen on 2026-12-08, in
+    session: "do what rake did". Amends decision 39 with the *when*. `OWNER` is the vault from the
+    constructor, so no single key can ever change what `App` serves, and `App`'s address depends on
+    the vault's address rather than on a deploying key that would then have to be kept for every
+    later chain. Measured that day: the vault holds 45 bytes of code and answers `threshold()` 2 on
+    all eight chains of the page's `NETWORKS`. The upload is not `rake`'s § 4a, which sends each
+    chunk's bytes through the vault: in the same message he asked for `state-collection`'s later
+    shape, where any funded key writes the chunks outside `App` and the vault signs one small call
+    that points at them. Here that call is the vault's `batch` over `setChunks` and
+    `setWidgetChunks`. Both setters already took pointers from calldata and refuse one that is
+    not a chunk. `addChunk` and `addWidgetChunk` had no caller left
+    and are removed (`d276d63`, "remove them if we don't need them"), which is where `src/App.sol`
+    stops being `rake`'s file byte for byte. With them gone a chunk can only arrive by pointer, so
+    both setters and `lock()` also refuse one that holds no bytes (`EmptyChunk`, `bbcc853`, as the
+    template does): a page made of such chunks is empty and `lock()` would freeze it. `App`'s
+    mutation rows in `SECURITY.md` are re-run for
+    it. The tooling is `shared`'s `onchain-dapp` template's, ported in m03-t06. Rejected: an EOA as
+    constructor owner with a transfer after the upload, which leaves a window in which one key can
+    rewrite the page and a transfer that can be forgotten.
 
 ## Findings carried forward
 

@@ -1,0 +1,3893 @@
+# slither-mutate campaign (App only, after decision 41) — drop
+commit:         bbcc853 (bbcc8537e5e790f5b859defc7071ed4a308d6f30)
+command:        slither-mutate src --test-cmd "forge test --no-match-path 'test/invariant/*'" --contract-names App --timeout 300 --output-dir audits/mutation/bbcc853 -v
+oracle:         the suite less test/invariant/, which never deploys App
+slither:        0.11.5
+forge:          forge Version: 1.7.1-dev
+host:           Linux 7.2.12-orbstack-00394-gbecdd6130068 aarch64, 10 cpus
+started:        2026-12-08T13:29:17-06:00
+wall time:      3513 seconds
+exit:           0
+
+INFO:Slither-Mutate:Starting mutation campaign in src
+INFO:Slither-Mutate:Preparing to mutate contracts:
+- App
+INFO:Slither-Mutate:Timing tests..
+INFO:Slither-Mutate:Test suite passes in 3 seconds, commencing mutation campaign with a timeout of 300 seconds
+
+INFO:Slither-Mutate:Mutating contract App
+INFO:Slither-Mutate:[RR] Line 54: '_initializeOwner(owner_)' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 55: 'version = version_' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.69ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:   --> src/App.sol:65:37:
+stderr:    |
+stderr: 65 |         if (!gzipped) return string(doc);
+stderr:    |                                     ^^^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:   --> src/App.sol:69:27:
+stderr:    |
+stderr: 69 |             Base64.encode(doc),
+stderr:    |                           ^^^
+INFO:Slither-Mutate:[RR] Line 64: 'bytes memory doc = _raw(chunks)' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 65: 'return string(doc)' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 66: 'return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        )' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 84: 'return string(_raw(widgetChunks))' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 88: 'return "5219"' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.19ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:   --> src/App.sol:99:13:
+stderr:    |
+stderr: 99 |         if (root) {
+stderr:    |             ^^^^
+INFO:Slither-Mutate:[RR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 101: 'headers = new KeyValue[](1)' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 102: 'headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8")' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 103: 'return (200, html(), headers)' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 106: 'headers = new KeyValue[](1)' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 107: 'headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8")' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 108: 'return (200, widget(), headers)' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 110: 'return (404, "", new KeyValue[](0))' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 5.48ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7920): Identifier not found or not unique.
+stderr:    --> src/App.sol:116:73:
+stderr:     |
+stderr: 116 |     function setChunks(address[] calldata ptrs, bool gzipped_) external revert() {
+stderr:     |                                                                         ^^^^^^
+INFO:Slither-Mutate:[RR] Line 116: 'onlyOwner' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 119: 'delete chunks' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.07ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got identifier
+stderr:    --> src/App.sol:121:9:
+stderr:     |
+stderr: 121 |         gzipped = gzipped_;
+stderr:     |         ^^^^^^^
+INFO:Slither-Mutate:[RR] Line 120: 'for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.30ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:120:24:
+stderr:     |
+stderr: 120 |         for (revert(); i < ptrs.length; ++i) {
+stderr:     |                        ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:120:43:
+stderr:     |
+stderr: 120 |         for (revert(); i < ptrs.length; ++i) {
+stderr:     |                                           ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:121:32:
+stderr:     |
+stderr: 121 |             _requireChunk(ptrs[i]);
+stderr:     |                                ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:122:30:
+stderr:     |
+stderr: 122 |             chunks.push(ptrs[i]);
+stderr:     |                              ^
+INFO:Slither-Mutate:[RR] Line 120: 'uint256 i' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.91ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7407): Type tuple() is not implicitly convertible to expected type bool.
+stderr:    --> src/App.sol:120:25:
+stderr:     |
+stderr: 120 |         for (uint256 i; revert(); ++i) {
+stderr:     |                         ^^^^^^^^
+INFO:Slither-Mutate:[RR] Line 120: 'i < ptrs.length' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 120: '++i' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 121: '_requireChunk(ptrs[i])' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 122: 'chunks.push(ptrs[i])' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 124: 'gzipped = gzipped_' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 125: 'emit ChunksSet(ptrs.length, gzipped_)' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 4.28ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7920): Identifier not found or not unique.
+stderr:    --> src/App.sol:131:64:
+stderr:     |
+stderr: 131 |     function setWidgetChunks(address[] calldata ptrs) external revert() {
+stderr:     |                                                                ^^^^^^
+INFO:Slither-Mutate:[RR] Line 131: 'onlyOwner' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 134: 'delete widgetChunks' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.91ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got 'emit'
+stderr:    --> src/App.sol:136:9:
+stderr:     |
+stderr: 136 |         emit WidgetChunksSet(ptrs.length);
+stderr:     |         ^^^^
+INFO:Slither-Mutate:[RR] Line 135: 'for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.45ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:135:24:
+stderr:     |
+stderr: 135 |         for (revert(); i < ptrs.length; ++i) {
+stderr:     |                        ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:135:43:
+stderr:     |
+stderr: 135 |         for (revert(); i < ptrs.length; ++i) {
+stderr:     |                                           ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:136:32:
+stderr:     |
+stderr: 136 |             _requireChunk(ptrs[i]);
+stderr:     |                                ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:137:36:
+stderr:     |
+stderr: 137 |             widgetChunks.push(ptrs[i]);
+stderr:     |                                    ^
+INFO:Slither-Mutate:[RR] Line 135: 'uint256 i' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 4.27ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7407): Type tuple() is not implicitly convertible to expected type bool.
+stderr:    --> src/App.sol:135:25:
+stderr:     |
+stderr: 135 |         for (uint256 i; revert(); ++i) {
+stderr:     |                         ^^^^^^^^
+INFO:Slither-Mutate:[RR] Line 135: 'i < ptrs.length' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 135: '++i' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 136: '_requireChunk(ptrs[i])' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 137: 'widgetChunks.push(ptrs[i])' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 139: 'emit WidgetChunksSet(ptrs.length)' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 4.02ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7920): Identifier not found or not unique.
+stderr:    --> src/App.sol:142:53:
+stderr:     |
+stderr: 142 |     function setVersion(string calldata v) external revert() {
+stderr:     |                                                     ^^^^^^
+INFO:Slither-Mutate:[RR] Line 142: 'onlyOwner' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 144: 'version = v' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 145: 'emit VersionSet(v)' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.74ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7920): Identifier not found or not unique.
+stderr:    --> src/App.sol:157:30:
+stderr:     |
+stderr: 157 |     function lock() external revert() {
+stderr:     |                              ^^^^^^
+INFO:Slither-Mutate:[RR] Line 157: 'onlyOwner' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.34ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:159:13:
+stderr:     |
+stderr: 159 |         if (n == 0) revert EmptyDocument();
+stderr:     |             ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:160:29:
+stderr:     |
+stderr: 160 |         for (uint256 i; i < n; ++i) {
+stderr:     |                             ^
+INFO:Slither-Mutate:[RR] Line 158: 'uint256 n = chunks.length' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.84ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got 'uint256'
+stderr:    --> src/App.sol:161:9:
+stderr:     |
+stderr: 161 |         uint256 w = widgetChunks.length;
+stderr:     |         ^^^^^^^
+INFO:Slither-Mutate:[RR] Line 160: 'for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.49ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:160:24:
+stderr:     |
+stderr: 160 |         for (revert(); i < n; ++i) {
+stderr:     |                        ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:160:33:
+stderr:     |
+stderr: 160 |         for (revert(); i < n; ++i) {
+stderr:     |                                 ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:161:34:
+stderr:     |
+stderr: 161 |             _requireChunk(chunks[i]);
+stderr:     |                                  ^
+INFO:Slither-Mutate:[RR] Line 160: 'uint256 i' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 4.16ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7407): Type tuple() is not implicitly convertible to expected type bool.
+stderr:    --> src/App.sol:160:25:
+stderr:     |
+stderr: 160 |         for (uint256 i; revert(); ++i) {
+stderr:     |                         ^^^^^^^^
+INFO:Slither-Mutate:[RR] Line 160: 'i < n' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 160: '++i' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 161: '_requireChunk(chunks[i])' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.16ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:164:29:
+stderr:     |
+stderr: 164 |         for (uint256 i; i < w; ++i) {
+stderr:     |                             ^
+INFO:Slither-Mutate:[RR] Line 163: 'uint256 w = widgetChunks.length' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.68ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got identifier
+stderr:    --> src/App.sol:165:9:
+stderr:     |
+stderr: 165 |         locked = true;
+stderr:     |         ^^^^^^
+INFO:Slither-Mutate:[RR] Line 164: 'for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.59ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:164:24:
+stderr:     |
+stderr: 164 |         for (revert(); i < w; ++i) {
+stderr:     |                        ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:164:33:
+stderr:     |
+stderr: 164 |         for (revert(); i < w; ++i) {
+stderr:     |                                 ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:165:40:
+stderr:     |
+stderr: 165 |             _requireChunk(widgetChunks[i]);
+stderr:     |                                        ^
+INFO:Slither-Mutate:[RR] Line 164: 'uint256 i' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.87ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7407): Type tuple() is not implicitly convertible to expected type bool.
+stderr:    --> src/App.sol:164:25:
+stderr:     |
+stderr: 164 |         for (uint256 i; revert(); ++i) {
+stderr:     |                         ^^^^^^^^
+INFO:Slither-Mutate:[RR] Line 164: 'i < w' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 164: '++i' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 165: '_requireChunk(widgetChunks[i])' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 167: 'locked = true' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 168: 'emit AppLocked()' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 172: 'return chunks.length' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 176: 'return widgetChunks.length' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.52ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:181:29:
+stderr:     |
+stderr: 181 |         for (uint256 i; i < n; ++i) {
+stderr:     |                             ^
+INFO:Slither-Mutate:[RR] Line 180: 'uint256 n = list.length' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.85ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got '}'
+stderr:    --> src/App.sol:182:5:
+stderr:     |
+stderr: 182 |     }
+stderr:     |     ^
+INFO:Slither-Mutate:[RR] Line 181: 'for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.26ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:181:24:
+stderr:     |
+stderr: 181 |         for (revert(); i < n; ++i) {
+stderr:     |                        ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:181:33:
+stderr:     |
+stderr: 181 |         for (revert(); i < n; ++i) {
+stderr:     |                                 ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:182:55:
+stderr:     |
+stderr: 182 |             out = bytes.concat(out, SSTORE2.read(list[i]));
+stderr:     |                                                       ^
+INFO:Slither-Mutate:[RR] Line 181: 'uint256 i' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.87ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7407): Type tuple() is not implicitly convertible to expected type bool.
+stderr:    --> src/App.sol:181:25:
+stderr:     |
+stderr: 181 |         for (uint256 i; revert(); ++i) {
+stderr:     |                         ^^^^^^^^
+INFO:Slither-Mutate:[RR] Line 181: 'i < n' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 181: '++i' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 182: 'out = bytes.concat(out, SSTORE2.read(list[i]))' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 4.30ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:197:13:
+stderr:     |
+stderr: 197 |         if (n == 0) revert CodelessChunk(ptr);
+stderr:     |             ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:199:13:
+stderr:     |
+stderr: 199 |         if (n == 1) revert EmptyChunk(ptr);
+stderr:     |             ^
+INFO:Slither-Mutate:[RR] Line 189: 'uint256 n' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.54ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:198:13:
+stderr:     |
+stderr: 198 |         if (first[0] != 0x00) revert ForeignChunk(ptr);
+stderr:     |             ^^^^^
+INFO:Slither-Mutate:[RR] Line 190: 'bytes32 first' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.89ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got 'if'
+stderr:    --> src/App.sol:193:9:
+stderr:     |
+stderr: 193 |         if (n == 0) revert CodelessChunk(ptr);
+stderr:     |         ^^
+INFO:Slither-Mutate:[RR] Line 192: 'assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.98ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/App.sol:193:13:
+stderr:     |
+stderr: 193 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 193: 'n := extcodesize(ptr)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.99ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/App.sol:194:13:
+stderr:     |
+stderr: 194 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 194: 'extcodecopy(ptr, 0x00, 0x00, 0x01)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 4.04ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/App.sol:195:13:
+stderr:     |
+stderr: 195 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 195: 'first := mload(0x00)' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 203: 'return keccak256(bytes(a)) == keccak256(bytes(b))' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:Mutator RR found 37 caught revert mutants (out of 37 that compile)
+INFO:Slither-Mutate:[CR] Line 54: '_initializeOwner(owner_)' ==> '//_initializeOwner(owner_)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 55: 'version = version_' ==> '//version = version_' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.33ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:   --> src/App.sol:65:37:
+stderr:    |
+stderr: 65 |         if (!gzipped) return string(doc);
+stderr:    |                                     ^^^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:   --> src/App.sol:69:27:
+stderr:    |
+stderr: 69 |             Base64.encode(doc),
+stderr:    |                           ^^^
+INFO:Slither-Mutate:[CR] Line 64: 'bytes memory doc = _raw(chunks)' ==> '//bytes memory doc = _raw(chunks)' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.71ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:   --> src/App.sol:66:9:
+stderr:    |
+stderr: 66 |         return string.concat(
+stderr:    |         ^^^^^^
+INFO:Slither-Mutate:[CR] Line 65: '!gzipped' ==> '//!gzipped' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 65: 'return string(doc)' ==> '//return string(doc)' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.21ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got ','
+stderr:   --> src/App.sol:67:103:
+stderr:    |
+stderr: 67 |             '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+stderr:    |                                                                                                       ^
+INFO:Slither-Mutate:[CR] Line 66: 'return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        )' ==> '//return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        )' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 84: 'return string(_raw(widgetChunks))' ==> '//return string(_raw(widgetChunks))' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 88: 'return "5219"' ==> '//return "5219"' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.89ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected '(' but got '{'
+stderr:   --> src/App.sol:97:5:
+stderr:    |
+stderr: 97 |     {
+stderr:    |     ^
+INFO:Slither-Mutate:[CR] Line 96: '(uint16 statusCode, string memory body, KeyValue[] memory headers)' ==> '//(uint16 statusCode, string memory body, KeyValue[] memory headers)' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.89ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:   --> src/App.sol:99:13:
+stderr:    |
+stderr: 99 |             || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+stderr:    |             ^^
+INFO:Slither-Mutate:[CR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> '//bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.93ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:101:40:
+stderr:     |
+stderr: 101 |             headers = new KeyValue[](1);
+stderr:     |                                        ^
+INFO:Slither-Mutate:[CR] Line 100: 'root' ==> '//root' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 101: 'headers = new KeyValue[](1)' ==> '//headers = new KeyValue[](1)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 102: 'headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8")' ==> '//headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8")' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 103: 'return (200, html(), headers)' ==> '//return (200, html(), headers)' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.04ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:106:40:
+stderr:     |
+stderr: 106 |             headers = new KeyValue[](1);
+stderr:     |                                        ^
+INFO:Slither-Mutate:[CR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> '//resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 106: 'headers = new KeyValue[](1)' ==> '//headers = new KeyValue[](1)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 107: 'headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8")' ==> '//headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8")' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 108: 'return (200, widget(), headers)' ==> '//return (200, widget(), headers)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 110: 'return (404, "", new KeyValue[](0))' ==> '//return (404, "", new KeyValue[](0))' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.80ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected '{' but got 'if'
+stderr:    --> src/App.sol:117:9:
+stderr:     |
+stderr: 117 |         if (locked) revert Locked();
+stderr:     |         ^^
+INFO:Slither-Mutate:[CR] Line 116: 'onlyOwner' ==> '//onlyOwner' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.72ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:118:9:
+stderr:     |
+stderr: 118 |         if (ptrs.length == 0) revert EmptyDocument();
+stderr:     |         ^^
+INFO:Slither-Mutate:[CR] Line 117: 'locked' ==> '//locked' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 117: 'revert Locked()' ==> '//revert Locked()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.80ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:119:22:
+stderr:     |
+stderr: 119 |         delete chunks;
+stderr:     |                      ^
+INFO:Slither-Mutate:[CR] Line 118: 'ptrs.length == 0' ==> '//ptrs.length == 0' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 118: 'revert EmptyDocument()' ==> '//revert EmptyDocument()' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 119: 'delete chunks' ==> '//delete chunks' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.79ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected identifier but got '='
+stderr:    --> src/App.sol:124:17:
+stderr:     |
+stderr: 124 |         gzipped = gzipped_;
+stderr:     |                 ^
+INFO:Slither-Mutate:[CR] Line 120: 'for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }' ==> '//for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.91ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:123:9:
+stderr:     |
+stderr: 123 |         }
+stderr:     |         ^
+INFO:Slither-Mutate:[CR] Line 120: 'uint256 i' ==> '//uint256 i' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.80ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:122:33:
+stderr:     |
+stderr: 122 |             chunks.push(ptrs[i]);
+stderr:     |                                 ^
+INFO:Slither-Mutate:[CR] Line 120: 'i < ptrs.length' ==> '//i < ptrs.length' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.90ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:121:35:
+stderr:     |
+stderr: 121 |             _requireChunk(ptrs[i]);
+stderr:     |                                   ^
+INFO:Slither-Mutate:[CR] Line 120: '++i' ==> '//++i' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 121: '_requireChunk(ptrs[i])' ==> '//_requireChunk(ptrs[i])' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 122: 'chunks.push(ptrs[i])' ==> '//chunks.push(ptrs[i])' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 124: 'gzipped = gzipped_' ==> '//gzipped = gzipped_' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 125: 'emit ChunksSet(ptrs.length, gzipped_)' ==> '//emit ChunksSet(ptrs.length, gzipped_)' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 4.65ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected '{' but got 'if'
+stderr:    --> src/App.sol:132:9:
+stderr:     |
+stderr: 132 |         if (locked) revert Locked();
+stderr:     |         ^^
+INFO:Slither-Mutate:[CR] Line 131: 'onlyOwner' ==> '//onlyOwner' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.89ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:133:9:
+stderr:     |
+stderr: 133 |         if (ptrs.length == 0) revert EmptyDocument();
+stderr:     |         ^^
+INFO:Slither-Mutate:[CR] Line 132: 'locked' ==> '//locked' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 132: 'revert Locked()' ==> '//revert Locked()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.98ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:134:28:
+stderr:     |
+stderr: 134 |         delete widgetChunks;
+stderr:     |                            ^
+INFO:Slither-Mutate:[CR] Line 133: 'ptrs.length == 0' ==> '//ptrs.length == 0' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 133: 'revert EmptyDocument()' ==> '//revert EmptyDocument()' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 134: 'delete widgetChunks' ==> '//delete widgetChunks' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.20ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:139:9:
+stderr:     |
+stderr: 139 |         emit WidgetChunksSet(ptrs.length);
+stderr:     |         ^^^^
+INFO:Slither-Mutate:[CR] Line 135: 'for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }' ==> '//for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.90ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:138:9:
+stderr:     |
+stderr: 138 |         }
+stderr:     |         ^
+INFO:Slither-Mutate:[CR] Line 135: 'uint256 i' ==> '//uint256 i' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.86ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:137:39:
+stderr:     |
+stderr: 137 |             widgetChunks.push(ptrs[i]);
+stderr:     |                                       ^
+INFO:Slither-Mutate:[CR] Line 135: 'i < ptrs.length' ==> '//i < ptrs.length' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.90ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:136:35:
+stderr:     |
+stderr: 136 |             _requireChunk(ptrs[i]);
+stderr:     |                                   ^
+INFO:Slither-Mutate:[CR] Line 135: '++i' ==> '//++i' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 136: '_requireChunk(ptrs[i])' ==> '//_requireChunk(ptrs[i])' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 137: 'widgetChunks.push(ptrs[i])' ==> '//widgetChunks.push(ptrs[i])' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 139: 'emit WidgetChunksSet(ptrs.length)' ==> '//emit WidgetChunksSet(ptrs.length)' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.92ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected '{' but got 'if'
+stderr:    --> src/App.sol:143:9:
+stderr:     |
+stderr: 143 |         if (locked) revert Locked();
+stderr:     |         ^^
+INFO:Slither-Mutate:[CR] Line 142: 'onlyOwner' ==> '//onlyOwner' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.61ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:144:20:
+stderr:     |
+stderr: 144 |         version = v;
+stderr:     |                    ^
+INFO:Slither-Mutate:[CR] Line 143: 'locked' ==> '//locked' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 143: 'revert Locked()' ==> '//revert Locked()' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 144: 'version = v' ==> '//version = v' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 145: 'emit VersionSet(v)' ==> '//emit VersionSet(v)' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.26ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected '{' but got 'uint256'
+stderr:    --> src/App.sol:158:9:
+stderr:     |
+stderr: 158 |         uint256 n = chunks.length;
+stderr:     |         ^^^^^^^
+INFO:Slither-Mutate:[CR] Line 157: 'onlyOwner' ==> '//onlyOwner' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.18ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:159:13:
+stderr:     |
+stderr: 159 |         if (n == 0) revert EmptyDocument();
+stderr:     |             ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:160:29:
+stderr:     |
+stderr: 160 |         for (uint256 i; i < n; ++i) {
+stderr:     |                             ^
+INFO:Slither-Mutate:[CR] Line 158: 'uint256 n = chunks.length' ==> '//uint256 n = chunks.length' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.77ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:160:9:
+stderr:     |
+stderr: 160 |         for (uint256 i; i < n; ++i) {
+stderr:     |         ^^^
+INFO:Slither-Mutate:[CR] Line 159: 'n == 0' ==> '//n == 0' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 159: 'revert EmptyDocument()' ==> '//revert EmptyDocument()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.80ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:164:9:
+stderr:     |
+stderr: 164 |         for (uint256 i; i < w; ++i) {
+stderr:     |         ^^^
+INFO:Slither-Mutate:[CR] Line 160: 'for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }' ==> '//for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.79ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:162:9:
+stderr:     |
+stderr: 162 |         }
+stderr:     |         ^
+INFO:Slither-Mutate:[CR] Line 160: 'uint256 i' ==> '//uint256 i' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.59ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:162:9:
+stderr:     |
+stderr: 162 |         }
+stderr:     |         ^
+INFO:Slither-Mutate:[CR] Line 160: 'i < n' ==> '//i < n' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.60ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:161:37:
+stderr:     |
+stderr: 161 |             _requireChunk(chunks[i]);
+stderr:     |                                     ^
+INFO:Slither-Mutate:[CR] Line 160: '++i' ==> '//++i' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 161: '_requireChunk(chunks[i])' ==> '//_requireChunk(chunks[i])' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.59ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:164:29:
+stderr:     |
+stderr: 164 |         for (uint256 i; i < w; ++i) {
+stderr:     |                             ^
+INFO:Slither-Mutate:[CR] Line 163: 'uint256 w = widgetChunks.length' ==> '//uint256 w = widgetChunks.length' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.77ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected identifier but got '='
+stderr:    --> src/App.sol:167:16:
+stderr:     |
+stderr: 167 |         locked = true;
+stderr:     |                ^
+INFO:Slither-Mutate:[CR] Line 164: 'for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }' ==> '//for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.99ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:166:9:
+stderr:     |
+stderr: 166 |         }
+stderr:     |         ^
+INFO:Slither-Mutate:[CR] Line 164: 'uint256 i' ==> '//uint256 i' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.90ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:166:9:
+stderr:     |
+stderr: 166 |         }
+stderr:     |         ^
+INFO:Slither-Mutate:[CR] Line 164: 'i < w' ==> '//i < w' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.88ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:165:43:
+stderr:     |
+stderr: 165 |             _requireChunk(widgetChunks[i]);
+stderr:     |                                           ^
+INFO:Slither-Mutate:[CR] Line 164: '++i' ==> '//++i' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 165: '_requireChunk(widgetChunks[i])' ==> '//_requireChunk(widgetChunks[i])' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 167: 'locked = true' ==> '//locked = true' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 168: 'emit AppLocked()' ==> '//emit AppLocked()' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 172: 'return chunks.length' ==> '//return chunks.length' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 176: 'return widgetChunks.length' ==> '//return widgetChunks.length' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.38ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected '(' but got 'uint256'
+stderr:    --> src/App.sol:180:9:
+stderr:     |
+stderr: 180 |         uint256 n = list.length;
+stderr:     |         ^^^^^^^
+INFO:Slither-Mutate:[CR] Line 179: '(bytes memory out)' ==> '//(bytes memory out)' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.04ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:181:29:
+stderr:     |
+stderr: 181 |         for (uint256 i; i < n; ++i) {
+stderr:     |                             ^
+INFO:Slither-Mutate:[CR] Line 180: 'uint256 n = list.length' ==> '//uint256 n = list.length' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.74ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7858): Expected pragma, import directive or contract/interface/library/user-defined type/constant/function/error/event definition.
+stderr:    --> src/App.sol:205:1:
+stderr:     |
+stderr: 205 | }
+stderr:     | ^
+INFO:Slither-Mutate:[CR] Line 181: 'for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }' ==> '//for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.66ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:183:9:
+stderr:     |
+stderr: 183 |         }
+stderr:     |         ^
+INFO:Slither-Mutate:[CR] Line 181: 'uint256 i' ==> '//uint256 i' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.80ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:183:9:
+stderr:     |
+stderr: 183 |         }
+stderr:     |         ^
+INFO:Slither-Mutate:[CR] Line 181: 'i < n' ==> '//i < n' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.76ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ')' but got ';'
+stderr:    --> src/App.sol:182:59:
+stderr:     |
+stderr: 182 |             out = bytes.concat(out, SSTORE2.read(list[i]));
+stderr:     |                                                           ^
+INFO:Slither-Mutate:[CR] Line 181: '++i' ==> '//++i' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 182: 'out = bytes.concat(out, SSTORE2.read(list[i]))' ==> '//out = bytes.concat(out, SSTORE2.read(list[i]))' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.35ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:197:13:
+stderr:     |
+stderr: 197 |         if (n == 0) revert CodelessChunk(ptr);
+stderr:     |             ^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:199:13:
+stderr:     |
+stderr: 199 |         if (n == 1) revert EmptyChunk(ptr);
+stderr:     |             ^
+INFO:Slither-Mutate:[CR] Line 189: 'uint256 n' ==> '//uint256 n' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.09ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:198:13:
+stderr:     |
+stderr: 198 |         if (first[0] != 0x00) revert ForeignChunk(ptr);
+stderr:     |             ^^^^^
+INFO:Slither-Mutate:[CR] Line 190: 'bytes32 first' ==> '//bytes32 first' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.70ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got ':='
+stderr:    --> src/App.sol:193:15:
+stderr:     |
+stderr: 193 |             n := extcodesize(ptr)
+stderr:     |               ^^
+INFO:Slither-Mutate:[CR] Line 192: 'assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }' ==> '//assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 193: 'n := extcodesize(ptr)' ==> '//n := extcodesize(ptr)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 194: 'extcodecopy(ptr, 0x00, 0x00, 0x01)' ==> '//extcodecopy(ptr, 0x00, 0x00, 0x01)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 195: 'first := mload(0x00)' ==> '//first := mload(0x00)' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.41ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:198:9:
+stderr:     |
+stderr: 198 |         if (first[0] != 0x00) revert ForeignChunk(ptr);
+stderr:     |         ^^
+INFO:Slither-Mutate:[CR] Line 197: 'n == 0' ==> '//n == 0' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 197: 'revert CodelessChunk(ptr)' ==> '//revert CodelessChunk(ptr)' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.87ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:199:9:
+stderr:     |
+stderr: 199 |         if (n == 1) revert EmptyChunk(ptr);
+stderr:     |         ^^
+INFO:Slither-Mutate:[CR] Line 198: 'first[0] != 0x00' ==> '//first[0] != 0x00' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 198: 'revert ForeignChunk(ptr)' ==> '//revert ForeignChunk(ptr)' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.18ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:200:5:
+stderr:     |
+stderr: 200 |     }
+stderr:     |     ^
+INFO:Slither-Mutate:[CR] Line 199: 'n == 1' ==> '//n == 1' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.11ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:200:5:
+stderr:     |
+stderr: 200 |     }
+stderr:     |     ^
+INFO:Slither-Mutate:[CR] Line 199: 'revert EmptyChunk(ptr)' ==> '//revert EmptyChunk(ptr)' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 203: 'return keccak256(bytes(a)) == keccak256(bytes(b))' ==> '//return keccak256(bytes(a)) == keccak256(bytes(b))' --> CAUGHT
+INFO:Slither-Mutate:Mutator CR found 42 caught comment mutants (out of 42 that compile)
+INFO:Slither-Mutate:Mutator AOR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Mutator ASOR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Mutator BOR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 0 caught tweak mutants (out of 0 that compile)
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.16ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7858): Expected pragma, import directive or contract/interface/library/user-defined type/constant/function/error/event definition.
+stderr:    --> src/App.sol:205:2:
+stderr:     |
+stderr: 205 | }{
+stderr:     |  ^
+INFO:Slither-Mutate:[FHR] Line 19: 'contract App is Ownable {
+    struct KeyValue {
+        string key;
+        string value;
+    }
+
+    address[] public chunks;
+    address[] public widgetChunks;
+    bool public gzipped;
+    bool public locked;
+    string public version;
+
+    event ChunksSet(uint256 count, bool gzipped);
+    event WidgetChunksSet(uint256 count);
+    event VersionSet(string version);
+    event AppLocked();
+
+    error Locked();
+    /// @dev A pointer holding no code. `SSTORE2.read` on one expands memory past any block gas limit,
+    ///      so `html()` and `request()` would run out of gas for every caller.
+    error CodelessChunk(address ptr);
+    /// @dev A pointer that holds code but is not an SSTORE2 chunk: its first byte is not the `STOP`
+    ///      `SSTORE2.write` prefixes (`lib/solady/src/utils/SSTORE2.sol:52`). The case that matters is
+    ///      an EIP-7702 delegation designator, `0xef0100‖address`: it has code, so `code.length` admits
+    ///      it, and its key holder can re-point or clear it after `lock()`, changing or breaking what
+    ///      `html()` serves. EIP-3541 means no deployed contract begins with `0xef`, and `SSTORE2.read`
+    ///      discards byte 0, so a pointer that fails this check could never have been read correctly.
+    error ForeignChunk(address ptr);
+    /// @dev A chunk holding no bytes: only the `STOP` prefix `SSTORE2.write` adds. A document of
+    ///      such chunks is empty, and `lock()` would freeze it so.
+    error EmptyChunk(address ptr);
+    /// @dev No pointers at all: `html()` would return an empty document.
+    error EmptyDocument();
+
+    constructor(address owner_, string memory version_) {
+        _initializeOwner(owner_);
+        version = version_;
+    }
+
+    /// @dev Every byte of the bootstrap is load-bearing and `test_gzipBootstrap` pins all of it.
+    ///      It swaps the document in with `DOMParser`, not `document.open()`, which orphans an
+    ///      extension wallet's content script. `DOMParser` marks the scripts it builds non-executable,
+    ///      so each is re-created; `replaceWith` runs an inline script synchronously on insertion,
+    ///      which preserves document order for inline, attribute-free scripts and nothing else.
+    function html() public view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }
+
+    /// @notice The widget, as stored: the raw concatenation of `widgetChunks`, never wrapped.
+    function widget() public view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }
+
+    function resolveMode() external pure returns (bytes32) {
+        return "5219";
+    }
+
+    /// @dev An empty `widgetChunks` answers "widget.js" with the same 404 as any unknown path, so an
+    ///      `App` carrying the dapp and no widget is a complete site rather than a broken one.
+    function request(string[] memory resource, KeyValue[] memory)
+        external
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }
+
+    /// @notice Replace the whole pointer list. The chunks are written first, by anyone, with
+    ///         `SSTORE2.write`, so nothing served moves until this one call.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }
+
+    /// @notice Replace the whole widget pointer list, written beforehand as the dapp's are. No gzip
+    ///         flag: the widget is always raw.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }
+
+    function setVersion(string calldata v) external onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }
+
+    /// @notice Freeze both documents permanently. One-way.
+    /// @dev Re-checks that the documents are readable rather than trusting `setChunks`: a one-way door
+    ///      should not depend on a guarantee stated in another function. Not an `html()` call, which
+    ///      is unbounded gas and would fail for size rather than correctness. The emptiness check is
+    ///      the dapp's alone: a dapp with no widget is a complete document, and the widget's own
+    ///      pointers are still checked for code so a locked `App` cannot carry an unreadable one.
+    ///      The re-check is for a readable *chunk* and not merely for code, because a pointer that
+    ///      holds code that is not a chunk is the thing the lock must refuse: its bytes can still
+    ///      change afterwards, which is exactly the promise `lock()` exists to make.
+    function lock() external onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }
+
+    function chunkCount() external view returns (uint256) {
+        return chunks.length;
+    }
+
+    function widgetChunkCount() external view returns (uint256) {
+        return widgetChunks.length;
+    }
+
+    function _raw(address[] storage list) internal view returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }
+
+    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+    ///      least one byte after it.
+    function _requireChunk(address ptr) private view {
+        uint256 n;
+        bytes32 first;
+        /// @solidity memory-safe-assembly
+        assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }
+        if (n == 0) revert CodelessChunk(ptr);
+        if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
+    }
+
+    function _eq(string memory a, string memory b) private pure returns (bool) {
+        return keccak256(bytes(a)) == keccak256(bytes(b));
+    }
+}' ==> 'contract App is Ownable {
+    struct KeyValue {
+        string key;
+        string value;
+    }
+
+    address[] public chunks;
+    address[] public widgetChunks;
+    bool public gzipped;
+    bool public locked;
+    string public version;
+
+    event ChunksSet(uint256 count, bool gzipped);
+    event WidgetChunksSet(uint256 count);
+    event VersionSet(string version);
+    event AppLocked();
+
+    error Locked();
+    /// @dev A pointer holding no code. `SSTORE2.read` on one expands memory past any block gas limit,
+    ///      so `html()` and `request()` would run out of gas for every caller.
+    error CodelessChunk(address ptr);
+    /// @dev A pointer that holds code but is not an SSTORE2 chunk: its first byte is not the `STOP`
+    ///      `SSTORE2.write` prefixes (`lib/solady/src/utils/SSTORE2.sol:52`). The case that matters is
+    ///      an EIP-7702 delegation designator, `0xef0100‖address`: it has code, so `code.length` admits
+    ///      it, and its key holder can re-point or clear it after `lock()`, changing or breaking what
+    ///      `html()` serves. EIP-3541 means no deployed contract begins with `0xef`, and `SSTORE2.read`
+    ///      discards byte 0, so a pointer that fails this check could never have been read correctly.
+    error ForeignChunk(address ptr);
+    /// @dev A chunk holding no bytes: only the `STOP` prefix `SSTORE2.write` adds. A document of
+    ///      such chunks is empty, and `lock()` would freeze it so.
+    error EmptyChunk(address ptr);
+    /// @dev No pointers at all: `html()` would return an empty document.
+    error EmptyDocument();
+
+    constructor(address owner_, string memory version_) {
+        _initializeOwner(owner_);
+        version = version_;
+    }
+
+    /// @dev Every byte of the bootstrap is load-bearing and `test_gzipBootstrap` pins all of it.
+    ///      It swaps the document in with `DOMParser`, not `document.open()`, which orphans an
+    ///      extension wallet's content script. `DOMParser` marks the scripts it builds non-executable,
+    ///      so each is re-created; `replaceWith` runs an inline script synchronously on insertion,
+    ///      which preserves document order for inline, attribute-free scripts and nothing else.
+    function html() public view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }
+
+    /// @notice The widget, as stored: the raw concatenation of `widgetChunks`, never wrapped.
+    function widget() public view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }
+
+    function resolveMode() external view returns (bytes32) {
+        return "5219";
+    }
+
+    /// @dev An empty `widgetChunks` answers "widget.js" with the same 404 as any unknown path, so an
+    ///      `App` carrying the dapp and no widget is a complete site rather than a broken one.
+    function request(string[] memory resource, KeyValue[] memory)
+        external
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }
+
+    /// @notice Replace the whole pointer list. The chunks are written first, by anyone, with
+    ///         `SSTORE2.write`, so nothing served moves until this one call.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }
+
+    /// @notice Replace the whole widget pointer list, written beforehand as the dapp's are. No gzip
+    ///         flag: the widget is always raw.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }
+
+    function setVersion(string calldata v) external onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }
+
+    /// @notice Freeze both documents permanently. One-way.
+    /// @dev Re-checks that the documents are readable rather than trusting `setChunks`: a one-way door
+    ///      should not depend on a guarantee stated in another function. Not an `html()` call, which
+    ///      is unbounded gas and would fail for size rather than correctness. The emptiness check is
+    ///      the dapp's alone: a dapp with no widget is a complete document, and the widget's own
+    ///      pointers are still checked for code so a locked `App` cannot carry an unreadable one.
+    ///      The re-check is for a readable *chunk* and not merely for code, because a pointer that
+    ///      holds code that is not a chunk is the thing the lock must refuse: its bytes can still
+    ///      change afterwards, which is exactly the promise `lock()` exists to make.
+    function lock() external onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }
+
+    function chunkCount() external view returns (uint256) {
+        return chunks.length;
+    }
+
+    function widgetChunkCount() external view returns (uint256) {
+        return widgetChunks.length;
+    }
+
+    function _raw(address[] storage list) internal view returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }
+
+    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+    ///      least one byte after it.
+    function _requireChunk(address ptr) private view {
+        uint256 n;
+        bytes32 first;
+        /// @solidity memory-safe-assembly
+        assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }
+        if (n == 0) revert CodelessChunk(ptr);
+        if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
+    }
+
+    function _eq(string memory a, string memory b) private view returns (bool) {
+        return keccak256(bytes(a)) == keccak256(bytes(b));
+    }
+}' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.90ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7858): Expected pragma, import directive or contract/interface/library/user-defined type/constant/function/error/event definition.
+stderr:    --> src/App.sol:205:2:
+stderr:     |
+stderr: 205 | }{
+stderr:     |  ^
+INFO:Slither-Mutate:[FHR] Line 19: 'contract App is Ownable {
+    struct KeyValue {
+        string key;
+        string value;
+    }
+
+    address[] public chunks;
+    address[] public widgetChunks;
+    bool public gzipped;
+    bool public locked;
+    string public version;
+
+    event ChunksSet(uint256 count, bool gzipped);
+    event WidgetChunksSet(uint256 count);
+    event VersionSet(string version);
+    event AppLocked();
+
+    error Locked();
+    /// @dev A pointer holding no code. `SSTORE2.read` on one expands memory past any block gas limit,
+    ///      so `html()` and `request()` would run out of gas for every caller.
+    error CodelessChunk(address ptr);
+    /// @dev A pointer that holds code but is not an SSTORE2 chunk: its first byte is not the `STOP`
+    ///      `SSTORE2.write` prefixes (`lib/solady/src/utils/SSTORE2.sol:52`). The case that matters is
+    ///      an EIP-7702 delegation designator, `0xef0100‖address`: it has code, so `code.length` admits
+    ///      it, and its key holder can re-point or clear it after `lock()`, changing or breaking what
+    ///      `html()` serves. EIP-3541 means no deployed contract begins with `0xef`, and `SSTORE2.read`
+    ///      discards byte 0, so a pointer that fails this check could never have been read correctly.
+    error ForeignChunk(address ptr);
+    /// @dev A chunk holding no bytes: only the `STOP` prefix `SSTORE2.write` adds. A document of
+    ///      such chunks is empty, and `lock()` would freeze it so.
+    error EmptyChunk(address ptr);
+    /// @dev No pointers at all: `html()` would return an empty document.
+    error EmptyDocument();
+
+    constructor(address owner_, string memory version_) {
+        _initializeOwner(owner_);
+        version = version_;
+    }
+
+    /// @dev Every byte of the bootstrap is load-bearing and `test_gzipBootstrap` pins all of it.
+    ///      It swaps the document in with `DOMParser`, not `document.open()`, which orphans an
+    ///      extension wallet's content script. `DOMParser` marks the scripts it builds non-executable,
+    ///      so each is re-created; `replaceWith` runs an inline script synchronously on insertion,
+    ///      which preserves document order for inline, attribute-free scripts and nothing else.
+    function html() public view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }
+
+    /// @notice The widget, as stored: the raw concatenation of `widgetChunks`, never wrapped.
+    function widget() public view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }
+
+    function resolveMode() external pure returns (bytes32) {
+        return "5219";
+    }
+
+    /// @dev An empty `widgetChunks` answers "widget.js" with the same 404 as any unknown path, so an
+    ///      `App` carrying the dapp and no widget is a complete site rather than a broken one.
+    function request(string[] memory resource, KeyValue[] memory)
+        external
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }
+
+    /// @notice Replace the whole pointer list. The chunks are written first, by anyone, with
+    ///         `SSTORE2.write`, so nothing served moves until this one call.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }
+
+    /// @notice Replace the whole widget pointer list, written beforehand as the dapp's are. No gzip
+    ///         flag: the widget is always raw.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }
+
+    function setVersion(string calldata v) external onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }
+
+    /// @notice Freeze both documents permanently. One-way.
+    /// @dev Re-checks that the documents are readable rather than trusting `setChunks`: a one-way door
+    ///      should not depend on a guarantee stated in another function. Not an `html()` call, which
+    ///      is unbounded gas and would fail for size rather than correctness. The emptiness check is
+    ///      the dapp's alone: a dapp with no widget is a complete document, and the widget's own
+    ///      pointers are still checked for code so a locked `App` cannot carry an unreadable one.
+    ///      The re-check is for a readable *chunk* and not merely for code, because a pointer that
+    ///      holds code that is not a chunk is the thing the lock must refuse: its bytes can still
+    ///      change afterwards, which is exactly the promise `lock()` exists to make.
+    function lock() external onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }
+
+    function chunkCount() external view returns (uint256) {
+        return chunks.length;
+    }
+
+    function widgetChunkCount() external view returns (uint256) {
+        return widgetChunks.length;
+    }
+
+    function _raw(address[] storage list) internal view returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }
+
+    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+    ///      least one byte after it.
+    function _requireChunk(address ptr) private view {
+        uint256 n;
+        bytes32 first;
+        /// @solidity memory-safe-assembly
+        assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }
+        if (n == 0) revert CodelessChunk(ptr);
+        if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
+    }
+
+    function _eq(string memory a, string memory b) private pure returns (bool) {
+        return keccak256(bytes(a)) == keccak256(bytes(b));
+    }
+}' ==> 'contract App is Ownable {
+    struct KeyValue {
+        string key;
+        string value;
+    }
+
+    address[] public chunks;
+    address[] public widgetChunks;
+    bool public gzipped;
+    bool public locked;
+    string public version;
+
+    event ChunksSet(uint256 count, bool gzipped);
+    event WidgetChunksSet(uint256 count);
+    event VersionSet(string version);
+    event AppLocked();
+
+    error Locked();
+    /// @dev A pointer holding no code. `SSTORE2.read` on one expands memory past any block gas limit,
+    ///      so `html()` and `request()` would run out of gas for every caller.
+    error CodelessChunk(address ptr);
+    /// @dev A pointer that holds code but is not an SSTORE2 chunk: its first byte is not the `STOP`
+    ///      `SSTORE2.write` prefixes (`lib/solady/src/utils/SSTORE2.sol:52`). The case that matters is
+    ///      an EIP-7702 delegation designator, `0xef0100‖address`: it has code, so `code.length` admits
+    ///      it, and its key holder can re-point or clear it after `lock()`, changing or breaking what
+    ///      `html()` serves. EIP-3541 means no deployed contract begins with `0xef`, and `SSTORE2.read`
+    ///      discards byte 0, so a pointer that fails this check could never have been read correctly.
+    error ForeignChunk(address ptr);
+    /// @dev A chunk holding no bytes: only the `STOP` prefix `SSTORE2.write` adds. A document of
+    ///      such chunks is empty, and `lock()` would freeze it so.
+    error EmptyChunk(address ptr);
+    /// @dev No pointers at all: `html()` would return an empty document.
+    error EmptyDocument();
+
+    constructor(address owner_, string memory version_) {
+        _initializeOwner(owner_);
+        version = version_;
+    }
+
+    /// @dev Every byte of the bootstrap is load-bearing and `test_gzipBootstrap` pins all of it.
+    ///      It swaps the document in with `DOMParser`, not `document.open()`, which orphans an
+    ///      extension wallet's content script. `DOMParser` marks the scripts it builds non-executable,
+    ///      so each is re-created; `replaceWith` runs an inline script synchronously on insertion,
+    ///      which preserves document order for inline, attribute-free scripts and nothing else.
+    function html() public pure returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }
+
+    /// @notice The widget, as stored: the raw concatenation of `widgetChunks`, never wrapped.
+    function widget() public pure returns (string memory) {
+        return string(_raw(widgetChunks));
+    }
+
+    function resolveMode() external pure returns (bytes32) {
+        return "5219";
+    }
+
+    /// @dev An empty `widgetChunks` answers "widget.js" with the same 404 as any unknown path, so an
+    ///      `App` carrying the dapp and no widget is a complete site rather than a broken one.
+    function request(string[] memory resource, KeyValue[] memory)
+        external
+        pure
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }
+
+    /// @notice Replace the whole pointer list. The chunks are written first, by anyone, with
+    ///         `SSTORE2.write`, so nothing served moves until this one call.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }
+
+    /// @notice Replace the whole widget pointer list, written beforehand as the dapp's are. No gzip
+    ///         flag: the widget is always raw.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }
+
+    function setVersion(string calldata v) external onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }
+
+    /// @notice Freeze both documents permanently. One-way.
+    /// @dev Re-checks that the documents are readable rather than trusting `setChunks`: a one-way door
+    ///      should not depend on a guarantee stated in another function. Not an `html()` call, which
+    ///      is unbounded gas and would fail for size rather than correctness. The emptiness check is
+    ///      the dapp's alone: a dapp with no widget is a complete document, and the widget's own
+    ///      pointers are still checked for code so a locked `App` cannot carry an unreadable one.
+    ///      The re-check is for a readable *chunk* and not merely for code, because a pointer that
+    ///      holds code that is not a chunk is the thing the lock must refuse: its bytes can still
+    ///      change afterwards, which is exactly the promise `lock()` exists to make.
+    function lock() external onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }
+
+    function chunkCount() external pure returns (uint256) {
+        return chunks.length;
+    }
+
+    function widgetChunkCount() external pure returns (uint256) {
+        return widgetChunks.length;
+    }
+
+    function _raw(address[] storage list) internal pure returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }
+
+    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+    ///      least one byte after it.
+    function _requireChunk(address ptr) private pure {
+        uint256 n;
+        bytes32 first;
+        /// @solidity memory-safe-assembly
+        assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }
+        if (n == 0) revert CodelessChunk(ptr);
+        if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
+    }
+
+    function _eq(string memory a, string memory b) private pure returns (bool) {
+        return keccak256(bytes(a)) == keccak256(bytes(b));
+    }
+}' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.89ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7858): Expected pragma, import directive or contract/interface/library/user-defined type/constant/function/error/event definition.
+stderr:    --> src/App.sol:205:2:
+stderr:     |
+stderr: 205 | }{
+stderr:     |  ^
+INFO:Slither-Mutate:[FHR] Line 19: 'contract App is Ownable {
+    struct KeyValue {
+        string key;
+        string value;
+    }
+
+    address[] public chunks;
+    address[] public widgetChunks;
+    bool public gzipped;
+    bool public locked;
+    string public version;
+
+    event ChunksSet(uint256 count, bool gzipped);
+    event WidgetChunksSet(uint256 count);
+    event VersionSet(string version);
+    event AppLocked();
+
+    error Locked();
+    /// @dev A pointer holding no code. `SSTORE2.read` on one expands memory past any block gas limit,
+    ///      so `html()` and `request()` would run out of gas for every caller.
+    error CodelessChunk(address ptr);
+    /// @dev A pointer that holds code but is not an SSTORE2 chunk: its first byte is not the `STOP`
+    ///      `SSTORE2.write` prefixes (`lib/solady/src/utils/SSTORE2.sol:52`). The case that matters is
+    ///      an EIP-7702 delegation designator, `0xef0100‖address`: it has code, so `code.length` admits
+    ///      it, and its key holder can re-point or clear it after `lock()`, changing or breaking what
+    ///      `html()` serves. EIP-3541 means no deployed contract begins with `0xef`, and `SSTORE2.read`
+    ///      discards byte 0, so a pointer that fails this check could never have been read correctly.
+    error ForeignChunk(address ptr);
+    /// @dev A chunk holding no bytes: only the `STOP` prefix `SSTORE2.write` adds. A document of
+    ///      such chunks is empty, and `lock()` would freeze it so.
+    error EmptyChunk(address ptr);
+    /// @dev No pointers at all: `html()` would return an empty document.
+    error EmptyDocument();
+
+    constructor(address owner_, string memory version_) {
+        _initializeOwner(owner_);
+        version = version_;
+    }
+
+    /// @dev Every byte of the bootstrap is load-bearing and `test_gzipBootstrap` pins all of it.
+    ///      It swaps the document in with `DOMParser`, not `document.open()`, which orphans an
+    ///      extension wallet's content script. `DOMParser` marks the scripts it builds non-executable,
+    ///      so each is re-created; `replaceWith` runs an inline script synchronously on insertion,
+    ///      which preserves document order for inline, attribute-free scripts and nothing else.
+    function html() public view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }
+
+    /// @notice The widget, as stored: the raw concatenation of `widgetChunks`, never wrapped.
+    function widget() public view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }
+
+    function resolveMode() external pure returns (bytes32) {
+        return "5219";
+    }
+
+    /// @dev An empty `widgetChunks` answers "widget.js" with the same 404 as any unknown path, so an
+    ///      `App` carrying the dapp and no widget is a complete site rather than a broken one.
+    function request(string[] memory resource, KeyValue[] memory)
+        external
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }
+
+    /// @notice Replace the whole pointer list. The chunks are written first, by anyone, with
+    ///         `SSTORE2.write`, so nothing served moves until this one call.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }
+
+    /// @notice Replace the whole widget pointer list, written beforehand as the dapp's are. No gzip
+    ///         flag: the widget is always raw.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }
+
+    function setVersion(string calldata v) external onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }
+
+    /// @notice Freeze both documents permanently. One-way.
+    /// @dev Re-checks that the documents are readable rather than trusting `setChunks`: a one-way door
+    ///      should not depend on a guarantee stated in another function. Not an `html()` call, which
+    ///      is unbounded gas and would fail for size rather than correctness. The emptiness check is
+    ///      the dapp's alone: a dapp with no widget is a complete document, and the widget's own
+    ///      pointers are still checked for code so a locked `App` cannot carry an unreadable one.
+    ///      The re-check is for a readable *chunk* and not merely for code, because a pointer that
+    ///      holds code that is not a chunk is the thing the lock must refuse: its bytes can still
+    ///      change afterwards, which is exactly the promise `lock()` exists to make.
+    function lock() external onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }
+
+    function chunkCount() external view returns (uint256) {
+        return chunks.length;
+    }
+
+    function widgetChunkCount() external view returns (uint256) {
+        return widgetChunks.length;
+    }
+
+    function _raw(address[] storage list) internal view returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }
+
+    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+    ///      least one byte after it.
+    function _requireChunk(address ptr) private view {
+        uint256 n;
+        bytes32 first;
+        /// @solidity memory-safe-assembly
+        assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }
+        if (n == 0) revert CodelessChunk(ptr);
+        if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
+    }
+
+    function _eq(string memory a, string memory b) private pure returns (bool) {
+        return keccak256(bytes(a)) == keccak256(bytes(b));
+    }
+}' ==> 'contract App is Ownable {
+    struct KeyValue {
+        string key;
+        string value;
+    }
+
+    address[] private chunks;
+    address[] private widgetChunks;
+    bool private gzipped;
+    bool private locked;
+    string private version;
+
+    event ChunksSet(uint256 count, bool gzipped);
+    event WidgetChunksSet(uint256 count);
+    event VersionSet(string version);
+    event AppLocked();
+
+    error Locked();
+    /// @dev A pointer holding no code. `SSTORE2.read` on one expands memory past any block gas limit,
+    ///      so `html()` and `request()` would run out of gas for every caller.
+    error CodelessChunk(address ptr);
+    /// @dev A pointer that holds code but is not an SSTORE2 chunk: its first byte is not the `STOP`
+    ///      `SSTORE2.write` prefixes (`lib/solady/src/utils/SSTORE2.sol:52`). The case that matters is
+    ///      an EIP-7702 delegation designator, `0xef0100‖address`: it has code, so `code.length` admits
+    ///      it, and its key holder can re-point or clear it after `lock()`, changing or breaking what
+    ///      `html()` serves. EIP-3541 means no deployed contract begins with `0xef`, and `SSTORE2.read`
+    ///      discards byte 0, so a pointer that fails this check could never have been read correctly.
+    error ForeignChunk(address ptr);
+    /// @dev A chunk holding no bytes: only the `STOP` prefix `SSTORE2.write` adds. A document of
+    ///      such chunks is empty, and `lock()` would freeze it so.
+    error EmptyChunk(address ptr);
+    /// @dev No pointers at all: `html()` would return an empty document.
+    error EmptyDocument();
+
+    constructor(address owner_, string memory version_) {
+        _initializeOwner(owner_);
+        version = version_;
+    }
+
+    /// @dev Every byte of the bootstrap is load-bearing and `test_gzipBootstrap` pins all of it.
+    ///      It swaps the document in with `DOMParser`, not `document.open()`, which orphans an
+    ///      extension wallet's content script. `DOMParser` marks the scripts it builds non-executable,
+    ///      so each is re-created; `replaceWith` runs an inline script synchronously on insertion,
+    ///      which preserves document order for inline, attribute-free scripts and nothing else.
+    function html() private view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }
+
+    /// @notice The widget, as stored: the raw concatenation of `widgetChunks`, never wrapped.
+    function widget() private view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }
+
+    function resolveMode() private pure returns (bytes32) {
+        return "5219";
+    }
+
+    /// @dev An empty `widgetChunks` answers "widget.js" with the same 404 as any unknown path, so an
+    ///      `App` carrying the dapp and no widget is a complete site rather than a broken one.
+    function request(string[] memory resource, KeyValue[] memory)
+        private
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }
+
+    /// @notice Replace the whole pointer list. The chunks are written first, by anyone, with
+    ///         `SSTORE2.write`, so nothing served moves until this one call.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setChunks(address[] calldata ptrs, bool gzipped_) private onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }
+
+    /// @notice Replace the whole widget pointer list, written beforehand as the dapp's are. No gzip
+    ///         flag: the widget is always raw.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setWidgetChunks(address[] calldata ptrs) private onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }
+
+    function setVersion(string calldata v) private onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }
+
+    /// @notice Freeze both documents permanently. One-way.
+    /// @dev Re-checks that the documents are readable rather than trusting `setChunks`: a one-way door
+    ///      should not depend on a guarantee stated in another function. Not an `html()` call, which
+    ///      is unbounded gas and would fail for size rather than correctness. The emptiness check is
+    ///      the dapp's alone: a dapp with no widget is a complete document, and the widget's own
+    ///      pointers are still checked for code so a locked `App` cannot carry an unreadable one.
+    ///      The re-check is for a readable *chunk* and not merely for code, because a pointer that
+    ///      holds code that is not a chunk is the thing the lock must refuse: its bytes can still
+    ///      change afterwards, which is exactly the promise `lock()` exists to make.
+    function lock() private onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }
+
+    function chunkCount() private view returns (uint256) {
+        return chunks.length;
+    }
+
+    function widgetChunkCount() private view returns (uint256) {
+        return widgetChunks.length;
+    }
+
+    function _raw(address[] storage list) private view returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }
+
+    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+    ///      least one byte after it.
+    function _requireChunk(address ptr) private view {
+        uint256 n;
+        bytes32 first;
+        /// @solidity memory-safe-assembly
+        assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }
+        if (n == 0) revert CodelessChunk(ptr);
+        if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
+    }
+
+    function _eq(string memory a, string memory b) private pure returns (bool) {
+        return keccak256(bytes(a)) == keccak256(bytes(b));
+    }
+}' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.92ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7858): Expected pragma, import directive or contract/interface/library/user-defined type/constant/function/error/event definition.
+stderr:    --> src/App.sol:205:2:
+stderr:     |
+stderr: 205 | }{
+stderr:     |  ^
+INFO:Slither-Mutate:[FHR] Line 19: 'contract App is Ownable {
+    struct KeyValue {
+        string key;
+        string value;
+    }
+
+    address[] public chunks;
+    address[] public widgetChunks;
+    bool public gzipped;
+    bool public locked;
+    string public version;
+
+    event ChunksSet(uint256 count, bool gzipped);
+    event WidgetChunksSet(uint256 count);
+    event VersionSet(string version);
+    event AppLocked();
+
+    error Locked();
+    /// @dev A pointer holding no code. `SSTORE2.read` on one expands memory past any block gas limit,
+    ///      so `html()` and `request()` would run out of gas for every caller.
+    error CodelessChunk(address ptr);
+    /// @dev A pointer that holds code but is not an SSTORE2 chunk: its first byte is not the `STOP`
+    ///      `SSTORE2.write` prefixes (`lib/solady/src/utils/SSTORE2.sol:52`). The case that matters is
+    ///      an EIP-7702 delegation designator, `0xef0100‖address`: it has code, so `code.length` admits
+    ///      it, and its key holder can re-point or clear it after `lock()`, changing or breaking what
+    ///      `html()` serves. EIP-3541 means no deployed contract begins with `0xef`, and `SSTORE2.read`
+    ///      discards byte 0, so a pointer that fails this check could never have been read correctly.
+    error ForeignChunk(address ptr);
+    /// @dev A chunk holding no bytes: only the `STOP` prefix `SSTORE2.write` adds. A document of
+    ///      such chunks is empty, and `lock()` would freeze it so.
+    error EmptyChunk(address ptr);
+    /// @dev No pointers at all: `html()` would return an empty document.
+    error EmptyDocument();
+
+    constructor(address owner_, string memory version_) {
+        _initializeOwner(owner_);
+        version = version_;
+    }
+
+    /// @dev Every byte of the bootstrap is load-bearing and `test_gzipBootstrap` pins all of it.
+    ///      It swaps the document in with `DOMParser`, not `document.open()`, which orphans an
+    ///      extension wallet's content script. `DOMParser` marks the scripts it builds non-executable,
+    ///      so each is re-created; `replaceWith` runs an inline script synchronously on insertion,
+    ///      which preserves document order for inline, attribute-free scripts and nothing else.
+    function html() public view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }
+
+    /// @notice The widget, as stored: the raw concatenation of `widgetChunks`, never wrapped.
+    function widget() public view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }
+
+    function resolveMode() external pure returns (bytes32) {
+        return "5219";
+    }
+
+    /// @dev An empty `widgetChunks` answers "widget.js" with the same 404 as any unknown path, so an
+    ///      `App` carrying the dapp and no widget is a complete site rather than a broken one.
+    function request(string[] memory resource, KeyValue[] memory)
+        external
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }
+
+    /// @notice Replace the whole pointer list. The chunks are written first, by anyone, with
+    ///         `SSTORE2.write`, so nothing served moves until this one call.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }
+
+    /// @notice Replace the whole widget pointer list, written beforehand as the dapp's are. No gzip
+    ///         flag: the widget is always raw.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }
+
+    function setVersion(string calldata v) external onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }
+
+    /// @notice Freeze both documents permanently. One-way.
+    /// @dev Re-checks that the documents are readable rather than trusting `setChunks`: a one-way door
+    ///      should not depend on a guarantee stated in another function. Not an `html()` call, which
+    ///      is unbounded gas and would fail for size rather than correctness. The emptiness check is
+    ///      the dapp's alone: a dapp with no widget is a complete document, and the widget's own
+    ///      pointers are still checked for code so a locked `App` cannot carry an unreadable one.
+    ///      The re-check is for a readable *chunk* and not merely for code, because a pointer that
+    ///      holds code that is not a chunk is the thing the lock must refuse: its bytes can still
+    ///      change afterwards, which is exactly the promise `lock()` exists to make.
+    function lock() external onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }
+
+    function chunkCount() external view returns (uint256) {
+        return chunks.length;
+    }
+
+    function widgetChunkCount() external view returns (uint256) {
+        return widgetChunks.length;
+    }
+
+    function _raw(address[] storage list) internal view returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }
+
+    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+    ///      least one byte after it.
+    function _requireChunk(address ptr) private view {
+        uint256 n;
+        bytes32 first;
+        /// @solidity memory-safe-assembly
+        assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }
+        if (n == 0) revert CodelessChunk(ptr);
+        if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
+    }
+
+    function _eq(string memory a, string memory b) private pure returns (bool) {
+        return keccak256(bytes(a)) == keccak256(bytes(b));
+    }
+}' ==> 'contract App is Ownable {
+    struct KeyValue {
+        string key;
+        string value;
+    }
+
+    address[] internal chunks;
+    address[] internal widgetChunks;
+    bool internal gzipped;
+    bool internal locked;
+    string internal version;
+
+    event ChunksSet(uint256 count, bool gzipped);
+    event WidgetChunksSet(uint256 count);
+    event VersionSet(string version);
+    event AppLocked();
+
+    error Locked();
+    /// @dev A pointer holding no code. `SSTORE2.read` on one expands memory past any block gas limit,
+    ///      so `html()` and `request()` would run out of gas for every caller.
+    error CodelessChunk(address ptr);
+    /// @dev A pointer that holds code but is not an SSTORE2 chunk: its first byte is not the `STOP`
+    ///      `SSTORE2.write` prefixes (`lib/solady/src/utils/SSTORE2.sol:52`). The case that matters is
+    ///      an EIP-7702 delegation designator, `0xef0100‖address`: it has code, so `code.length` admits
+    ///      it, and its key holder can re-point or clear it after `lock()`, changing or breaking what
+    ///      `html()` serves. EIP-3541 means no deployed contract begins with `0xef`, and `SSTORE2.read`
+    ///      discards byte 0, so a pointer that fails this check could never have been read correctly.
+    error ForeignChunk(address ptr);
+    /// @dev A chunk holding no bytes: only the `STOP` prefix `SSTORE2.write` adds. A document of
+    ///      such chunks is empty, and `lock()` would freeze it so.
+    error EmptyChunk(address ptr);
+    /// @dev No pointers at all: `html()` would return an empty document.
+    error EmptyDocument();
+
+    constructor(address owner_, string memory version_) {
+        _initializeOwner(owner_);
+        version = version_;
+    }
+
+    /// @dev Every byte of the bootstrap is load-bearing and `test_gzipBootstrap` pins all of it.
+    ///      It swaps the document in with `DOMParser`, not `document.open()`, which orphans an
+    ///      extension wallet's content script. `DOMParser` marks the scripts it builds non-executable,
+    ///      so each is re-created; `replaceWith` runs an inline script synchronously on insertion,
+    ///      which preserves document order for inline, attribute-free scripts and nothing else.
+    function html() internal view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }
+
+    /// @notice The widget, as stored: the raw concatenation of `widgetChunks`, never wrapped.
+    function widget() internal view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }
+
+    function resolveMode() internal pure returns (bytes32) {
+        return "5219";
+    }
+
+    /// @dev An empty `widgetChunks` answers "widget.js" with the same 404 as any unknown path, so an
+    ///      `App` carrying the dapp and no widget is a complete site rather than a broken one.
+    function request(string[] memory resource, KeyValue[] memory)
+        internal
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }
+
+    /// @notice Replace the whole pointer list. The chunks are written first, by anyone, with
+    ///         `SSTORE2.write`, so nothing served moves until this one call.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setChunks(address[] calldata ptrs, bool gzipped_) internal onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }
+
+    /// @notice Replace the whole widget pointer list, written beforehand as the dapp's are. No gzip
+    ///         flag: the widget is always raw.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+    function setWidgetChunks(address[] calldata ptrs) internal onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }
+
+    function setVersion(string calldata v) internal onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }
+
+    /// @notice Freeze both documents permanently. One-way.
+    /// @dev Re-checks that the documents are readable rather than trusting `setChunks`: a one-way door
+    ///      should not depend on a guarantee stated in another function. Not an `html()` call, which
+    ///      is unbounded gas and would fail for size rather than correctness. The emptiness check is
+    ///      the dapp's alone: a dapp with no widget is a complete document, and the widget's own
+    ///      pointers are still checked for code so a locked `App` cannot carry an unreadable one.
+    ///      The re-check is for a readable *chunk* and not merely for code, because a pointer that
+    ///      holds code that is not a chunk is the thing the lock must refuse: its bytes can still
+    ///      change afterwards, which is exactly the promise `lock()` exists to make.
+    function lock() internal onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }
+
+    function chunkCount() internal view returns (uint256) {
+        return chunks.length;
+    }
+
+    function widgetChunkCount() internal view returns (uint256) {
+        return widgetChunks.length;
+    }
+
+    function _raw(address[] storage list) internal view returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }
+
+    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+    ///      least one byte after it.
+    function _requireChunk(address ptr) private view {
+        uint256 n;
+        bytes32 first;
+        /// @solidity memory-safe-assembly
+        assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }
+        if (n == 0) revert CodelessChunk(ptr);
+        if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
+    }
+
+    function _eq(string memory a, string memory b) private pure returns (bool) {
+        return keccak256(bytes(a)) == keccak256(bytes(b));
+    }
+}' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.60ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:   --> src/App.sol:80:6:
+stderr:    |
+stderr: 80 |     }{
+stderr:    |      ^
+INFO:Slither-Mutate:[FHR] Line 63: 'function html() public view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }' ==> 'function html() public pure returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.54ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:   --> src/App.sol:80:6:
+stderr:    |
+stderr: 80 |     }{
+stderr:    |      ^
+INFO:Slither-Mutate:[FHR] Line 63: 'function html() public view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }' ==> 'function html() private view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.56ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:   --> src/App.sol:80:6:
+stderr:    |
+stderr: 80 |     }{
+stderr:    |      ^
+INFO:Slither-Mutate:[FHR] Line 63: 'function html() public view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }' ==> 'function html() internal view returns (string memory) {
+        bytes memory doc = _raw(chunks);
+        if (!gzipped) return string(doc);
+        return string.concat(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>app</title></head><body><script>',
+            '(async()=>{const b=atob("',
+            Base64.encode(doc),
+            '");',
+            "const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);",
+            "const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+            "const d=new DOMParser().parseFromString(t,'text/html');",
+            "document.replaceChild(document.importNode(d.documentElement,true),document.documentElement);",
+            "for(const s of[...document.querySelectorAll('script')]){const n=document.createElement('script');",
+            "for(const a of s.attributes)n.setAttribute(a.name,a.value);",
+            "n.textContent=s.textContent;s.replaceWith(n);}})();",
+            "</script></body></html>"
+        );
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.76ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:   --> src/App.sol:85:6:
+stderr:    |
+stderr: 85 |     }{
+stderr:    |      ^
+INFO:Slither-Mutate:[FHR] Line 83: 'function widget() public view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }' ==> 'function widget() public pure returns (string memory) {
+        return string(_raw(widgetChunks));
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.63ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:   --> src/App.sol:85:6:
+stderr:    |
+stderr: 85 |     }{
+stderr:    |      ^
+INFO:Slither-Mutate:[FHR] Line 83: 'function widget() public view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }' ==> 'function widget() private view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.77ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:   --> src/App.sol:85:6:
+stderr:    |
+stderr: 85 |     }{
+stderr:    |      ^
+INFO:Slither-Mutate:[FHR] Line 83: 'function widget() public view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }' ==> 'function widget() internal view returns (string memory) {
+        return string(_raw(widgetChunks));
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.61ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:   --> src/App.sol:89:6:
+stderr:    |
+stderr: 89 |     }{
+stderr:    |      ^
+INFO:Slither-Mutate:[FHR] Line 87: 'function resolveMode() external pure returns (bytes32) {
+        return "5219";
+    }' ==> 'function resolveMode() external view returns (bytes32) {
+        return "5219";
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.55ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:   --> src/App.sol:89:6:
+stderr:    |
+stderr: 89 |     }{
+stderr:    |      ^
+INFO:Slither-Mutate:[FHR] Line 87: 'function resolveMode() external pure returns (bytes32) {
+        return "5219";
+    }' ==> 'function resolveMode() private pure returns (bytes32) {
+        return "5219";
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.16ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:   --> src/App.sol:89:6:
+stderr:    |
+stderr: 89 |     }{
+stderr:    |      ^
+INFO:Slither-Mutate:[FHR] Line 87: 'function resolveMode() external pure returns (bytes32) {
+        return "5219";
+    }' ==> 'function resolveMode() internal pure returns (bytes32) {
+        return "5219";
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.57ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:111:6:
+stderr:     |
+stderr: 111 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 93: 'function request(string[] memory resource, KeyValue[] memory)
+        external
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }' ==> 'function request(string[] memory resource, KeyValue[] memory)
+        external
+        pure
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.54ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:111:6:
+stderr:     |
+stderr: 111 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 93: 'function request(string[] memory resource, KeyValue[] memory)
+        external
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }' ==> 'function request(string[] memory resource, KeyValue[] memory)
+        private
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.65ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:111:6:
+stderr:     |
+stderr: 111 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 93: 'function request(string[] memory resource, KeyValue[] memory)
+        external
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }' ==> 'function request(string[] memory resource, KeyValue[] memory)
+        internal
+        view
+        returns (uint16 statusCode, string memory body, KeyValue[] memory headers)
+    {
+        bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")));
+        if (root) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+            return (200, html(), headers);
+        }
+        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+            headers = new KeyValue[](1);
+            headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+            return (200, widget(), headers);
+        }
+        return (404, "", new KeyValue[](0));
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.82ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:126:6:
+stderr:     |
+stderr: 126 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 116: 'function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }' ==> 'function setChunks(address[] calldata ptrs, bool gzipped_) private onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.58ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:126:6:
+stderr:     |
+stderr: 126 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 116: 'function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }' ==> 'function setChunks(address[] calldata ptrs, bool gzipped_) internal onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete chunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }
+        gzipped = gzipped_;
+        emit ChunksSet(ptrs.length, gzipped_);
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.71ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:140:6:
+stderr:     |
+stderr: 140 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 131: 'function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }' ==> 'function setWidgetChunks(address[] calldata ptrs) private onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.70ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:140:6:
+stderr:     |
+stderr: 140 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 131: 'function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }' ==> 'function setWidgetChunks(address[] calldata ptrs) internal onlyOwner {
+        if (locked) revert Locked();
+        if (ptrs.length == 0) revert EmptyDocument();
+        delete widgetChunks;
+        for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }
+        emit WidgetChunksSet(ptrs.length);
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.71ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:146:6:
+stderr:     |
+stderr: 146 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 142: 'function setVersion(string calldata v) external onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }' ==> 'function setVersion(string calldata v) private onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.70ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:146:6:
+stderr:     |
+stderr: 146 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 142: 'function setVersion(string calldata v) external onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }' ==> 'function setVersion(string calldata v) internal onlyOwner {
+        if (locked) revert Locked();
+        version = v;
+        emit VersionSet(v);
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.93ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:169:6:
+stderr:     |
+stderr: 169 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 157: 'function lock() external onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }' ==> 'function lock() private onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.20ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:169:6:
+stderr:     |
+stderr: 169 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 157: 'function lock() external onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }' ==> 'function lock() internal onlyOwner {
+        uint256 n = chunks.length;
+        if (n == 0) revert EmptyDocument();
+        for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }
+        uint256 w = widgetChunks.length;
+        for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }
+        locked = true;
+        emit AppLocked();
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.65ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:173:6:
+stderr:     |
+stderr: 173 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 171: 'function chunkCount() external view returns (uint256) {
+        return chunks.length;
+    }' ==> 'function chunkCount() external pure returns (uint256) {
+        return chunks.length;
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.81ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:173:6:
+stderr:     |
+stderr: 173 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 171: 'function chunkCount() external view returns (uint256) {
+        return chunks.length;
+    }' ==> 'function chunkCount() private view returns (uint256) {
+        return chunks.length;
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.06ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:173:6:
+stderr:     |
+stderr: 173 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 171: 'function chunkCount() external view returns (uint256) {
+        return chunks.length;
+    }' ==> 'function chunkCount() internal view returns (uint256) {
+        return chunks.length;
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.76ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:177:6:
+stderr:     |
+stderr: 177 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 175: 'function widgetChunkCount() external view returns (uint256) {
+        return widgetChunks.length;
+    }' ==> 'function widgetChunkCount() external pure returns (uint256) {
+        return widgetChunks.length;
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.77ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:177:6:
+stderr:     |
+stderr: 177 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 175: 'function widgetChunkCount() external view returns (uint256) {
+        return widgetChunks.length;
+    }' ==> 'function widgetChunkCount() private view returns (uint256) {
+        return widgetChunks.length;
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.67ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:177:6:
+stderr:     |
+stderr: 177 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 175: 'function widgetChunkCount() external view returns (uint256) {
+        return widgetChunks.length;
+    }' ==> 'function widgetChunkCount() internal view returns (uint256) {
+        return widgetChunks.length;
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.78ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:184:6:
+stderr:     |
+stderr: 184 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 179: 'function _raw(address[] storage list) internal view returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }' ==> 'function _raw(address[] storage list) internal pure returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.76ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:184:6:
+stderr:     |
+stderr: 184 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 179: 'function _raw(address[] storage list) internal view returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }' ==> 'function _raw(address[] storage list) private view returns (bytes memory out) {
+        uint256 n = list.length;
+        for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.59ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:200:6:
+stderr:     |
+stderr: 200 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 188: 'function _requireChunk(address ptr) private view {
+        uint256 n;
+        bytes32 first;
+        /// @solidity memory-safe-assembly
+        assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }
+        if (n == 0) revert CodelessChunk(ptr);
+        if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
+    }' ==> 'function _requireChunk(address ptr) private pure {
+        uint256 n;
+        bytes32 first;
+        /// @solidity memory-safe-assembly
+        assembly {
+            n := extcodesize(ptr)
+            extcodecopy(ptr, 0x00, 0x00, 0x01)
+            first := mload(0x00)
+        }
+        if (n == 0) revert CodelessChunk(ptr);
+        if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.74ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/App.sol:204:6:
+stderr:     |
+stderr: 204 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 202: 'function _eq(string memory a, string memory b) private pure returns (bool) {
+        return keccak256(bytes(a)) == keccak256(bytes(b));
+    }' ==> 'function _eq(string memory a, string memory b) private view returns (bool) {
+        return keccak256(bytes(a)) == keccak256(bytes(b));
+    }' --> COMPILATION FAILURE
+INFO:Slither-Mutate:Mutator FHR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Mutator LIR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 0 caught tweak mutants (out of 0 that compile)
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.55ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ',' but got ';'
+stderr:   --> src/App.sol:99:65:
+stderr:    |
+stderr: 99 |              &&  (resource.length == 1 && (_eq(resource[0], "") ;
+stderr:    |                                                                 ^
+INFO:Slither-Mutate:[LOR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length == 0
+             &&  (resource.length == 1 && (_eq(resource[0], "") ' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[LOR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length == 0
+            || (resource.length == 1  ||  (_eq(resource[0], "") || _eq(resource[0], "index.html")))' --> CAUGHT
+INFO:Slither-Mutate:[LOR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length == 1  ||  _eq(resource[0], "widget.js") ' --> CAUGHT
+INFO:Slither-Mutate:Mutator LOR found 2 caught tweak mutants (out of 2 that compile)
+INFO:Slither-Mutate:Running total: found 2 caught tweak mutants (out of 2 that compile)
+INFO:Slither-Mutate:[MIA] Line 65: '!gzipped' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 65: '!gzipped' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 100: 'root' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 100: 'root' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 100: 'root' ==> '!(root)' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> '!(resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0)' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 117: 'locked' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 117: 'locked' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 117: 'locked' ==> '!(locked)' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 118: 'ptrs.length == 0' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 118: 'ptrs.length == 0' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 118: 'ptrs.length == 0' ==> '!(ptrs.length == 0)' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 132: 'locked' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 132: 'locked' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 132: 'locked' ==> '!(locked)' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 133: 'ptrs.length == 0' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 133: 'ptrs.length == 0' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 133: 'ptrs.length == 0' ==> '!(ptrs.length == 0)' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 143: 'locked' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 143: 'locked' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 143: 'locked' ==> '!(locked)' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 159: 'n == 0' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 159: 'n == 0' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 159: 'n == 0' ==> '!(n == 0)' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 197: 'n == 0' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 197: 'n == 0' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 197: 'n == 0' ==> '!(n == 0)' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 198: 'first[0] != 0x00' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 198: 'first[0] != 0x00' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 198: 'first[0] != 0x00' ==> '!(first[0] != 0x00)' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 199: 'n == 1' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 199: 'n == 1' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 199: 'n == 1' ==> '!(n == 1)' --> CAUGHT
+INFO:Slither-Mutate:Mutator MIA found 35 caught tweak mutants (out of 35 that compile)
+INFO:Slither-Mutate:Running total: found 37 caught tweak mutants (out of 37 that compile)
+INFO:Slither-Mutate:[MVIE] Line 64: 'bytes memory doc = _raw(chunks)' ==> 'bytes memory doc ' --> CAUGHT
+INFO:Slither-Mutate:[MVIE] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root ' --> CAUGHT
+INFO:Slither-Mutate:[MVIE] Line 158: 'uint256 n = chunks.length' ==> 'uint256 n ' --> CAUGHT
+INFO:Slither-Mutate:[MVIE] Line 163: 'uint256 w = widgetChunks.length' ==> 'uint256 w ' --> CAUGHT
+INFO:Slither-Mutate:[MVIE] Line 180: 'uint256 n = list.length' ==> 'uint256 n ' --> CAUGHT
+INFO:Slither-Mutate:Mutator MVIE found 5 caught tweak mutants (out of 5 that compile)
+INFO:Slither-Mutate:Running total: found 42 caught tweak mutants (out of 42 that compile)
+INFO:Slither-Mutate:Mutator MVIV found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 42 caught tweak mutants (out of 42 that compile)
+INFO:Slither-Mutate:[MWA] Line 120: 'i < ptrs.length' ==> '!(i < ptrs.length)' --> CAUGHT
+INFO:Slither-Mutate:[MWA] Line 135: 'i < ptrs.length' ==> '!(i < ptrs.length)' --> CAUGHT
+INFO:Slither-Mutate:[MWA] Line 160: 'i < n' ==> '!(i < n)' --> CAUGHT
+INFO:Slither-Mutate:[MWA] Line 164: 'i < w' ==> '!(i < w)' --> CAUGHT
+INFO:Slither-Mutate:[MWA] Line 181: 'i < n' ==> '!(i < n)' --> CAUGHT
+INFO:Slither-Mutate:Mutator MWA found 5 caught tweak mutants (out of 5 that compile)
+INFO:Slither-Mutate:Running total: found 47 caught tweak mutants (out of 47 that compile)
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.91ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got identifier
+stderr:   --> src/App.sol:98:26:
+stderr:    |
+stderr: 98 |         bool root = bool root = resource.length < 0
+stderr:    |                          ^^^^
+INFO:Slither-Mutate:[ROR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length < 0
+            || (resource.length ' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.70ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got identifier
+stderr:   --> src/App.sol:98:26:
+stderr:    |
+stderr: 98 |         bool root = bool root = resource.length > 0
+stderr:    |                          ^^^^
+INFO:Slither-Mutate:[ROR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length > 0
+            || (resource.length ' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.59ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got identifier
+stderr:   --> src/App.sol:98:26:
+stderr:    |
+stderr: 98 |         bool root = bool root = resource.length <= 0
+stderr:    |                          ^^^^
+INFO:Slither-Mutate:[ROR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length <= 0
+            || (resource.length ' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.07ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got identifier
+stderr:   --> src/App.sol:98:26:
+stderr:    |
+stderr: 98 |         bool root = bool root = resource.length >= 0
+stderr:    |                          ^^^^
+INFO:Slither-Mutate:[ROR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length >= 0
+            || (resource.length ' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.78ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got identifier
+stderr:   --> src/App.sol:98:26:
+stderr:    |
+stderr: 98 |         bool root = bool root = resource.length != 0
+stderr:    |                          ^^^^
+INFO:Slither-Mutate:[ROR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length != 0
+            || (resource.length ' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.69ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ',' but got identifier
+stderr:   --> src/App.sol:99:22:
+stderr:    |
+stderr: 99 |             || (bool root = resource.length < 0
+stderr:    |                      ^^^^
+INFO:Slither-Mutate:[ROR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length < 0
+            || (resource.length ' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.87ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ',' but got identifier
+stderr:   --> src/App.sol:99:22:
+stderr:    |
+stderr: 99 |             || (bool root = resource.length > 0
+stderr:    |                      ^^^^
+INFO:Slither-Mutate:[ROR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length > 0
+            || (resource.length ' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.73ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ',' but got identifier
+stderr:   --> src/App.sol:99:22:
+stderr:    |
+stderr: 99 |             || (bool root = resource.length <= 0
+stderr:    |                      ^^^^
+INFO:Slither-Mutate:[ROR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length <= 0
+            || (resource.length ' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.72ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ',' but got identifier
+stderr:   --> src/App.sol:99:22:
+stderr:    |
+stderr: 99 |             || (bool root = resource.length >= 0
+stderr:    |                      ^^^^
+INFO:Slither-Mutate:[ROR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length >= 0
+            || (resource.length ' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.67ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ',' but got identifier
+stderr:   --> src/App.sol:99:22:
+stderr:    |
+stderr: 99 |             || (bool root = resource.length != 0
+stderr:    |                      ^^^^
+INFO:Slither-Mutate:[ROR] Line 98: 'bool root = resource.length == 0
+            || (resource.length == 1 && (_eq(resource[0], "") || _eq(resource[0], "index.html")))' ==> 'bool root = resource.length != 0
+            || (resource.length ' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[ROR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length < 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length > 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length <= 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length >= 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length != 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length < 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length > 0' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length <= 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length >= 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 105: 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length == 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 118: 'ptrs.length == 0' ==> 'ptrs.length < 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 118: 'ptrs.length == 0' ==> 'ptrs.length > 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 118: 'ptrs.length == 0' ==> 'ptrs.length <= 0' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 118: 'ptrs.length == 0' ==> 'ptrs.length >= 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 118: 'ptrs.length == 0' ==> 'ptrs.length != 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 120: 'i < ptrs.length' ==> 'i > ptrs.length' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 120: 'i < ptrs.length' ==> 'i <= ptrs.length' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 120: 'i < ptrs.length' ==> 'i >= ptrs.length' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 120: 'i < ptrs.length' ==> 'i == ptrs.length' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 120: 'i < ptrs.length' ==> 'i != ptrs.length' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 133: 'ptrs.length == 0' ==> 'ptrs.length < 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 133: 'ptrs.length == 0' ==> 'ptrs.length > 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 133: 'ptrs.length == 0' ==> 'ptrs.length <= 0' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 133: 'ptrs.length == 0' ==> 'ptrs.length >= 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 133: 'ptrs.length == 0' ==> 'ptrs.length != 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 135: 'i < ptrs.length' ==> 'i > ptrs.length' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 135: 'i < ptrs.length' ==> 'i <= ptrs.length' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 135: 'i < ptrs.length' ==> 'i >= ptrs.length' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 135: 'i < ptrs.length' ==> 'i == ptrs.length' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 135: 'i < ptrs.length' ==> 'i != ptrs.length' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 159: 'n == 0' ==> 'n < 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 159: 'n == 0' ==> 'n > 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 159: 'n == 0' ==> 'n <= 0' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 159: 'n == 0' ==> 'n >= 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 159: 'n == 0' ==> 'n != 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 160: 'i < n' ==> 'i > n' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 160: 'i < n' ==> 'i <= n' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 160: 'i < n' ==> 'i >= n' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 160: 'i < n' ==> 'i == n' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 160: 'i < n' ==> 'i != n' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 164: 'i < w' ==> 'i > w' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 164: 'i < w' ==> 'i <= w' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 164: 'i < w' ==> 'i >= w' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 164: 'i < w' ==> 'i == w' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 164: 'i < w' ==> 'i != w' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 181: 'i < n' ==> 'i > n' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 181: 'i < n' ==> 'i <= n' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 181: 'i < n' ==> 'i >= n' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 181: 'i < n' ==> 'i == n' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 181: 'i < n' ==> 'i != n' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 197: 'n == 0' ==> 'n < 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 197: 'n == 0' ==> 'n > 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 197: 'n == 0' ==> 'n <= 0' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 197: 'n == 0' ==> 'n >= 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 197: 'n == 0' ==> 'n != 0' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 198: 'first[0] != 0x00' ==> 'first[0] < 0x00' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 198: 'first[0] != 0x00' ==> 'first[0] > 0x00' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 198: 'first[0] != 0x00' ==> 'first[0] <= 0x00' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 198: 'first[0] != 0x00' ==> 'first[0] >= 0x00' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 198: 'first[0] != 0x00' ==> 'first[0] == 0x00' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 199: 'n == 1' ==> 'n < 1' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 199: 'n == 1' ==> 'n > 1' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 199: 'n == 1' ==> 'n <= 1' --> UNCAUGHT
+INFO:Slither-Mutate:[ROR] Line 199: 'n == 1' ==> 'n >= 1' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 199: 'n == 1' ==> 'n != 1' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.00ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:203:16:
+stderr:     |
+stderr: 203 |         return return keccak256(bytes(a)) < keccak256(bytes(b));
+stderr:     |                ^^^^^^
+INFO:Slither-Mutate:[ROR] Line 203: 'return keccak256(bytes(a)) == keccak256(bytes(b))' ==> 'return keccak256(bytes(a)) < keccak256(bytes(b))' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.95ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:203:16:
+stderr:     |
+stderr: 203 |         return return keccak256(bytes(a)) > keccak256(bytes(b));
+stderr:     |                ^^^^^^
+INFO:Slither-Mutate:[ROR] Line 203: 'return keccak256(bytes(a)) == keccak256(bytes(b))' ==> 'return keccak256(bytes(a)) > keccak256(bytes(b))' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.04ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:203:16:
+stderr:     |
+stderr: 203 |         return return keccak256(bytes(a)) <= keccak256(bytes(b));
+stderr:     |                ^^^^^^
+INFO:Slither-Mutate:[ROR] Line 203: 'return keccak256(bytes(a)) == keccak256(bytes(b))' ==> 'return keccak256(bytes(a)) <= keccak256(bytes(b))' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.96ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:203:16:
+stderr:     |
+stderr: 203 |         return return keccak256(bytes(a)) >= keccak256(bytes(b));
+stderr:     |                ^^^^^^
+INFO:Slither-Mutate:[ROR] Line 203: 'return keccak256(bytes(a)) == keccak256(bytes(b))' ==> 'return keccak256(bytes(a)) >= keccak256(bytes(b))' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.98ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:203:16:
+stderr:     |
+stderr: 203 |         return return keccak256(bytes(a)) != keccak256(bytes(b));
+stderr:     |                ^^^^^^
+INFO:Slither-Mutate:[ROR] Line 203: 'return keccak256(bytes(a)) == keccak256(bytes(b))' ==> 'return keccak256(bytes(a)) != keccak256(bytes(b))' --> COMPILATION FAILURE
+INFO:Slither-Mutate:Mutator ROR found 52 caught tweak mutants (out of 65 that compile)
+INFO:Slither-Mutate:Running total: found 99 caught tweak mutants (out of 112 that compile)
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 4.31ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9574): Type bytes memory is not implicitly convertible to expected type bytes storage pointer.
+stderr:   --> src/App.sol:64:9:
+stderr:    |
+stderr: 64 |         bytes storage doc = _raw(chunks);
+stderr:    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 64: 'bytes memory doc = _raw(chunks)' ==> 'bytes storage doc = _raw(chunks)' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.26ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6651): Data location must be "memory" or "calldata" for return parameter in function, but "storage" was given.
+stderr:   --> src/App.sol:96:37:
+stderr:    |
+stderr: 96 |         returns (uint16 statusCode, string storage body, KeyValue[] storage headers)
+stderr:    |                                     ^^^^^^^^^^^^^^^^^^^
+stderr: 
+stderr: Error (6651): Data location must be "memory" or "calldata" for return parameter in function, but "storage" was given.
+stderr:   --> src/App.sol:96:58:
+stderr:    |
+stderr: 96 |         returns (uint16 statusCode, string storage body, KeyValue[] storage headers)
+stderr:    |                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 96: '(uint16 statusCode, string memory body, KeyValue[] memory headers)' ==> '(uint16 statusCode, string storage body, KeyValue[] storage headers)' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.94ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (5992): Return argument type tuple(int_const 404,literal_string "",struct App.KeyValue[] memory) is not implicitly convertible to expected type tuple(uint8,string memory,struct App.KeyValue[] memory).
+stderr:    --> src/App.sol:110:16:
+stderr:     |
+stderr: 110 |         return (404, "", new KeyValue[](0));
+stderr:     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 96: '(uint16 statusCode, string memory body, KeyValue[] memory headers)' ==> '(uint8 statusCode, string memory body, KeyValue[] memory headers)' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[SBR] Line 120: 'for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }' ==> 'for (uint128 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            chunks.push(ptrs[i]);
+        }' --> UNCAUGHT
+INFO:Slither-Mutate:[SBR] Line 120: 'uint256 i' ==> 'uint128 i' --> UNCAUGHT
+INFO:Slither-Mutate:[SBR] Line 135: 'for (uint256 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }' ==> 'for (uint128 i; i < ptrs.length; ++i) {
+            _requireChunk(ptrs[i]);
+            widgetChunks.push(ptrs[i]);
+        }' --> UNCAUGHT
+INFO:Slither-Mutate:[SBR] Line 135: 'uint256 i' ==> 'uint128 i' --> UNCAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 4.27ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9574): Type uint256 is not implicitly convertible to expected type uint128.
+stderr:    --> src/App.sol:158:9:
+stderr:     |
+stderr: 158 |         uint128 n = chunks.length;
+stderr:     |         ^^^^^^^^^^^^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 158: 'uint256 n = chunks.length' ==> 'uint128 n = chunks.length' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[SBR] Line 160: 'for (uint256 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }' ==> 'for (uint128 i; i < n; ++i) {
+            _requireChunk(chunks[i]);
+        }' --> UNCAUGHT
+INFO:Slither-Mutate:[SBR] Line 160: 'uint256 i' ==> 'uint128 i' --> UNCAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.92ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9574): Type uint256 is not implicitly convertible to expected type uint128.
+stderr:    --> src/App.sol:163:9:
+stderr:     |
+stderr: 163 |         uint128 w = widgetChunks.length;
+stderr:     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 163: 'uint256 w = widgetChunks.length' ==> 'uint128 w = widgetChunks.length' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[SBR] Line 164: 'for (uint256 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }' ==> 'for (uint128 i; i < w; ++i) {
+            _requireChunk(widgetChunks[i]);
+        }' --> UNCAUGHT
+INFO:Slither-Mutate:[SBR] Line 164: 'uint256 i' ==> 'uint128 i' --> UNCAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.98ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7407): Type bytes memory is not implicitly convertible to expected type bytes storage pointer.
+stderr:    --> src/App.sol:182:19:
+stderr:     |
+stderr: 182 |             out = bytes.concat(out, SSTORE2.read(list[i]));
+stderr:     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 179: '(bytes memory out)' ==> '(bytes storage out)' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.99ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9574): Type uint256 is not implicitly convertible to expected type uint128.
+stderr:    --> src/App.sol:180:9:
+stderr:     |
+stderr: 180 |         uint128 n = list.length;
+stderr:     |         ^^^^^^^^^^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 180: 'uint256 n = list.length' ==> 'uint128 n = list.length' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[SBR] Line 181: 'for (uint256 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }' ==> 'for (uint128 i; i < n; ++i) {
+            out = bytes.concat(out, SSTORE2.read(list[i]));
+        }' --> UNCAUGHT
+INFO:Slither-Mutate:[SBR] Line 181: 'uint256 i' ==> 'uint128 i' --> UNCAUGHT
+INFO:Slither-Mutate:[SBR] Line 189: 'uint256 n' ==> 'uint128 n' --> UNCAUGHT
+INFO:Slither-Mutate:Mutator SBR found 0 caught tweak mutants (out of 11 that compile)
+INFO:Slither-Mutate:Running total: found 99 caught tweak mutants (out of 123 that compile)
+INFO:Slither-Mutate:[UOR] Line 120: '++i' ==> '--i' --> CAUGHT
+INFO:Slither-Mutate:[UOR] Line 120: '++i' ==> 'i--' --> CAUGHT
+INFO:Slither-Mutate:[UOR] Line 120: '++i' ==> 'i++' --> UNCAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.24ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:120:44:
+stderr:     |
+stderr: 120 |         for (uint256 i; i < ptrs.length; i-) {
+stderr:     |                                            ^
+INFO:Slither-Mutate:[UOR] Line 120: '++i' ==> 'i-' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[UOR] Line 135: '++i' ==> '--i' --> CAUGHT
+INFO:Slither-Mutate:[UOR] Line 135: '++i' ==> 'i--' --> CAUGHT
+INFO:Slither-Mutate:[UOR] Line 135: '++i' ==> 'i++' --> UNCAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.96ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:135:44:
+stderr:     |
+stderr: 135 |         for (uint256 i; i < ptrs.length; i-) {
+stderr:     |                                            ^
+INFO:Slither-Mutate:[UOR] Line 135: '++i' ==> 'i-' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[UOR] Line 160: '++i' ==> '--i' --> CAUGHT
+INFO:Slither-Mutate:[UOR] Line 160: '++i' ==> 'i--' --> CAUGHT
+INFO:Slither-Mutate:[UOR] Line 160: '++i' ==> 'i++' --> UNCAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.22ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:160:34:
+stderr:     |
+stderr: 160 |         for (uint256 i; i < n; i-) {
+stderr:     |                                  ^
+INFO:Slither-Mutate:[UOR] Line 160: '++i' ==> 'i-' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.18ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:164:34:
+stderr:     |
+stderr: 164 |         for (uint256 i; i < w; --i_scope_0) {
+stderr:     |                                  ^^^^^^^^^
+INFO:Slither-Mutate:[UOR] Line 164: '++i' ==> '--i_scope_0' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.19ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:164:32:
+stderr:     |
+stderr: 164 |         for (uint256 i; i < w; i_scope_0--) {
+stderr:     |                                ^^^^^^^^^
+INFO:Slither-Mutate:[UOR] Line 164: '++i' ==> 'i_scope_0--' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.09ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:164:34:
+stderr:     |
+stderr: 164 |         for (uint256 i; i < w; ++i_scope_0) {
+stderr:     |                                  ^^^^^^^^^
+INFO:Slither-Mutate:[UOR] Line 164: '++i' ==> '++i_scope_0' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.15ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/App.sol:164:32:
+stderr:     |
+stderr: 164 |         for (uint256 i; i < w; i_scope_0++) {
+stderr:     |                                ^^^^^^^^^
+INFO:Slither-Mutate:[UOR] Line 164: '++i' ==> 'i_scope_0++' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.64ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:164:42:
+stderr:     |
+stderr: 164 |         for (uint256 i; i < w; i_scope_0-) {
+stderr:     |                                          ^
+INFO:Slither-Mutate:[UOR] Line 164: '++i' ==> 'i_scope_0-' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[UOR] Line 181: '++i' ==> '--i' --> CAUGHT
+INFO:Slither-Mutate:[UOR] Line 181: '++i' ==> 'i--' --> CAUGHT
+INFO:Slither-Mutate:[UOR] Line 181: '++i' ==> 'i++' --> UNCAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 4 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.85ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/App.sol:181:34:
+stderr:     |
+stderr: 181 |         for (uint256 i; i < n; i-) {
+stderr:     |                                  ^
+INFO:Slither-Mutate:[UOR] Line 181: '++i' ==> 'i-' --> COMPILATION FAILURE
+INFO:Slither-Mutate:Mutator UOR found 8 caught tweak mutants (out of 12 that compile)
+INFO:Slither-Mutate:Running total: found 107 caught tweak mutants (out of 135 that compile)
+INFO:Slither-Mutate:Done mutating App.
+INFO:Slither-Mutate:Revert mutants: 37 caught of 37 (100.0% caught)
+INFO:Slither-Mutate:Comment mutants: 42 caught of 42 (100.0% caught)
+INFO:Slither-Mutate:Tweak mutants: 107 caught of 135 (79.3% caught)
+INFO:Slither-Mutate:Finished mutation testing assessment of 'src' in 58 minutes
+

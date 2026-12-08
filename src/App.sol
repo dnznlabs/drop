@@ -44,6 +44,9 @@ contract App is Ownable {
     ///      `html()` serves. EIP-3541 means no deployed contract begins with `0xef`, and `SSTORE2.read`
     ///      discards byte 0, so a pointer that fails this check could never have been read correctly.
     error ForeignChunk(address ptr);
+    /// @dev A chunk holding no bytes: only the `STOP` prefix `SSTORE2.write` adds. A document of
+    ///      such chunks is empty, and `lock()` would freeze it so.
+    error EmptyChunk(address ptr);
     /// @dev No pointers at all: `html()` would return an empty document.
     error EmptyDocument();
 
@@ -107,16 +110,9 @@ contract App is Ownable {
         return (404, "", new KeyValue[](0));
     }
 
-    /// @notice Store one chunk (<= 24,575 bytes) and append its pointer.
-    function addChunk(bytes calldata data) external onlyOwner returns (address ptr) {
-        if (locked) revert Locked();
-        ptr = SSTORE2.write(data);
-        chunks.push(ptr);
-        emit ChunksSet(chunks.length, gzipped);
-    }
-
-    /// @notice Replace the whole pointer list (reuse already-deployed chunks, reorder, or reset).
-    /// @dev These pointers arrive from calldata, unlike `addChunk`'s, so each must hold code.
+    /// @notice Replace the whole pointer list. The chunks are written first, by anyone, with
+    ///         `SSTORE2.write`, so nothing served moves until this one call.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
     function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
         if (locked) revert Locked();
         if (ptrs.length == 0) revert EmptyDocument();
@@ -129,16 +125,9 @@ contract App is Ownable {
         emit ChunksSet(ptrs.length, gzipped_);
     }
 
-    /// @notice Store one widget chunk (<= 24,575 bytes) and append its pointer.
-    function addWidgetChunk(bytes calldata data) external onlyOwner returns (address ptr) {
-        if (locked) revert Locked();
-        ptr = SSTORE2.write(data);
-        widgetChunks.push(ptr);
-        emit WidgetChunksSet(widgetChunks.length);
-    }
-
-    /// @notice Replace the whole widget pointer list. No gzip flag: the widget is always raw.
-    /// @dev These pointers arrive from calldata, unlike `addWidgetChunk`'s, so each must hold code.
+    /// @notice Replace the whole widget pointer list, written beforehand as the dapp's are. No gzip
+    ///         flag: the widget is always raw.
+    /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
     function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
         if (locked) revert Locked();
         if (ptrs.length == 0) revert EmptyDocument();
@@ -194,7 +183,8 @@ contract App is Ownable {
         }
     }
 
-    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: non-empty code whose first byte is 0x00.
+    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+    ///      least one byte after it.
     function _requireChunk(address ptr) private view {
         uint256 n;
         bytes32 first;
@@ -206,6 +196,7 @@ contract App is Ownable {
         }
         if (n == 0) revert CodelessChunk(ptr);
         if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
     }
 
     function _eq(string memory a, string memory b) private pure returns (bool) {

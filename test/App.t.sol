@@ -2,8 +2,10 @@
 pragma solidity ^0.8.26;
 
 import {Test, Vm} from "forge-std/Test.sol";
+import {VmSafe} from "forge-std/Vm.sol";
 import {App} from "../src/App.sol";
 import {LibString} from "solady/utils/LibString.sol";
+import {SSTORE2} from "solady/utils/SSTORE2.sol";
 
 contract AppTest is Test {
     /// @dev ERC-6944's `resolveMode` value, as `App.resolveMode()` returns it. Declared rather
@@ -18,10 +20,41 @@ contract AppTest is Test {
         app = new App(owner, "v0.1");
     }
 
+    /// @dev Appends one chunk the way the upload does: written outside `App` with `SSTORE2.write`,
+    ///      then the whole list handed to `setChunks` with the flag unchanged. Pranks as the owner
+    ///      unless the caller already holds a `startPrank`.
+    function _add(bytes memory data) internal returns (address ptr) {
+        ptr = SSTORE2.write(data);
+        uint256 n = app.chunkCount();
+        address[] memory ptrs = new address[](n + 1);
+        for (uint256 i; i < n; ++i) {
+            ptrs[i] = app.chunks(i);
+        }
+        ptrs[n] = ptr;
+        bool gz = app.gzipped();
+        (VmSafe.CallerMode mode,,) = vm.readCallers();
+        if (mode == VmSafe.CallerMode.None) vm.prank(owner);
+        app.setChunks(ptrs, gz);
+    }
+
+    /// @dev `_add` for the widget's list.
+    function _addWidget(bytes memory data) internal returns (address ptr) {
+        ptr = SSTORE2.write(data);
+        uint256 n = app.widgetChunkCount();
+        address[] memory ptrs = new address[](n + 1);
+        for (uint256 i; i < n; ++i) {
+            ptrs[i] = app.widgetChunks(i);
+        }
+        ptrs[n] = ptr;
+        (VmSafe.CallerMode mode,,) = vm.readCallers();
+        if (mode == VmSafe.CallerMode.None) vm.prank(owner);
+        app.setWidgetChunks(ptrs);
+    }
+
     function test_rawChunksConcat() public {
         vm.startPrank(owner);
-        app.addChunk("<!DOCTYPE html><p>d");
-        app.addChunk("oc</p>");
+        _add("<!DOCTYPE html><p>d");
+        _add("oc</p>");
         vm.stopPrank();
         assertEq(app.html(), "<!DOCTYPE html><p>doc</p>");
         assertEq(app.chunkCount(), 2);
@@ -34,7 +67,7 @@ contract AppTest is Test {
     ///      byte comparison catches a drift here. A deliberate change to `html()` updates this literal.
     function test_gzipBootstrap() public {
         vm.startPrank(owner);
-        address p = app.addChunk(hex"1f8b0800");
+        address p = _add(hex"1f8b0800");
         address[] memory ptrs = new address[](1);
         ptrs[0] = p;
         app.setChunks(ptrs, true);
@@ -62,8 +95,7 @@ contract AppTest is Test {
     /// @dev `gzipped` false is the other half of the branch and shares no code with the bootstrap:
     ///      the chunks come back verbatim, so nothing can wrap or escape them.
     function test_uncompressedBranchEmitsNoBootstrap() public {
-        vm.prank(owner);
-        app.addChunk("<!DOCTYPE html><p>x</p>");
+        _add("<!DOCTYPE html><p>x</p>");
         string memory h = app.html();
         assertEq(h, "<!DOCTYPE html><p>x</p>");
         assertFalse(LibString.contains(h, "DecompressionStream"));
@@ -71,8 +103,7 @@ contract AppTest is Test {
     }
 
     function test_requestRoot() public {
-        vm.prank(owner);
-        app.addChunk("<p>x</p>");
+        _add("<p>x</p>");
         string[] memory res = new string[](0);
         App.KeyValue[] memory params = new App.KeyValue[](0);
         (uint16 code, string memory body, App.KeyValue[] memory hdr) = app.request(res, params);
@@ -91,19 +122,22 @@ contract AppTest is Test {
 
     function test_lock() public {
         vm.startPrank(owner);
-        app.addChunk("a");
+        _add("a");
         app.lock();
-        vm.expectRevert(App.Locked.selector);
-        app.addChunk("b");
         vm.expectRevert(App.Locked.selector);
         app.setVersion("v0.2");
         vm.stopPrank();
         assertEq(app.version(), "v0.1");
     }
 
+    /// @dev The pointer is a real chunk, so the caller is the only thing the call can fail on.
     function test_onlyOwner() public {
+        address[] memory ptrs = new address[](1);
+        ptrs[0] = SSTORE2.write("a");
         vm.expectRevert();
-        app.addChunk("a");
+        app.setChunks(ptrs, false);
+        vm.expectRevert();
+        app.setWidgetChunks(ptrs);
     }
 
     /// @dev `setChunks` takes its pointers from calldata, so a codeless address is reachable by an
@@ -124,7 +158,7 @@ contract AppTest is Test {
     ///      push loop, and a check that only read `ptrs[0]` would pass the test above unchanged.
     function test_setChunksRejectsCodelessPointerAmongValidOnes() public {
         vm.startPrank(owner);
-        address good = app.addChunk("<p>x</p>");
+        address good = _add("<p>x</p>");
         address codeless = makeAddr("codeless2");
         address[] memory ptrs = new address[](3);
         ptrs[0] = good;
@@ -176,13 +210,13 @@ contract AppTest is Test {
     }
 
     /// @dev The positive control for both `setChunks` guards: a well-formed pointer list still goes
-    ///      through, and the document it produces is byte-identical to the one `addChunk` served
-    ///      before the pointers were re-set. Without this, a guard that rejected everything would
+    ///      through, and the document it produces is byte-identical to the one served before the
+    ///      pointers were re-set. Without this, a guard that rejected everything would
     ///      pass every test above.
     function test_setChunksAcceptsValidPointers() public {
         vm.startPrank(owner);
-        address a = app.addChunk("<!DOCTYPE html><p>d");
-        address b = app.addChunk("oc</p>");
+        address a = _add("<!DOCTYPE html><p>d");
+        address b = _add("oc</p>");
         string memory docBefore = app.html();
         address[] memory ptrs = new address[](2);
         ptrs[0] = a;
@@ -199,7 +233,7 @@ contract AppTest is Test {
     ///      `vm.etch`: that is what an unreachable guard is for, and the test says so out loud.
     function test_lockRejectsCodelessPointer() public {
         vm.startPrank(owner);
-        address ptr = app.addChunk("<p>x</p>");
+        address ptr = _add("<p>x</p>");
         assertGt(ptr.code.length, 0);
         vm.etch(ptr, "");
         assertEq(ptr.code.length, 0);
@@ -215,7 +249,7 @@ contract AppTest is Test {
     ///      `test_lockRejectsCodelessPointer`, one step less destructive — the pointer still has code.
     function test_lockRejectsDelegationDesignator() public {
         vm.startPrank(owner);
-        address ptr = app.addChunk("<p>x</p>");
+        address ptr = _add("<p>x</p>");
         assertGt(ptr.code.length, 0);
         vm.etch(ptr, abi.encodePacked(hex"ef0100", address(app)));
         assertEq(ptr.code.length, 23);
@@ -243,6 +277,47 @@ contract AppTest is Test {
         assertFalse(app.locked());
     }
 
+    /// @dev An empty write is a chunk of the `STOP` prefix and nothing else. A document of them is
+    ///      empty, so neither door takes one. The list is left as it was.
+    function test_bothDoorsRejectAnEmptyChunk() public {
+        address empty = SSTORE2.write("");
+        assertEq(empty.code.length, 1);
+        address[] memory ptrs = new address[](1);
+        ptrs[0] = empty;
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.EmptyChunk.selector, empty));
+        app.setChunks(ptrs, false);
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.EmptyChunk.selector, empty));
+        app.setWidgetChunks(ptrs);
+
+        address ptr = _add("<p>x</p>");
+        vm.etch(ptr, hex"00");
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.EmptyChunk.selector, ptr));
+        app.lock();
+        assertFalse(app.locked());
+    }
+
+    /// @dev The same door over the widget's list: `lock()` re-checks both.
+    function test_lockRejectsAnEmptyWidgetChunk() public {
+        _add("<p>x</p>");
+        address w = _addWidget("(function(){})();");
+        vm.etch(w, hex"00");
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.EmptyChunk.selector, w));
+        app.lock();
+        assertFalse(app.locked());
+    }
+
+    /// @dev The one-byte chunk is the smallest the guard must still admit: it is not off by one.
+    function test_aOneByteChunkIsADocument() public {
+        _add("a");
+        vm.prank(owner);
+        app.lock();
+        assertEq(app.html(), "a");
+    }
+
     /// @dev Locking a document with no chunks at all freezes `html()` returning "" forever.
     function test_lockRejectsEmptyDocument() public {
         assertEq(app.chunkCount(), 0);
@@ -256,7 +331,7 @@ contract AppTest is Test {
     ///      `html()` is unchanged across the lock.
     function test_lockAcceptsReadableDocument() public {
         vm.startPrank(owner);
-        app.addChunk("<p>x</p>");
+        _add("<p>x</p>");
         string memory docBefore = app.html();
         app.lock();
         vm.stopPrank();
@@ -270,9 +345,9 @@ contract AppTest is Test {
     ///      widget as text/html would make the script tag inert, so the value is pinned whole.
     function test_requestWidget() public {
         vm.startPrank(owner);
-        app.addChunk("<p>x</p>");
-        app.addWidgetChunk("(function(){");
-        app.addWidgetChunk("})();");
+        _add("<p>x</p>");
+        _addWidget("(function(){");
+        _addWidget("})();");
         vm.stopPrank();
         assertEq(app.widget(), "(function(){})();");
         assertEq(app.widgetChunkCount(), 2);
@@ -291,8 +366,7 @@ contract AppTest is Test {
     ///      widget path is a plain 404 and the root is untouched. This is the state every deploy
     ///      passes through between `setChunks` and `setWidgetChunks`.
     function test_requestWidgetAbsent() public {
-        vm.prank(owner);
-        app.addChunk("<p>x</p>");
+        _add("<p>x</p>");
         assertEq(app.widgetChunkCount(), 0);
         string[] memory res = new string[](1);
         res[0] = "widget.js";
@@ -312,11 +386,11 @@ contract AppTest is Test {
     ///      dapp beside it is wrapped — the one configuration where a shared code path would show.
     function test_widgetIsNeverWrapped() public {
         vm.startPrank(owner);
-        address p = app.addChunk(hex"1f8b0800");
+        address p = _add(hex"1f8b0800");
         address[] memory ptrs = new address[](1);
         ptrs[0] = p;
         app.setChunks(ptrs, true);
-        app.addWidgetChunk("(function(){'use strict'})();");
+        _addWidget("(function(){'use strict'})();");
         vm.stopPrank();
         assertTrue(app.gzipped());
         assertTrue(LibString.contains(app.html(), "DecompressionStream"));
@@ -334,11 +408,9 @@ contract AppTest is Test {
     ///      widget, or a locked `App` would still be rewritable through the second resource.
     function test_lockCoversWidget() public {
         vm.startPrank(owner);
-        address w = app.addWidgetChunk("(function(){})();");
-        app.addChunk("<p>x</p>");
+        address w = _addWidget("(function(){})();");
+        _add("<p>x</p>");
         app.lock();
-        vm.expectRevert(App.Locked.selector);
-        app.addWidgetChunk("x");
         address[] memory ptrs = new address[](1);
         ptrs[0] = w;
         vm.expectRevert(App.Locked.selector);
@@ -352,8 +424,8 @@ contract AppTest is Test {
     ///      door rather than being frozen behind it. `vm.etch` is the only way in.
     function test_lockRejectsCodelessWidgetPointer() public {
         vm.startPrank(owner);
-        app.addChunk("<p>x</p>");
-        address ptr = app.addWidgetChunk("(function(){})();");
+        _add("<p>x</p>");
+        address ptr = _addWidget("(function(){})();");
         assertGt(ptr.code.length, 0);
         vm.etch(ptr, "");
         assertEq(ptr.code.length, 0);
@@ -368,7 +440,7 @@ contract AppTest is Test {
     ///      unlockable, and nothing above would fail.
     function test_lockAcceptsDappWithoutWidget() public {
         vm.startPrank(owner);
-        app.addChunk("<p>x</p>");
+        _add("<p>x</p>");
         assertEq(app.widgetChunkCount(), 0);
         app.lock();
         vm.stopPrank();
@@ -414,12 +486,12 @@ contract AppTest is Test {
     }
 
     /// @dev The positive control for both `setWidgetChunks` guards: a well-formed list goes through
-    ///      and the widget it produces is byte-identical to the one `addWidgetChunk` served before the
-    ///      pointers were re-set. Without it a guard that rejected everything would pass the two above.
+    ///      and the widget it produces is byte-identical to the one served before the pointers
+    ///      were re-set. Without it a guard that rejected everything would pass the two above.
     function test_setWidgetChunksAcceptsValidPointers() public {
         vm.startPrank(owner);
-        address a = app.addWidgetChunk("(function(){");
-        address b = app.addWidgetChunk("})();");
+        address a = _addWidget("(function(){");
+        address b = _addWidget("})();");
         string memory widgetBefore = app.widget();
         address[] memory ptrs = new address[](2);
         ptrs[0] = a;
@@ -438,7 +510,7 @@ contract AppTest is Test {
     // one-line reason instead of a test.
     // ---------------------------------------------------------------------------------------------
 
-    /// @notice `setChunks` after `lock()` reverts. `test_lock` pinned that door for `addChunk` and
+    /// @notice `setChunks` after `lock()` reverts. `test_lock` pinned that door for
     /// `setVersion`, and `test_lockCoversWidget` for the widget pair, but not for `setChunks` — the
     /// one mutator that can replace the whole document in a single call.
     /// @dev Found by the m05-t01b mutation campaign: forcing `setChunks`'s `locked` to `false`
@@ -448,7 +520,7 @@ contract AppTest is Test {
     function test_setChunksRevertsWhenLocked() public {
         // Arrange — a locked App whose document is readable, which is what `lock()` guarantees.
         vm.startPrank(owner);
-        address kept = app.addChunk("<!DOCTYPE html><p>locked</p>");
+        address kept = _add("<!DOCTYPE html><p>locked</p>");
         app.lock();
         assertTrue(app.locked());
         // A pointer that is itself valid, so the lock is the only thing the call can fail on.
@@ -495,8 +567,8 @@ contract AppTest is Test {
     function test_multiSegmentWidgetPathIs404() public {
         // Arrange — a widget that really is servable at its own one-element path.
         vm.startPrank(owner);
-        app.addChunk("<p>x</p>");
-        app.addWidgetChunk("(function(){})();");
+        _add("<p>x</p>");
+        _addWidget("(function(){})();");
         vm.stopPrank();
         App.KeyValue[] memory params = new App.KeyValue[](0);
         string[] memory one = new string[](1);
@@ -520,42 +592,26 @@ contract AppTest is Test {
         assertEq(code, 404, "a two-segment index.html is not the root");
     }
 
-    /// @notice The four document mutators and `lock()` log what they did. `App`'s deploy runbook
+    /// @notice The two document setters and `lock()` log what they did. `App`'s deploy runbook
     /// reads progress from these events, so an emission removed in silence is a deploy nobody can
     /// follow.
-    /// @dev Found by the m05-t01b campaign: five `[CR]` survivors, one per emission — `:115`,
-    /// `:129`, `:137`, `:150` and `:179` — the suite holding no assertion on any of them. The counts
-    /// in the arguments are asserted, not just the topic: `addChunk` logs the list length after the
-    /// push and `setChunks` the length it was given, which are different expressions of the same
-    /// number and the mutation campaign cannot tell apart.
+    /// @dev Found by `rake`'s m05-t01b campaign as one `[CR]` survivor per emission, the suite
+    /// holding no assertion on any of them. The counts and the flag in the arguments are asserted,
+    /// not just the topic.
     function test_documentMutatorsEmitTheirCounts() public {
+        address[] memory ptrs = new address[](2);
+        ptrs[0] = SSTORE2.write("<!DOCTYPE html><p>a</p>");
+        ptrs[1] = SSTORE2.write("<p>b</p>");
+        address[] memory widgetPtrs = new address[](1);
+        widgetPtrs[0] = SSTORE2.write("(function(){})();");
         vm.startPrank(owner);
 
-        // addChunk — the running count, after the push, and the current gzip flag.
-        vm.expectEmit(false, false, false, true, address(app));
-        emit App.ChunksSet(1, false);
-        address first = app.addChunk("<!DOCTYPE html><p>a</p>");
-
-        vm.expectEmit(false, false, false, true, address(app));
-        emit App.ChunksSet(2, false);
-        address second = app.addChunk("<p>b</p>");
-
         // setChunks — the length of the list it was handed, and the flag it was handed.
-        address[] memory ptrs = new address[](2);
-        ptrs[0] = first;
-        ptrs[1] = second;
         vm.expectEmit(false, false, false, true, address(app));
         emit App.ChunksSet(2, true);
         app.setChunks(ptrs, true);
 
-        // addWidgetChunk — the widget list's own count, with no flag.
-        vm.expectEmit(false, false, false, true, address(app));
-        emit App.WidgetChunksSet(1);
-        address w = app.addWidgetChunk("(function(){})();");
-
         // setWidgetChunks — the length of the list it was handed.
-        address[] memory widgetPtrs = new address[](1);
-        widgetPtrs[0] = w;
         vm.expectEmit(false, false, false, true, address(app));
         emit App.WidgetChunksSet(1);
         app.setWidgetChunks(widgetPtrs);

@@ -2,11 +2,14 @@
 pragma solidity ^0.8.26;
 
 import {Script, console} from "forge-std/Script.sol";
+import {SSTORE2} from "solady/utils/SSTORE2.sol";
 import {App} from "../../src/App.sol";
 
 /// Uploads both documents as SSTORE2 chunks and points App at them: app/dist/index.html.gz (or
 /// index.html) as the dapp, app/dist/widget.js as the widget, which is never gzipped.
-/// Rake's at a5ab262, the chunk-size constant aside.
+/// Rake's at a5ab262, the chunk-size constant aside, until decision 41: the chunks are written by the
+/// broadcaster, outside `App`, so nothing `App` serves moves until its setter, and a run that stops
+/// part-way leaves the old document up. The broadcaster has to own `App` for the two setters.
 /// forge script scripts/forge/Chunks.s.sol --rpc-url $RPC --broadcast
 /// env: APP (App address), GZIP (default true)
 /// Needs read access to ./app/dist in foundry.toml `fs_permissions`.
@@ -24,9 +27,9 @@ contract Chunks is Script {
         bytes memory widget = vm.readFileBinary("app/dist/widget.js");
 
         vm.startBroadcast();
-        address[] memory ptrs = _upload(data, app.addChunk, "chunk");
+        address[] memory ptrs = _upload(data, "chunk");
         app.setChunks(ptrs, gz);
-        address[] memory widgetPtrs = _upload(widget, app.addWidgetChunk, "widget chunk");
+        address[] memory widgetPtrs = _upload(widget, "widget chunk");
         app.setWidgetChunks(widgetPtrs);
         vm.stopBroadcast();
 
@@ -34,11 +37,9 @@ contract Chunks is Script {
         console.log("widget bytes", bytes(app.widget()).length);
     }
 
-    /// Cuts `data` into MAX_CHUNK pieces, stores each through `add`, and returns the pointers in order.
-    function _upload(bytes memory data, function(bytes memory) external returns (address) add, string memory label)
-        internal
-        returns (address[] memory ptrs)
-    {
+    /// Cuts `data` into MAX_CHUNK pieces, writes each as one contract creation by the caller, and
+    /// returns the pointers in order.
+    function _upload(bytes memory data, string memory label) internal returns (address[] memory ptrs) {
         uint256 n = (data.length + MAX_CHUNK - 1) / MAX_CHUNK;
         ptrs = new address[](n);
         for (uint256 i; i < n; ++i) {
@@ -48,7 +49,7 @@ contract Chunks is Script {
             for (uint256 j; j < part.length; ++j) {
                 part[j] = data[start + j];
             }
-            ptrs[i] = add(part);
+            ptrs[i] = SSTORE2.write(part);
             console.log(label, i, ptrs[i]);
         }
     }
