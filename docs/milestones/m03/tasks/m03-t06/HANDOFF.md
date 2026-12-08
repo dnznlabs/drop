@@ -75,7 +75,7 @@ The sources are `shared`'s `templates/onchain-dapp/files/` at `c2c9a14`: `script
 template. The ported tool and `NONDEV_DIST` refuse a dev bundle or another chain's by reading it, and
 Drop's build wrote nothing they could read. It changes no byte of the page or the widget.
 
-**Proposed back to `shared`** as an issue, linked from the PR: the widget's list for the template,
+**Proposed back to `shared`** as dnznlabs/shared#67: the widget's list for the template,
 and the `batch` form wherever an `App` serves more than one document.
 
 ## Deviations
