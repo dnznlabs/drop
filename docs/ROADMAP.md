@@ -294,6 +294,45 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
 37. **An ETH claim keeps no gas cap.** M03's D2, taken by default on 2026-12-06 when m03-t01 was
     planned; decision 21 stands. m03-t01 records what a Safe and a vault clone need in
     `SECURITY.md`. A figure that argues for a cap is a finding and is ruled on its own.
+38. **`FACTORY_SALT` and `APP_SALT` are mined for a vanity prefix: `0x00d7…` for `DropFactory`,
+    `0x00a3…` for `App`.** M03's D3, ruled by Denizen on 2026-12-07 in Telegram: he is not much
+    concerned about vanity, wants what `rake` did, and accepted the architect's proposed pair.
+    `rake` decision 37 is the method — `cast create2 --starts-with <hex>` against the final
+    init-code hash, `0x00` plus four hex digits, the family the vaults use (`0x00b6…` treasury,
+    `0x00c0…` ops). **The prefixes are Drop's own and deliberately not Rake's.** Rake's live
+    mainnet pair is `0x00D19609f2349d4160D2BaBAf46b0Cd1eC6d7f8E` and
+    `0x00a9F390A6010d045e0d34856048DdD6910d25BA`; reusing `00d1` and `00a9` would give two
+    different org contracts the same truncated form every wallet and explorer shows, and in `App`'s
+    case two contracts with the same name. That fallback, which this milestone's D3 row originally
+    carried, is withdrawn. A mined salt is tied to one bytecode, so both are mined once in m03-t06
+    after `src/` is final and before M04's first broadcast; any later `src/` byte mines again, which
+    decision 14 makes a new factory anyway. Rake measured the mining at **2.4 ms per salt**, so cost
+    is not a consideration. Rejected: zero salts, which gain nothing and leave the house style.
+39. **The DNZN Ops vault owns `App`.** The precondition D3 did not name, surfaced by the architect
+    on 2026-12-07 and ruled by Denizen the same day in Telegram. The vault is
+    `0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790`, `rake`'s and `state-collection`'s owner, measured
+    on Ethereum that day at `threshold()` **2** of `ownerCount()` **4**. *His message named "the
+    dnzn ops vault" and gave the last four digits `5199`, which belong to a different contract:*
+    `0xB611Ff193DA8Fa9391C0A3DAa29C3c9a0F4D5199` is Rake's DNZN fund distribution, whose own
+    `owner()` measured as the vault above on the same read. Both are 45-byte minimal proxies, so a
+    code-length check cannot tell them apart. The name is taken over the digits and recorded as the
+    vault; **a one-word correction from the Product Owner reverses this row.** Why it matters
+    beyond bookkeeping: `App`'s address depends on `OWNER` and `APP_VERSION` as well as `APP_SALT`
+    (`scripts/forge/DeployApp.s.sol`; `rake` `RUNBOOK.md` § 1f), so the owner is inside the init
+    code `APP_SALT` is mined against — the wrong address here is a wrong salt, a wrong `App`
+    address, and after M04's first broadcast a one-way door. `APP_VERSION` is `v1.0` (decision 30).
+    Decision 13 is untouched: it names the Ops multisig as the owner passed to `create`, which is a
+    drop's owner, not `App`'s.
+40. **DNZN's first drop takes salt `…0001`.** M03's D4, on its default on 2026-12-07, which is also
+    the architect's recommendation and what Denizen's message of that day accepted. Nothing is
+    mined: `DropFactory.create` requires `uint256(salt) >> 96 == uint160(msg.sender)`, so the top 20
+    bytes are the org-wide DNZN Creator key by the code rather than by convention (decisions 11 and
+    13), and the low 12 bytes are the whole choice. `rake` did the same — `DNZN_SALT=${CREATOR}` plus
+    eleven zero bytes and a `01`, giving the unmined `0xB611Ff19…5199`. The asset, owner, deadline
+    and `strict` are passed to `init` and do not enter the address, so the address is predictable in
+    m03-t06 and those choices stay M05's. Re-asked in M04 without a default, as that milestone's
+    plan requires. Rejected: grinding the 96 free bits for a vanity drop address — the factory
+    carries the house prefix and a drop address is read from the page, not typed.
 
 ## Findings carried forward
 
