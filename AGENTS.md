@@ -318,8 +318,14 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   `SSTORE2.write`, by any key, and the owner's `setChunks` and `setWidgetChunks` point at them, so
   nothing served moves until those calls and a run that stops part-way leaves the old page up.
   Both setters and `lock()` refuse a pointer that is not a chunk, and a chunk that holds no bytes.
-  `Chunks.s.sol` writes and points in one broadcast, which needs the broadcaster to own `App`: true
-  on the dev chain, never where the vault owns it.
+  `Chunks.s.sol`'s `run()` (`make chunks`) writes and points in one broadcast, which needs the
+  broadcaster to own `App`: true on the dev chain, never where the vault owns it. There the route is
+  `shared`'s `onchain-dapp` template's at `c2c9a14`, with the widget's list added (m03-t06):
+  `make chunks-write` (`write()`, any funded key) prints `POINTERS=` and `WIDGET_POINTERS=`, each
+  signer's `make upload-calldata` checks them byte for byte against their own build and prints the
+  vault's one `batch` over both setters, and `make upload-verify` confirms it afterwards.
+  `app/build.mjs` writes `app/dist/build.json` (`chain`, `dev`) so those targets refuse a dev bundle
+  or another chain's. `RUNBOOK.md` § 2 step 4 is the procedure.
 - `make deploy` deploys `App` (`scripts/forge/DeployApp.s.sol`), builds the non-dev bundle, uploads
   it, then rebuilds the dev bundle for :3000.
 - Any change under `app/` makes the deployed documents stale until `make dapp-nodev && make chunks`.
