@@ -360,6 +360,21 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     m03-t06 and those choices stay M05's. Re-asked in M04 without a default, as that milestone's
     plan requires. Rejected: grinding the 96 free bits for a vanity drop address — the factory
     carries the house prefix and a drop address is read from the page, not typed.
+41. **`App` is constructed with the Ops vault as owner, and its document arrives in one proposal.**
+    M03's D8 ([#76](https://github.com/dnznlabs/drop/issues/76)), ruled by Denizen on 2026-12-08, in
+    session: "do what rake did". Amends decision 39 with the *when*. `OWNER` is the vault from the
+    constructor, so no single key can ever change what `App` serves, and `App`'s address depends on
+    the vault's address rather than on a deploying key that would then have to be kept for every
+    later chain. Measured that day: the vault holds 45 bytes of code and answers `threshold()` 2 on
+    all eight chains of the page's `NETWORKS`. The upload is not `rake`'s § 4a, which sends each
+    chunk's bytes through the vault: in the same message he asked for `state-collection`'s later
+    shape, where any funded key writes the chunks outside `App` and the vault signs one small call
+    that points at them. Here that call is the vault's `batch` over `setChunks` and
+    `setWidgetChunks`. `src/App.sol` does not change for it, since both setters take pointers from
+    calldata and refuse one that is not a chunk; `addChunk` and `addWidgetChunk` stay, unused. The
+    tooling is `shared`'s `onchain-dapp` template's, ported in m03-t06. Rejected: an EOA as
+    constructor owner with a transfer after the upload, which leaves a window in which one key can
+    rewrite the page and a transfer that can be forgotten.
 
 ## Findings carried forward
 

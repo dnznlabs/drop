@@ -61,15 +61,12 @@ the host PATH). Branch `m03/t06-runbook` from `origin/main`. Check hooks with
 worktree. Two anvils are needed in step 7 — run `ss -ltn` first and pick ports nobody else on this VM
 holds; another agent's `make serve` has held 8545.
 
-### Step 0 — Settle open question 1 before anything is mined
+### Step 0 — Open question 1 is ruled
 
-**Open question 1 ([#76](https://github.com/dnznlabs/drop/issues/76)) decides `App`'s constructor
-owner, and therefore `App`'s address.** Nothing in this
-task may mine `APP_SALT` or write an `App` address until it is answered, because `OWNER` is inside the
-init code the salt is mined against. Everything else in the plan is independent of it. If the answer
-is not in hand, do steps 1, 2 and 4, step 3 with `OWNER` left naming the question, the factory half
-of step 5 and step 6's items 1, 2, 5 and 7, and stop there: `App`'s salt, steps 6.3, 6.4 and 6.6's
-walk, the rehearsal and step 8 wait for it.
+**Decision 41 ([#76](https://github.com/dnznlabs/drop/issues/76), 2026-12-08): `App` is constructed
+with the Ops vault as owner**, so `OWNER` is `0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790` in every
+step and the baseline's `App` hash already assumes it. Nothing in this plan waits. The same ruling
+sets the upload's shape, which is step 6.4.
 
 ### Step 1 — Prove the scripts place through the proxy, on anvil
 
@@ -115,7 +112,7 @@ may not:
 
 - **Typed per run:** `RPC`, `CHAIN_ID`, the signer flags.
 - **Read from the decisions, never from memory:** `PROXY`
-  `0x4e59b44847b379578588920cA78FbF26c0B4956C` (decision 12); `OWNER`, per open question 1;
+  `0x4e59b44847b379578588920cA78FbF26c0B4956C` (decision 12); `OWNER`, the Ops vault (decisions 39 and 41);
   `CREATOR`, the org-wide DNZN Creator key (decisions 11 and 13) — **the runbook states the address
   and says it is unrecoverable and part of every drop address**; `APP_VERSION` `v1.0` (decision 30);
   `FACTORY_SALT` and `APP_SALT` (decision 38, step 5); `DNZN_SALT` as `${CREATOR}` followed by
@@ -188,12 +185,21 @@ In order, each ending in a read that proves it:
    `implementation()` answers the preflight's implementation; the implementation has code.
 3. **`App`**, `OWNER`, `APP_VERSION` and `APP_SALT` exported. Address equals the preflight's;
    `owner()`, `version()` and whether it is locked are read back and recorded.
-4. **The document.** `make dapp-nodev` against `CHAIN_ID`, then the chunk upload. **How this step is
-   written depends on open question 1** and it is the reason that question is step 0: every writer on
-   `App` is `onlyOwner`, so if the constructor owner is the Ops vault, `Chunks.s.sol` **cannot run as
-   a script at all** — each call reverts `Unauthorized` — and the upload is a multisig proposal
-   batch, in the shape of `rake`'s § 4a–4f. If the constructor owner is the deploying EOA, the script
-   runs and a transfer follows. Write one of the two, not a branch.
+4. **The document, in one proposal** (decision 41). `make dapp-nodev` against `CHAIN_ID`. Then
+   any funded key writes the chunks of both documents **outside `App`** with `SSTORE2.write` and
+   prints their pointers; nothing `App` serves moves, and a run that stops part-way costs only its
+   gas. Then each signer cuts the same build on their own checkout, compares every pointer's code
+   with it byte for byte and in order, and gets the one call the vault signs: its `batch` over
+   `setChunks(ptrs, true)` and `setWidgetChunks(ptrs)`, whose calldata is a few addresses. Propose,
+   sign, execute as `rake`'s § 4b and 4c; read back `html()` and `widget()` against the build.
+   `addChunk` and `addWidgetChunk` are never called. **This is not `rake`'s § 4a**, which sends each
+   chunk's bytes through the vault as its own proposal; it is `state-collection`'s later shape, and
+   `shared`'s `onchain-dapp` template carries it at `c2c9a14`: `Chunks.s.sol`'s `write()`,
+   `tools/upload-calldata.mjs` with its test, `test/Chunks.t.sol`, and the `chunks-write`,
+   `upload-calldata` and `upload-verify` targets. Port those, naming the commit in the handoff. The
+   template knows one document and Drop has two, so the port adds the widget's list to each, and
+   that addition is proposed back to `shared` in the same task. `src/App.sol` does not change: both
+   setters already take pointers from calldata and refuse one that is not a chunk.
 5. **Explorer verification, named and not run.** Which command, which key, and that it is M04's.
 6. **DNZN's `create`**, sent by the Creator key, after a `cast code` of `predict($DNZN_SALT)` comes
    back empty. Read back `snapshot()`, the owner, and the drop's `version()`.
@@ -208,7 +214,7 @@ rehearsal needed no `anvil_setCode` because anvil already carried it.
 **No real key is loaded.** With the real `OWNER` and `DNZN_SALT` (open question 2), the Ops vault has
 no code on anvil and `create` reverts unless the sender is the Creator key, so both act through
 `anvil_impersonateAccount` and `--unlocked`, funded with `anvil_setBalance`. That proves the
-addresses and the calls. Under #76 (a) it does not prove the vault's propose, sign and execute, and
+addresses and the calls. It does not prove the vault's propose, sign and execute, and
 the record says so in as many words rather than leaving the reader to infer it. Walk the runbook start to
 finish on both. What must hold, and these are the criterion's words, not a paraphrase:
 
@@ -258,10 +264,15 @@ with what it changed. PR `docs(m03): the runbook, rehearsed on two anvils`.
    `app/src/index.html` at the branch head rather than from the eight listed in this plan — each
    naming the `cast code` command and pointing at the 69 expected bytes.
 7. The section that writes the per-chain checks states that performing them is M04's.
-8. `git diff --stat $(git merge-base origin/main HEAD) -- src/ test/ .gas-snapshot` is empty.
-   `forge build --force` prints no warning, `forge test` passes at the merge-base's count,
+8. `git diff --stat $(git merge-base origin/main HEAD) -- src/` is empty. Under `test/` and in
+   `.gas-snapshot` the only change is step 6.4's ported upload tests and their rows.
+   `forge build --force` prints no warning, `forge test` passes at the merge-base's count plus
+   those tests,
    `forge fmt --check`, `forge lint` and `make slither` are clean, CI is green.
-9. The handoff records at least one deviation found by running the runbook, or states explicitly that
+9. The rehearsal's document step sent **one** transaction from the vault's address on each anvil,
+   the `batch` of the two setters, quoted with its calldata length; every chunk was a creation by
+   another account; and `html()` and `widget()` afterwards equal the build, by hash.
+10. The handoff records at least one deviation found by running the runbook, or states explicitly that
    the first walk had none and that the author expects not to be believed.
 
 Milestone criteria closed: **6** and **7**. Criterion 6 is re-run at Phase 5 on the final `main`;
@@ -269,22 +280,23 @@ this task's measurement is the rehearsal, and the plan says which is which.
 
 ## Out of scope
 
-- Any change under `src/`, `test/` or `.gas-snapshot`. A defect found here is a `decision` issue and
-  stops Phase 3, as Phase 2's rule was.
+- Any change under `src/`, and any under `test/` or `.gas-snapshot` beyond step 6.4's ported upload
+  tests. A defect found here is a `decision` issue and stops Phase 3, as Phase 2's rule was.
 - Any public network, a funded key, an explorer key, the gateway, name resolution: **M04**. The
   runbook *names* what they need.
 - Performing the per-chain proxy checks against a public endpoint: **M04**, per chain.
 - `App.lock()` and any renounce. The runbook deploys `App` unlocked and § Not in this runbook says so.
 - § Record, § Uploads and anything resembling § Executed on mainnets. Those are M04's and M05's.
 - The batch caps per public chain (#66), and the page-size figures against a public endpoint: M04.
-- Changing `Chunks.s.sol`. Whichever way open question 1 goes, the script is used or it is not; it is
-  not edited here.
+- Removing `addChunk` and `addWidgetChunk` from `src/App.sol`, as the template did. They are unused
+  after step 6.4 and that is a `src/` change, so it is a `decision` issue if anyone wants it.
 
 ## Open questions
 
 1. **Is `App`'s constructor owner the Ops vault, or the deploying EOA with a transfer after the
    upload?** Filed as [#76](https://github.com/dnznlabs/drop/issues/76), labelled `decision`.
-   **This is step 0 and it gates the mining.**
+   **Ruled 2026-12-08: (a), decision 41, with the upload in one proposal rather than `rake`'s
+   § 4a.** The rest of this entry is the question as it was asked.
    *Why it is open.* Decision 39 says the DNZN Ops vault owns `App`. It does not say *when*, and the
    two readings give different addresses, because `OWNER` is inside the init code `APP_SALT` is mined
    against. The precedents disagree: `rake` constructed `App` with the Ops vault and uploaded the
@@ -327,11 +339,13 @@ this task's measurement is the rehearsal, and the plan says which is which.
 - [`MILESTONE.md`](../../MILESTONE.md) § Acceptance criteria 6 and 7, § Phases (Phase 4 and the
   sentence permitting this draft during Phase 3), § One-way doors 1 and 2.
 - `docs/ROADMAP.md` decisions 11, 12, 13, 14 (the salt and Creator-key rules), 30 (`APP_VERSION`),
-  38 (the mined pair and the prefixes), 39 (the `App` owner, and what it leaves open), 40 (`DNZN_SALT`).
-- `rake`'s `RUNBOOK.md` at `origin/main` for the shape, § 1's chunk-cost table, § 4a–4f for the vault
-  upload ceremony, and § Rehearsed on anvil for the record's form; `rake`
+  38 (the mined pair and the prefixes), 39 and 41 (the `App` owner, from the constructor, and the
+  one-proposal upload), 40 (`DNZN_SALT`).
+- `rake`'s `RUNBOOK.md` at `origin/main` for the shape, § 1's chunk-cost table, § 4b and 4c for the vault's
+  propose, sign and execute, and § Rehearsed on anvil for the record's form; `rake`
   `docs/milestones/m03/tasks/m03-t06/TASK.md` for the task's own shape and the proxy spike.
 - `state-collection`'s `RUNBOOK.md` and its launch record for the two lessons quoted in steps 6.1 and
   7: the funding margin, and that a runbook's defects are invisible to a reader.
-- `src/App.sol`'s `onlyOwner` surface and `scripts/forge/Chunks.s.sol`, for open question 1.
+- `src/App.sol`'s `onlyOwner` surface, and `../shared/templates/onchain-dapp/` at `c2c9a14` for the
+  upload step 6.4 ports.
 - `app/src/index.html:40` `NETWORKS`, for step 4's population.
