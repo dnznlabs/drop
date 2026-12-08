@@ -291,6 +291,33 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     `scripts/forge/Deploy.s.sol` and `DeployApp.s.sol` for the two legs; `app/src/model.js`,
     `index.html` and `widget.js` for the front-end pass. Not `Chunks.s.sol` or `Seed.s.sol`, which
     are owner-run and never shipped (`rake` decision 29).
+    *Amended 2026-12-08 — the front-end half reads the whole shipped bundle.* Ruled by Denizen in
+    Telegram, choosing to review the whole bundle, on the architect's recommendation
+    ([#74](https://github.com/dnznlabs/drop/issues/74), raised while planning m03-t04). **The
+    front-end pass reads every file the build writes into the shipped document, and every module
+    the build imports** — the rule, not the list, because a list goes stale the next time a file
+    lands in `app/src/`. Measured at `0469730`: `app/src/index.html` carries seven
+    `/*@inline <f>@*/` directives and `app/build.mjs` replaces each with that file's bytes, so the
+    uploaded document contains `theme.css`, `drop.css`, `layout.html`, `eth.js`, `model.js`,
+    `wallet.js` and `widget.js` inside `index.html`; `build.mjs` imports `./src/eth.js` and
+    `./inline-scripts.mjs` and substitutes `__CHAIN_ID__`, `__APP__`, `__DROPFACTORY__`,
+    `__FEATURED_SALT__`, `__DROPFACTORY_BLOCK__`, `__COMMIT__` and `__WIDGET_SRI__`. The list the
+    rule yields today, and what `audits/SCOPE.frontend` holds, is those eight: `index.html`,
+    `layout.html`, `model.js`, `eth.js`, `wallet.js`, `widget.js`, `build.mjs`,
+    `inline-scripts.mjs`. The decisive file is **`app/src/wallet.js`**, which reads `info.rdns` and
+    `info.name` off `eip6963:announceProvider` events any extension on the page can fire and
+    asserts in its own comments that a wallet's name is only ever handed on as text — a claim about
+    escaping that the three-file list left unread. **An exclusion needs a stated reason and is
+    closed under the same rule**, so a file leaves scope only while the reason holds: `theme.css`
+    and `drop.css` are inlined verbatim with no script and no `__TOKEN__` (measured 0 for both, and
+    in scope the moment either gains one); `host.html` is built but never uploaded; `commit.mjs`
+    prints the footer commit (decision 30) and writes no bytes into the bundle; nothing under
+    `tools/` is imported by `app/build.mjs` — unlike `rake`, whose build did. The Solidity half of
+    this decision is unchanged. Rejected: leaving the three-file list, which would review the
+    injection point without the files injected into it, against the method's own first rule for
+    that pass, and `rake`'s `audits/SCOPE.frontend` includes `build.mjs`, `eth.js`, `layout.html`
+    and `inline-scripts.mjs` for exactly that reason. **The page is uploaded to a contract and
+    served to anyone, with no patch and no cache to purge, which is why the asymmetry decided it.**
 37. **An ETH claim keeps no gas cap.** M03's D2, taken by default on 2026-12-06 when m03-t01 was
     planned; decision 21 stands. m03-t01 records what a Safe and a vault clone need in
     `SECURITY.md`. A figure that argues for a cap is a finding and is ruled on its own.

@@ -15,8 +15,9 @@ that needs one is accepted or rejected in `SECURITY.md`, and the accepted ones a
 large and because it is the one task in M03 whose cost of being wrong is a second full review.
 
 **Gate.** m03-t03 merged, so `src/` is final. D1 and D2 stand on their defaults (decisions 36 and
-37). **Open question 1 ([#74](https://github.com/dnznlabs/drop/issues/74)) asks for one amendment to
-decision 36 before step 3** and has a default, so it does not block the start. Branch `m03/t04-review` from `origin/main` at or after the review
+37). **Nothing is open.** Open question 1 ([#74](https://github.com/dnznlabs/drop/issues/74)) was
+ruled on 2026-12-08 — the front-end pass reads the whole shipped bundle — and decision 36 is
+amended accordingly, so step 3's list is settled rather than defaulted. Branch `m03/t04-review` from `origin/main` at or after the review
 commit.
 
 ## The reviewed commit
@@ -162,10 +163,13 @@ rule is why the list is explicit anyway. Keep `SCOPE.example` beside `SCOPE`, as
 Check: `grep -vE '^\s*(#|$)' audits/SCOPE | wc -l` → 4; every named file exists; `grep -c '#'
 audits/SCOPE` ≥ 8.
 
-### Step 3 — `audits/SCOPE.frontend`, which is wider than decision 36's list
+### Step 3 — `audits/SCOPE.frontend`, as decision 36 *as amended* rules
 
-`cp audits/SCOPE.frontend.example audits/SCOPE.frontend`. **The list depends on open question 1**;
-its default is the amended one below, which is what to write if no ruling arrives:
+`cp audits/SCOPE.frontend.example audits/SCOPE.frontend`. **Ruled 2026-12-08** (#74, decision 36
+as amended): the pass reads every file the build writes into the shipped document and every module
+the build imports. The list that rule yields at `0469730` is these eight — **derive it again at
+`$SHA` rather than copying it**, because the rule is the decision and the list is only its current
+value:
 
 ```
 app/src/index.html
@@ -178,10 +182,10 @@ app/build.mjs
 app/inline-scripts.mjs
 ```
 
-Decision 36 names three of these (`model.js`, `index.html`, `widget.js`). The other five are here
-by the pass's **own first rule**, which is in the example file and in `audits/README.md` § The
-front-end pass: *scope follows the imports of anything that writes into the shipped bundle.*
-Measured at `0469730`:
+Decision 36 as first taken named three of these (`model.js`, `index.html`, `widget.js`). The
+other five are in scope because the amendment adopts the pass's **own first rule**, which is in the
+example file and in `audits/README.md` § The front-end pass: *scope follows the imports of anything
+that writes into the shipped bundle.* Measured at `0469730`:
 
 - `app/src/index.html` carries seven `/*@inline <f>@*/` directives — `theme.css`, `drop.css`,
   `layout.html`, `eth.js`, `model.js`, `wallet.js`, `widget.js` — and `app/build.mjs` replaces each
@@ -482,8 +486,12 @@ open question 1 is filed and ruled, as it says.
 
 ## Open questions
 
-1. **Does the front-end pass read the whole shipped bundle, or decision 36's three files?**
-   Filed as [#74](https://github.com/dnznlabs/drop/issues/74), labelled `decision`.
+1. ~~**Does the front-end pass read the whole shipped bundle, or decision 36's three files?**~~
+   **Ruled (a) by Denizen on 2026-12-08**, in Telegram: review the whole bundle, on the architect's
+   recommendation. [#74](https://github.com/dnznlabs/drop/issues/74) closed; decision 36 amended in
+   this PR with the **generating rule** rather than a longer list, so a file landing in `app/src/`
+   later is in scope without another ruling, and each exclusion carries a reason that can expire.
+   The options and the reasoning are kept below as the record of what was decided against.
    *Options.* (a) Amend decision 36's front-end half to the eight files in step 3: the five added
    are all in the page the build emits, and one of them, `app/src/wallet.js`, consumes
    `eip6963:announceProvider` data any extension can emit and asserts in its own comments that a
