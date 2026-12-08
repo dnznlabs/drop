@@ -10,6 +10,8 @@ repos:
         stages: [pre-commit]
       - id: check-added-large-files
         stages: [pre-commit]
+        # Campaign logs and audit transcripts run past 500 KB; betterleaks still reads them.
+        exclude: ^audits/(.*/transcripts/|mutation/)
 
   - repo: https://github.com/betterleaks/betterleaks
     rev: v1.8.1
