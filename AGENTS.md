@@ -31,7 +31,7 @@ idiom. Runner's queues are Drop's first operator.
 `make test`, `make addresses`, `make dapp-nodev && make chunks`, `make chain-doc`, `make slither` (every result triaged in
 `SECURITY.md`; the table and `slither.db.json` change together, and the target refuses when their counts
 differ; regenerate with `devbox run -- slither . --triage-mode`, or replace one moved entry
-from `slither . --json` as `SECURITY.md` says).
+from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in CI; see below).
 
 ## Conventions
 
@@ -144,6 +144,12 @@ from `slither . --json` as `SECURITY.md` says).
   mainnet addresses and held to their codehashes; `snapshots/ClaimGasTest.json` and `SECURITY.md`
   § ETH claims carry no gas cap are its record. The fixtures are never hand-edited:
   `BLOCK=26283809 devbox run -- tools/bytecode-fixtures.sh` rewrites them and must leave the tree clean.
+- `make mutate` (`tools/mutate.sh`, from `rake`'s target at `a5ab262`) runs `slither-mutate` over
+  `src/` against the whole suite, twice: `DropFactory` follows `Drop` in one file, and the tool
+  silently skips the second contract in a file. Its logs land in `audits/mutation/<sha>/`, and every
+  survivor gets a row in `SECURITY.md` § Mutation, either a test that kills it or the reason it is
+  equivalent. It edits `src/` in place for hours, so run it in its own worktree and check
+  `git status src` afterwards. `test/DropMutation.t.sol` holds the tests the m03-t03 campaign added.
 - The placeholder page under `app/` reads the factory's `implementation()` until M02 replaces it.
 - `forge script` prints `Warning: Detected artifacts built from source files that no longer exist`
   when `out/` holds artifacts for a deleted source. It is neither solc's `Warning (` nor lint's
