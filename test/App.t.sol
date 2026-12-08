@@ -277,6 +277,47 @@ contract AppTest is Test {
         assertFalse(app.locked());
     }
 
+    /// @dev An empty write is a chunk of the `STOP` prefix and nothing else. A document of them is
+    ///      empty, so neither door takes one. The list is left as it was.
+    function test_bothDoorsRejectAnEmptyChunk() public {
+        address empty = SSTORE2.write("");
+        assertEq(empty.code.length, 1);
+        address[] memory ptrs = new address[](1);
+        ptrs[0] = empty;
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.EmptyChunk.selector, empty));
+        app.setChunks(ptrs, false);
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.EmptyChunk.selector, empty));
+        app.setWidgetChunks(ptrs);
+
+        address ptr = _add("<p>x</p>");
+        vm.etch(ptr, hex"00");
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.EmptyChunk.selector, ptr));
+        app.lock();
+        assertFalse(app.locked());
+    }
+
+    /// @dev The same door over the widget's list: `lock()` re-checks both.
+    function test_lockRejectsAnEmptyWidgetChunk() public {
+        _add("<p>x</p>");
+        address w = _addWidget("(function(){})();");
+        vm.etch(w, hex"00");
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(App.EmptyChunk.selector, w));
+        app.lock();
+        assertFalse(app.locked());
+    }
+
+    /// @dev The one-byte chunk is the smallest the guard must still admit: it is not off by one.
+    function test_aOneByteChunkIsADocument() public {
+        _add("a");
+        vm.prank(owner);
+        app.lock();
+        assertEq(app.html(), "a");
+    }
+
     /// @dev Locking a document with no chunks at all freezes `html()` returning "" forever.
     function test_lockRejectsEmptyDocument() public {
         assertEq(app.chunkCount(), 0);

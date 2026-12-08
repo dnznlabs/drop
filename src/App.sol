@@ -44,6 +44,9 @@ contract App is Ownable {
     ///      `html()` serves. EIP-3541 means no deployed contract begins with `0xef`, and `SSTORE2.read`
     ///      discards byte 0, so a pointer that fails this check could never have been read correctly.
     error ForeignChunk(address ptr);
+    /// @dev A chunk holding no bytes: only the `STOP` prefix `SSTORE2.write` adds. A document of
+    ///      such chunks is empty, and `lock()` would freeze it so.
+    error EmptyChunk(address ptr);
     /// @dev No pointers at all: `html()` would return an empty document.
     error EmptyDocument();
 
@@ -180,7 +183,8 @@ contract App is Ownable {
         }
     }
 
-    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: non-empty code whose first byte is 0x00.
+    /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+    ///      least one byte after it.
     function _requireChunk(address ptr) private view {
         uint256 n;
         bytes32 first;
@@ -192,6 +196,7 @@ contract App is Ownable {
         }
         if (n == 0) revert CodelessChunk(ptr);
         if (first[0] != 0x00) revert ForeignChunk(ptr);
+        if (n == 1) revert EmptyChunk(ptr);
     }
 
     function _eq(string memory a, string memory b) private pure returns (bool) {
