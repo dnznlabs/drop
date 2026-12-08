@@ -170,3 +170,48 @@ contract DevToken is ERC20 {
         return "DEV";
     }
 }
+
+/// @notice A recipient whose `receive` re-enters the drop with fixed calldata and keeps what the
+/// call answered, so a test can read *which* refusal re-entry met.
+/// @dev `ReentrantRecipient` cannot tell `Locked` from `NothingToClaim`: `_claim` zeroes the row
+/// before it pays, so a re-entered `claim()` fails either way. This one does not revert, so its
+/// record survives the outer call.
+contract ProbingRecipient {
+    address public immutable drop;
+    bytes public payload;
+    bool public answered;
+    bytes public answer;
+
+    constructor(address drop_, bytes memory payload_) {
+        drop = drop_;
+        payload = payload_;
+    }
+
+    receive() external payable {
+        (bool ok, bytes memory ret) = drop.call(payload);
+        answered = ok;
+        answer = ret;
+    }
+}
+
+/// @notice A token that moves balances and answers `transfer` and `transferFrom` with a word above
+/// 2^128, and whose `balanceOf` can be set past 2^128.
+/// @dev `Drop._push` and `_pull` decode the answer as a `uint256` so hostile return data reads as
+/// failure rather than reverting; a narrower decode would revert on this word.
+contract WideWordToken {
+    uint256 internal constant WIDE = 1 << 200;
+
+    mapping(address => uint256) public balanceOf;
+
+    function mint(address to, uint256 amount) external {
+        balanceOf[to] += amount;
+    }
+
+    function transfer(address, uint256) external pure returns (uint256) {
+        return WIDE;
+    }
+
+    function transferFrom(address, address, uint256) external pure returns (uint256) {
+        return WIDE;
+    }
+}

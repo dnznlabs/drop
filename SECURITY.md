@@ -1,7 +1,8 @@
 # Security
 
 > **Purpose:** Security posture for Drop's contracts: how to report a problem, what an ETH claim
-> needs from the wallet it pays, and the disposition of every result the static-analysis step raises.
+> needs from the wallet it pays, the disposition of every result the static-analysis step raises,
+> and of every mutant the suite did not catch.
 
 ## Reporting a vulnerability
 
@@ -89,3 +90,154 @@ All `Informational`; none is triaged in `slither.db.json`, because the configura
   branch; splitting it would scatter the order REFERENCE.md states.
 - `low-level-calls` ×3 — `_push`, `_pull`, `_balance`: the ETH send and the return-tolerant ERC-20
   calls (`test_tokenReturnConventions`), which a high-level call cannot express.
+
+## Mutation
+
+Whether the assertions bite. Coverage says a line ran; a mutation campaign says that changing it
+makes a test go red. `make mutate` is the campaign (`tools/mutate.sh`), `audits/mutation/0469730/`
+is the record, run on `main` at `0469730` with the suite m03-t01 and m03-t02 left (`ROADMAP.md`
+decision 35), and every mutant the suite did not catch has a row below: **103 rows for 103
+survivors**, out of **986 compiling mutants**.
+
+**Score, per contract and overall**, in the tool's own `N caught of M`:
+
+| contract | caught of compiling | uncaught | compile failures | attempted |
+|:--|:--|:--|:--|:--|
+| `Drop` | 653 of 719 | 66 | 368 | 1,087 |
+| `App` | 186 of 223 | 37 | 155 | 378 |
+| `DropFactory` | 44 of 44 | **0** | 44 | 88 |
+| **overall** | **883 of 986** | **103** | **567** | **1,553** |
+
+**There are two logs, because the tool drops a contract silently.** `slither-mutate` mutates one
+contract per `Mutating contract` section over that contract's own line range, so the second contract
+declared in a shared file is never reached. `DropFactory` starts at `src/Drop.sol:496`; the first
+run named all three contracts, listed all three under `Preparing to mutate contracts`, and its
+mutated lines stop at `:485`. `campaign-factory.log` is the second invocation, naming the factory
+alone, and its mutants run from `:496` to `:576`. Each log opens with its commit, command, versions,
+host and wall time: 5 h 43 min and 14 min on a 10-core host.
+
+**No survivor is a real defect.** Every `test` row below is the suite having been silent about
+behaviour `src/` already gets right, and no `src/` byte moved in this task. 35 survivors got a test,
+from 17 tests: 13 new in `test/DropMutation.t.sol`, and four in `test/App.t.sol` taken from `rake`
+at `a5ab262`, where the same 10 `App` survivors were found first, since `src/App.sol` is
+byte-identical to `rake`'s. The other 68 are `equivalent`, with the reason in the row.
+
+The `Drop` themes: **four event emissions were never asserted** (`Added`, `Set`, `Credited`,
+`Swept`); **the reentrancy lock was never the reason re-entry failed** (`_claim` empties the row
+before it pays, so a re-entered `claim()` failed `NothingToClaim` with or without the lock, and
+`test_reentryMeetsTheLock` now reads the refusal itself); **`snapshot` was only ever read on an ETH
+drop that was not frozen**, where `token` and `frozen` default to the right answer; and five
+boundaries no test sat on (the `uint128` width in `credit` and `set`, the deadline's own second in
+`sweep`, a batch with more amounts than addresses, and a token answering with a word wider than 128
+bits, which `_push`'s NatSpec promises is a failure and not a revert).
+
+**How to re-run one row.** Copy the survivor's file over its source and run the named test: it
+passes on `src/` and fails on the mutant. All 35 were proved that way. `patches_files.txt` holds
+the same 103 changes as one unified diff. Some `ROR` survivor files duplicate the sub-expression
+they rewrote; the duplicate is idempotent inside an `&&`, and the rows quote the log.
+
+| mutator | file:line | mutation (as the log prints it) | test or reason |
+|:--|:--|:--|:--|
+| SBR | `src/Drop.sol:79` | `'bytes4 private constant TRANSFER = 0xa9059cbb' ==> 'bytes4 private immutable TRANSFER = 0xa9059cbb'` | equivalent — an inline-initialised `immutable` holds what the `constant` held; it changes deployed bytecode, not behaviour |
+| SBR | `src/Drop.sol:80` | `'bytes4 private constant TRANSFER_FROM = 0x23b872dd' ==> 'bytes4 private immutable TRANSFER_FROM = 0x23b872dd'` | equivalent — an inline-initialised `immutable` holds what the `constant` held; it changes deployed bytecode, not behaviour |
+| SBR | `src/Drop.sol:81` | `'bytes4 private constant BALANCE_OF = 0x70a08231' ==> 'bytes4 private immutable BALANCE_OF = 0x70a08231'` | equivalent — an inline-initialised `immutable` holds what the `constant` held; it changes deployed bytecode, not behaviour |
+| CR | `src/Drop.sol:129` | `'revert Locked()' ==> '//revert Locked()'` | test `test_reentryMeetsTheLock` |
+| CR | `src/Drop.sol:130` | `'locked = true' ==> '//locked = true'` | test `test_reentryMeetsTheLock` |
+| ROR | `src/Drop.sol:157` | `'strict_ && deadline_ == 0' ==> 'strict_ && deadline_ <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| MIA | `src/Drop.sol:166` | `'msg.value != 0' ==> 'true'` | test `test_unfundedCreateLogsNoSeeded` |
+| ROR | `src/Drop.sol:166` | `'msg.value != 0' ==> 'msg.value > 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/Drop.sol:166` | `'msg.value != 0' ==> 'msg.value >= 0'` | test `test_unfundedCreateLogsNoSeeded` |
+| SBR | `src/Drop.sol:166` | `'msg.value != 0' ==> '1 != 0'` | test `test_unfundedCreateLogsNoSeeded` |
+| ROR | `src/Drop.sol:179` | `'to.length != amount.length' ==> 'to.length > amount.length'` | test `test_moreAmountsThanAddressesIsRefused` |
+| ROR | `src/Drop.sol:182` | `'i < to.length' ==> 'i != to.length'` | equivalent — the counter starts at 0 and rises by exactly 1, so it meets the bound rather than passing it |
+| SBR | `src/Drop.sol:182` | `'for (uint256 i; i < to.length; ++i) { address row = to[i]; uint128 a = _amount(amount[i]); if (row == address(0)) revert BadEntry(); // A revoked ro…` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| SBR | `src/Drop.sol:182` | `'uint256 i' ==> 'uint128 i'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| UOR | `src/Drop.sol:182` | `'++i' ==> 'i++'` | equivalent — the result is discarded in a `for` increment, so the two forms differ in neither value nor control flow |
+| ROR | `src/Drop.sol:187` | `'_index[row] != 0' ==> '_index[row] > 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| CR | `src/Drop.sol:193` | `'emit Added(row, a)' ==> '//emit Added(row, a)'` | test `test_writesEmit` |
+| ROR | `src/Drop.sol:204` | `'to.length != amount.length' ==> 'to.length > amount.length'` | test `test_moreAmountsThanAddressesIsRefused` |
+| SBR | `src/Drop.sol:206` | `'uint256 next = unclaimed' ==> 'uint128 next = unclaimed'` | test `test_setPastTheWidthIsBadEntry` |
+| ROR | `src/Drop.sol:207` | `'i < to.length' ==> 'i != to.length'` | equivalent — the counter starts at 0 and rises by exactly 1, so it meets the bound rather than passing it |
+| SBR | `src/Drop.sol:207` | `'for (uint256 i; i < to.length; ++i) { address row = to[i]; uint128 a = _amount(amount[i]); if (_index[row] == 0) revert NotListed(); Account storage…` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| SBR | `src/Drop.sol:207` | `'uint256 i' ==> 'uint128 i'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| UOR | `src/Drop.sol:207` | `'++i' ==> 'i++'` | equivalent — the result is discarded in a `for` increment, so the two forms differ in neither value nor control flow |
+| ROR | `src/Drop.sol:210` | `'_index[row] == 0' ==> '_index[row] <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| MIA | `src/Drop.sol:219` | `'acc.revokedAt != 0' ==> 'true'` | equivalent — the write puts zero over a zero, observable in gas only |
+| ROR | `src/Drop.sol:219` | `'acc.revokedAt != 0' ==> 'acc.revokedAt > 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/Drop.sol:219` | `'acc.revokedAt != 0' ==> 'acc.revokedAt >= 0'` | equivalent — the write puts zero over a zero, observable in gas only |
+| CR | `src/Drop.sol:220` | `'emit Set(row, a)' ==> '//emit Set(row, a)'` | test `test_writesEmit` |
+| ROR | `src/Drop.sol:229` | `'i < to.length' ==> 'i != to.length'` | equivalent — the counter starts at 0 and rises by exactly 1, so it meets the bound rather than passing it |
+| SBR | `src/Drop.sol:229` | `'for (uint256 i; i < to.length; ++i) { address row = to[i]; if (_index[row] == 0) revert NotListed(); Account storage acc = _accounts[row]; uint128 d…` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| SBR | `src/Drop.sol:229` | `'uint256 i' ==> 'uint128 i'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| UOR | `src/Drop.sol:229` | `'++i' ==> 'i++'` | equivalent — the result is discarded in a `for` increment, so the two forms differ in neither value nor control flow |
+| MIA | `src/Drop.sol:231` | `'_index[row] == 0' ==> 'false'` | test `test_revokeUnlistedIsNotListed` |
+| ROR | `src/Drop.sol:231` | `'_index[row] == 0' ==> '_index[row] < 0'` | test `test_revokeUnlistedIsNotListed` |
+| ROR | `src/Drop.sol:231` | `'_index[row] == 0' ==> '_index[row] <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/Drop.sol:236` | `'due == 0' ==> 'due <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/Drop.sol:278` | `'msg.value > amount' ==> 'msg.value != amount'` | equivalent — `:277` has already refused `msg.value < amount`, so on this line `!=` and `>` agree |
+| MIA | `src/Drop.sol:280` | `'msg.value != 0' ==> 'false'` | test `test_tokenCreditWithEthIsRefused` |
+| ROR | `src/Drop.sol:280` | `'msg.value != 0' ==> 'msg.value < 0'` | test `test_tokenCreditWithEthIsRefused` |
+| ROR | `src/Drop.sol:280` | `'msg.value != 0' ==> 'msg.value > 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| SBR | `src/Drop.sol:280` | `'msg.value != 0' ==> '0 != 0'` | test `test_tokenCreditWithEthIsRefused` |
+| ROR | `src/Drop.sol:285` | `'_index[to] == 0' ==> '_index[to] <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/Drop.sol:292` | `'uint256(unclaimed) + a > type(uint128).max' ==> 'uint256(unclaimed) + a >= type(uint128).max'` | test `test_creditFillsToTheWidth` |
+| MIA | `src/Drop.sol:296` | `'acc.revokedAt != 0' ==> 'true'` | equivalent — the write puts zero over a zero, observable in gas only |
+| ROR | `src/Drop.sol:296` | `'acc.revokedAt != 0' ==> 'acc.revokedAt > 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/Drop.sol:296` | `'acc.revokedAt != 0' ==> 'acc.revokedAt >= 0'` | equivalent — the write puts zero over a zero, observable in gas only |
+| CR | `src/Drop.sol:300` | `'emit Credited(msg.sender, to, a)' ==> '//emit Credited(msg.sender, to, a)'` | test `test_writesEmit` |
+| SBR | `src/Drop.sol:324` | `'uint256 owed = unclaimed' ==> 'uint128 owed = unclaimed'` | equivalent — `unclaimed` is itself a `uint128`, so the local holds every value it can take, and `bal > owed` promotes |
+| ROR | `src/Drop.sol:330` | `'by != 0 && block.timestamp > by' ==> 'by > 0 && block.timestamp > by'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/Drop.sol:330` | `'by != 0 && block.timestamp > by' ==> 'by != 0 && block.timestamp >= by'` | test `test_sweepAtTheDeadlineIsSurplusOnly` |
+| CR | `src/Drop.sol:334` | `'emit Swept(to, amount)' ==> '//emit Swept(to, amount)'` | test `test_writesEmit` |
+| CR | `src/Drop.sol:345` | `'return;' ==> '//return;'` | test `test_renounceLogsOnce` |
+| CR | `src/Drop.sol:363` | `'s.token = token' ==> '//s.token = token'` | test `test_snapshotReadsTokenAndFrozen` |
+| CR | `src/Drop.sol:367` | `'s.frozen = frozen' ==> '//s.frozen = frozen'` | test `test_snapshotReadsTokenAndFrozen` |
+| ROR | `src/Drop.sol:381` | `'i < n' ==> 'i != n'` | equivalent — the counter starts at 0 and rises by exactly 1, so it meets the bound rather than passing it |
+| SBR | `src/Drop.sol:381` | `'for (uint256 i; i < n; ++i) { address row = _listed[offset + i]; Account storage acc = _accounts[row]; s.page[i] = Entry(row, acc.allocated, acc.cla…` | equivalent — the struct is only read, so a memory copy costs gas and changes no value |
+| SBR | `src/Drop.sol:381` | `'for (uint256 i; i < n; ++i) { address row = _listed[offset + i]; Account storage acc = _accounts[row]; s.page[i] = Entry(row, acc.allocated, acc.cla…` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| SBR | `src/Drop.sol:381` | `'uint256 i' ==> 'uint128 i'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| UOR | `src/Drop.sol:381` | `'++i' ==> 'i++'` | equivalent — the result is discarded in a `for` increment, so the two forms differ in neither value nor control flow |
+| SBR | `src/Drop.sol:383` | `'Account storage acc = _accounts[row]' ==> 'Account memory acc = _accounts[row]'` | equivalent — the struct is only read, so a memory copy costs gas and changes no value |
+| SBR | `src/Drop.sol:390` | `'Account storage acc = _accounts[to]' ==> 'Account memory acc = _accounts[to]'` | equivalent — the struct is only read, so a memory copy costs gas and changes no value |
+| ROR | `src/Drop.sol:402` | `'due == 0' ==> 'due <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/Drop.sol:426` | `'x == 0 \|\| x > type(uint128).max' ==> 'x <= 0 \|\| x > type(uint128).max'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| SBR | `src/Drop.sol:450` | `'return abi.decode(data, (uint256))' ==> 'return abi.decode(data, (uint128))'` | test `test_balanceAboveTheEntryWidthReads` |
+| SBR | `src/Drop.sol:464` | `'return ok && (data.length == 0 \|\| (data.length >= 32 && abi.decode(data, (uint256)) == 1))' ==> 'return ok && (data.length == 0 \|\| (data.length >= 3…` | test `test_wideTransferWordIsAFailure` |
+| SBR | `src/Drop.sol:471` | `'return ok && (data.length == 0 \|\| (data.length >= 32 && abi.decode(data, (uint256)) == 1))' ==> 'return ok && (data.length == 0 \|\| (data.length >= 3…` | test `test_wideTransferWordIsAFailure` |
+| ROR | `src/App.sol:102` | `'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length <= 1 && _eq(resource[0], "widget.js") && wid…` | equivalent — `:95` has already returned for `length == 0`, so `<= 1` collapses to `== 1` on every reachable call |
+| ROR | `src/App.sol:102` | `'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length >= 1 && _eq(resource[0], "widget.js") && wid…` | test `test_multiSegmentWidgetPathIs404` |
+| ROR | `src/App.sol:102` | `'resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0' ==> 'resource.length == 1 && _eq(resource[0], "widget.js") && wid…` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| CR | `src/App.sol:115` | `'emit ChunksSet(chunks.length, gzipped)' ==> '//emit ChunksSet(chunks.length, gzipped)'` | test `test_documentMutatorsEmitTheirCounts` |
+| MIA | `src/App.sol:121` | `'locked' ==> 'false'` | test `test_setChunksRevertsWhenLocked` |
+| ROR | `src/App.sol:122` | `'ptrs.length == 0' ==> 'ptrs.length <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/App.sol:124` | `'i < ptrs.length' ==> 'i != ptrs.length'` | equivalent — the counter starts at 0 and rises by exactly 1, so it meets the bound rather than passing it |
+| SBR | `src/App.sol:124` | `'for (uint256 i; i < ptrs.length; ++i) { _requireChunk(ptrs[i]); chunks.push(ptrs[i]); }' ==> 'for (uint128 i; i < ptrs.length; ++i) { _requireChunk(…` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| SBR | `src/App.sol:124` | `'uint256 i' ==> 'uint128 i'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| UOR | `src/App.sol:124` | `'++i' ==> 'i++'` | equivalent — the result is discarded in a `for` increment, so the two forms differ in neither value nor control flow |
+| CR | `src/App.sol:129` | `'emit ChunksSet(ptrs.length, gzipped_)' ==> '//emit ChunksSet(ptrs.length, gzipped_)'` | test `test_documentMutatorsEmitTheirCounts` |
+| CR | `src/App.sol:137` | `'emit WidgetChunksSet(widgetChunks.length)' ==> '//emit WidgetChunksSet(widgetChunks.length)'` | test `test_documentMutatorsEmitTheirCounts` |
+| ROR | `src/App.sol:144` | `'ptrs.length == 0' ==> 'ptrs.length <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/App.sol:146` | `'i < ptrs.length' ==> 'i != ptrs.length'` | equivalent — the counter starts at 0 and rises by exactly 1, so it meets the bound rather than passing it |
+| SBR | `src/App.sol:146` | `'for (uint256 i; i < ptrs.length; ++i) { _requireChunk(ptrs[i]); widgetChunks.push(ptrs[i]); }' ==> 'for (uint128 i; i < ptrs.length; ++i) { _require…` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| SBR | `src/App.sol:146` | `'uint256 i' ==> 'uint128 i'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| UOR | `src/App.sol:146` | `'++i' ==> 'i++'` | equivalent — the result is discarded in a `for` increment, so the two forms differ in neither value nor control flow |
+| CR | `src/App.sol:150` | `'emit WidgetChunksSet(ptrs.length)' ==> '//emit WidgetChunksSet(ptrs.length)'` | test `test_documentMutatorsEmitTheirCounts` |
+| MIA | `src/App.sol:154` | `'locked' ==> 'true'` | test `test_setVersionSetsAndEmits` |
+| RR | `src/App.sol:155` | `'version = v' ==> 'revert()'` | test `test_setVersionSetsAndEmits` |
+| RR | `src/App.sol:156` | `'emit VersionSet(v)' ==> 'revert()'` | test `test_setVersionSetsAndEmits` |
+| ROR | `src/App.sol:170` | `'n == 0' ==> 'n <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/App.sol:171` | `'i < n' ==> 'i != n'` | equivalent — the counter starts at 0 and rises by exactly 1, so it meets the bound rather than passing it |
+| SBR | `src/App.sol:171` | `'for (uint256 i; i < n; ++i) { _requireChunk(chunks[i]); }' ==> 'for (uint128 i; i < n; ++i) { _requireChunk(chunks[i]); }'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| SBR | `src/App.sol:171` | `'uint256 i' ==> 'uint128 i'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| UOR | `src/App.sol:171` | `'++i' ==> 'i++'` | equivalent — the result is discarded in a `for` increment, so the two forms differ in neither value nor control flow |
+| ROR | `src/App.sol:175` | `'i < w' ==> 'i != w'` | equivalent — the counter starts at 0 and rises by exactly 1, so it meets the bound rather than passing it |
+| SBR | `src/App.sol:175` | `'for (uint256 i; i < w; ++i) { _requireChunk(widgetChunks[i]); }' ==> 'for (uint128 i; i < w; ++i) { _requireChunk(widgetChunks[i]); }'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| SBR | `src/App.sol:175` | `'uint256 i' ==> 'uint128 i'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| CR | `src/App.sol:179` | `'emit AppLocked()' ==> '//emit AppLocked()'` | test `test_documentMutatorsEmitTheirCounts` |
+| ROR | `src/App.sol:192` | `'i < n' ==> 'i != n'` | equivalent — the counter starts at 0 and rises by exactly 1, so it meets the bound rather than passing it |
+| SBR | `src/App.sol:192` | `'for (uint256 i; i < n; ++i) { out = bytes.concat(out, SSTORE2.read(list[i])); }' ==> 'for (uint128 i; i < n; ++i) { out = bytes.concat(out, SSTORE2.…` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| SBR | `src/App.sol:192` | `'uint256 i' ==> 'uint128 i'` | equivalent — the value and every bound on it are orders of magnitude below 2¹²⁸, and mixed arithmetic promotes |
+| UOR | `src/App.sol:192` | `'++i' ==> 'i++'` | equivalent — the result is discarded in a `for` increment, so the two forms differ in neither value nor control flow |
+| SBR | `src/App.sol:199` | `'uint256 n' ==> 'uint128 n'` | equivalent — `n` receives `extcodesize`, at most 24,576 |
+| ROR | `src/App.sol:207` | `'n == 0' ==> 'n <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
+| ROR | `src/App.sol:208` | `'first[0] != 0x00' ==> 'first[0] > 0x00'` | equivalent — a `bytes1` compares as an unsigned byte, so `> 0x00` is `!= 0x00` |

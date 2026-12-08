@@ -1,0 +1,1459 @@
+# slither-mutate campaign (supplementary: DropFactory) — drop
+commit:         0469730 (04697301e8f1b2ea12363dd4da77ef3a2dcdba38)
+branch:         m03/t03-mutation (src/ byte-identical to origin/main)
+command:        slither-mutate src --test-cmd 'forge test' --contract-names DropFactory --timeout 300 --output-dir audits/mutation/0469730-factory -v
+slither:        0.11.5
+forge:          forge Version: 1.7.1-dev
+host:           Linux 7.2.12-orbstack-00394-gbecdd6130068 aarch64, 10 cpus
+started:        2026-12-08T02:15:55-06:00
+wall time:      856 seconds
+finished:       2026-12-08T02:30:11-06:00
+exit:           0
+
+Info: New devbox available: 0.22.0 -> v0.23.0. Please run `devbox version update`.
+Info: Running script "slither-mutate" on /dnznlabs/drop-t03
+INFO:Slither-Mutate:Starting mutation campaign in src
+INFO:Slither-Mutate:Preparing to mutate contracts:
+- DropFactory
+INFO:Slither-Mutate:Timing tests..
+INFO:Slither-Mutate:Test suite passes in 35 seconds, commencing mutation campaign with a timeout of 300 seconds
+
+INFO:Slither-Mutate:Mutating contract DropFactory
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.44ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected identifier but got '('
+stderr:    --> src/Drop.sol:503:11:
+stderr:     |
+stderr: 503 |     revert();
+stderr:     |           ^
+INFO:Slither-Mutate:[RR] Line 503: 'address public immutable implementation = address(new Drop{salt: bytes32(0)}())' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.52ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (8198): Identifier "impl" not found.
+stderr:    --> src/Drop.sol:542:26:
+stderr:     |
+stderr: 542 |             mstore(0x14, impl)
+stderr:     |                          ^^^^
+INFO:Slither-Mutate:[RR] Line 531: 'address impl = implementation' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.71ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/Drop.sol:535:13:
+stderr:     |
+stderr: 535 |         if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 534: 'uint256 prefix = uint256(salt) >> 96' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.32ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got identifier
+stderr:    --> src/Drop.sol:544:9:
+stderr:     |
+stderr: 544 |         Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+stderr:     |         ^^^^
+INFO:Slither-Mutate:[RR] Line 540: 'assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.65ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:541:13:
+stderr:     |
+stderr: 541 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 541: 'mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.55ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:542:13:
+stderr:     |
+stderr: 542 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 542: 'mstore(0x14, impl)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 4.04ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:543:13:
+stderr:     |
+stderr: 543 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 543: 'mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.63ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:544:13:
+stderr:     |
+stderr: 544 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 544: 'drop := create2(0, 0x0e, 0x36, salt)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.50ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:546:17:
+stderr:     |
+stderr: 546 |                 revert() // DeploymentFailed()
+stderr:     |                 ^^^^^^
+INFO:Slither-Mutate:[RR] Line 546: 'mstore(0x00, 0x30116425)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.55ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:549:13:
+stderr:     |
+stderr: 549 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 549: 'mstore(0x24, 0)' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 554: 'Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_)' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 555: 'emit Created(drop, owner_, token_)' ==> 'revert()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.45ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (8198): Identifier "impl" not found.
+stderr:    --> src/Drop.sol:566:26:
+stderr:     |
+stderr: 566 |             mstore(0x14, impl)
+stderr:     |                          ^^^^
+INFO:Slither-Mutate:[RR] Line 562: 'address impl = implementation' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.60ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/Drop.sol:571:97:
+stderr:     |
+stderr: 571 |         return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+stderr:     |                                                                                                 ^^^^^^^^^^^^
+INFO:Slither-Mutate:[RR] Line 563: 'bytes32 initCodeHash' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.19ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got 'return'
+stderr:    --> src/Drop.sol:565:9:
+stderr:     |
+stderr: 565 |         return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+stderr:     |         ^^^^^^
+INFO:Slither-Mutate:[RR] Line 564: 'assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.46ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:565:13:
+stderr:     |
+stderr: 565 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 565: 'mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.50ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:566:13:
+stderr:     |
+stderr: 566 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 566: 'mstore(0x14, impl)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.39ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:567:13:
+stderr:     |
+stderr: 567 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 567: 'mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.48ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:568:13:
+stderr:     |
+stderr: 568 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 568: 'initCodeHash := keccak256(0x0e, 0x36)' ==> 'revert()' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.56ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7000): Function "revert" expects 2 arguments but got 0.
+stderr:    --> src/Drop.sol:569:13:
+stderr:     |
+stderr: 569 |             revert()
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[RR] Line 569: 'mstore(0x24, 0)' ==> 'revert()' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[RR] Line 571: 'return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))))' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:[RR] Line 576: 'return "v1.0"' ==> 'revert()' --> CAUGHT
+INFO:Slither-Mutate:Mutator RR found 4 caught revert mutants (out of 4 that compile)
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.83ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/Drop.sol:531:24:
+stderr:     |
+stderr: 531 |         address impl = implementation;
+stderr:     |                        ^^^^^^^^^^^^^^
+stderr: 
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/Drop.sol:562:24:
+stderr:     |
+stderr: 562 |         address impl = implementation;
+stderr:     |                        ^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[CR] Line 503: 'address public immutable implementation = address(new Drop{salt: bytes32(0)}())' ==> '//address public immutable implementation = address(new Drop{salt: bytes32(0)}())' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.17ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected '(' but got '{'
+stderr:    --> src/Drop.sol:530:5:
+stderr:     |
+stderr: 530 |     {
+stderr:     |     ^
+INFO:Slither-Mutate:[CR] Line 529: '(address drop)' ==> '//(address drop)' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.40ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (8198): Identifier "impl" not found.
+stderr:    --> src/Drop.sol:542:26:
+stderr:     |
+stderr: 542 |             mstore(0x14, impl)
+stderr:     |                          ^^^^
+INFO:Slither-Mutate:[CR] Line 531: 'address impl = implementation' ==> '//address impl = implementation' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.59ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/Drop.sol:535:13:
+stderr:     |
+stderr: 535 |         if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[CR] Line 534: 'uint256 prefix = uint256(salt) >> 96' ==> '//uint256 prefix = uint256(salt) >> 96' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.15ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (6933): Expected primary expression.
+stderr:    --> src/Drop.sol:540:9:
+stderr:     |
+stderr: 540 |         assembly ("memory-safe") {
+stderr:     |         ^^^^^^^^
+INFO:Slither-Mutate:[CR] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> '//prefix != uint256(uint160(msg.sender))' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 535: 'revert SaltDoesNotStartWith()' ==> '//revert SaltDoesNotStartWith()' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.21ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got identifier
+stderr:    --> src/Drop.sol:542:13:
+stderr:     |
+stderr: 542 |             mstore(0x14, impl)
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[CR] Line 540: 'assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }' ==> '//assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 541: 'mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)' ==> '//mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 542: 'mstore(0x14, impl)' ==> '//mstore(0x14, impl)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 543: 'mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)' ==> '//mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 544: 'drop := create2(0, 0x0e, 0x36, salt)' ==> '//drop := create2(0, 0x0e, 0x36, salt)' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.44ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got '}'
+stderr:    --> src/Drop.sol:550:9:
+stderr:     |
+stderr: 550 |         }
+stderr:     |         ^
+INFO:Slither-Mutate:[CR] Line 545: 'if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }' ==> '//if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 546: 'mstore(0x00, 0x30116425)' ==> '//mstore(0x00, 0x30116425)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 547: 'revert(0x1c, 0x04)' ==> '//revert(0x1c, 0x04)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 549: 'mstore(0x24, 0)' ==> '//mstore(0x24, 0)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 554: 'Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_)' ==> '//Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 555: 'emit Created(drop, owner_, token_)' ==> '//emit Created(drop, owner_, token_)' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.50ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (8198): Identifier "impl" not found.
+stderr:    --> src/Drop.sol:566:26:
+stderr:     |
+stderr: 566 |             mstore(0x14, impl)
+stderr:     |                          ^^^^
+INFO:Slither-Mutate:[CR] Line 562: 'address impl = implementation' ==> '//address impl = implementation' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.53ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7576): Undeclared identifier.
+stderr:    --> src/Drop.sol:571:97:
+stderr:     |
+stderr: 571 |         return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+stderr:     |                                                                                                 ^^^^^^^^^^^^
+INFO:Slither-Mutate:[CR] Line 563: 'bytes32 initCodeHash' ==> '//bytes32 initCodeHash' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.38ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (2314): Expected ';' but got identifier
+stderr:    --> src/Drop.sol:566:13:
+stderr:     |
+stderr: 566 |             mstore(0x14, impl)
+stderr:     |             ^^^^^^
+INFO:Slither-Mutate:[CR] Line 564: 'assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }' ==> '//assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[CR] Line 565: 'mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)' ==> '//mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 566: 'mstore(0x14, impl)' ==> '//mstore(0x14, impl)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 567: 'mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)' ==> '//mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 568: 'initCodeHash := keccak256(0x0e, 0x36)' ==> '//initCodeHash := keccak256(0x0e, 0x36)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 569: 'mstore(0x24, 0)' ==> '//mstore(0x24, 0)' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 571: 'return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))))' ==> '//return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))))' --> CAUGHT
+INFO:Slither-Mutate:[CR] Line 576: 'return "v1.0"' ==> '//return "v1.0"' --> CAUGHT
+INFO:Slither-Mutate:Mutator CR found 17 caught comment mutants (out of 17 that compile)
+INFO:Slither-Mutate:Mutator AOR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Mutator ASOR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:[BOR] Line 534: 'uint256 prefix = uint256(salt) >> 96' ==> 'uint256 prefix = uint256(salt) & 96' --> CAUGHT
+INFO:Slither-Mutate:[BOR] Line 534: 'uint256 prefix = uint256(salt) >> 96' ==> 'uint256 prefix = uint256(salt) | 96' --> CAUGHT
+INFO:Slither-Mutate:[BOR] Line 534: 'uint256 prefix = uint256(salt) >> 96' ==> 'uint256 prefix = uint256(salt) << 96' --> CAUGHT
+INFO:Slither-Mutate:[BOR] Line 534: 'uint256 prefix = uint256(salt) >> 96' ==> 'uint256 prefix = uint256(salt) ^ 96' --> CAUGHT
+INFO:Slither-Mutate:Mutator BOR found 4 caught tweak mutants (out of 4 that compile)
+INFO:Slither-Mutate:Running total: found 4 caught tweak mutants (out of 4 that compile)
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.46ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7858): Expected pragma, import directive or contract/interface/library/user-defined type/constant/function/error/event definition.
+stderr:    --> src/Drop.sol:578:2:
+stderr:     |
+stderr: 578 | }{
+stderr:     |  ^
+INFO:Slither-Mutate:[FHR] Line 496: 'contract DropFactory {
+    event Created(address indexed drop, address indexed owner, address indexed token);
+
+    error DeploymentFailed();
+    error SaltDoesNotStartWith();
+
+    /// @dev Deployed here, so `Drop.factory` is this contract on every clone it creates.
+    address public immutable implementation = address(new Drop{salt: bytes32(0)}());
+
+    /// @notice Deploy and initialise a drop at `predict(salt)`, seeding it with the ETH sent.
+    /// @param salt Its top 20 bytes must equal `msg.sender`. The seed rides `init`, not the CREATE2,
+    /// so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent
+    /// deposit.
+    /// @dev Three properties the dapp has to know about this address:
+    /// 1. It depends on this factory and `salt` only — not on the name, token, owner, deadline or
+    ///    `strict`. So
+    ///    the sender fixes the address; the owner does not enter it. One creator EOA calls `create`
+    ///    with the same salt on every chain and passes the real owner (decision 11's operating rule;
+    ///    decision 13 for DNZN's drop, whose owner is the Ops multisig). Because the token is not in
+    ///    the address either, a pre-funded address is funded before anyone knows its asset: a token
+    ///    transfer to `predict(salt)` followed by an ETH `create` strands the tokens. M02's create
+    ///    flow shows the predicted address only after the asset is chosen.
+    /// 2. A second `create` with a used salt burns the whole gas limit before `DeploymentFailed`: a
+    ///    CREATE2 collision consumes every unit forwarded to it. Read `predict(salt)` with
+    ///    `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does.
+    /// 3. Same-address-everywhere is this factory's address, not a clone's claim on its own. The
+    ///    factory is placed by CREATE2 through the keyless proxy at `0x4e59b448…0B4956C`
+    ///    (`scripts/forge/Deploy.s.sol`, decision 12), so its address follows that proxy,
+    ///    `FACTORY_SALT` and this contract's bytes — never a deployer's nonce. The byte-identical
+    ///    deploy on public chains, with its real salt, is M03's runbook and M05's door.
+    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        external
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }
+
+    /// @notice The address `create(..., salt)` would reach.
+    /// @dev No prefix check: the dapp predicts before it knows who will send, and `Seed.s.sol`
+    /// predicts to read code before creating.
+    function predict(bytes32 salt) external view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }
+
+    /// @notice The version of this factory, and of the `Drop` it deploys (decision 31).
+    function version() external pure returns (string memory) {
+        return "v1.0";
+    }
+}' ==> 'contract DropFactory {
+    event Created(address indexed drop, address indexed owner, address indexed token);
+
+    error DeploymentFailed();
+    error SaltDoesNotStartWith();
+
+    /// @dev Deployed here, so `Drop.factory` is this contract on every clone it creates.
+    address public immutable implementation = address(new Drop{salt: bytes32(0)}());
+
+    /// @notice Deploy and initialise a drop at `predict(salt)`, seeding it with the ETH sent.
+    /// @param salt Its top 20 bytes must equal `msg.sender`. The seed rides `init`, not the CREATE2,
+    /// so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent
+    /// deposit.
+    /// @dev Three properties the dapp has to know about this address:
+    /// 1. It depends on this factory and `salt` only — not on the name, token, owner, deadline or
+    ///    `strict`. So
+    ///    the sender fixes the address; the owner does not enter it. One creator EOA calls `create`
+    ///    with the same salt on every chain and passes the real owner (decision 11's operating rule;
+    ///    decision 13 for DNZN's drop, whose owner is the Ops multisig). Because the token is not in
+    ///    the address either, a pre-funded address is funded before anyone knows its asset: a token
+    ///    transfer to `predict(salt)` followed by an ETH `create` strands the tokens. M02's create
+    ///    flow shows the predicted address only after the asset is chosen.
+    /// 2. A second `create` with a used salt burns the whole gas limit before `DeploymentFailed`: a
+    ///    CREATE2 collision consumes every unit forwarded to it. Read `predict(salt)` with
+    ///    `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does.
+    /// 3. Same-address-everywhere is this factory's address, not a clone's claim on its own. The
+    ///    factory is placed by CREATE2 through the keyless proxy at `0x4e59b448…0B4956C`
+    ///    (`scripts/forge/Deploy.s.sol`, decision 12), so its address follows that proxy,
+    ///    `FACTORY_SALT` and this contract's bytes — never a deployer's nonce. The byte-identical
+    ///    deploy on public chains, with its real salt, is M03's runbook and M05's door.
+    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        external
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }
+
+    /// @notice The address `create(..., salt)` would reach.
+    /// @dev No prefix check: the dapp predicts before it knows who will send, and `Seed.s.sol`
+    /// predicts to read code before creating.
+    function predict(bytes32 salt) external view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }
+
+    /// @notice The version of this factory, and of the `Drop` it deploys (decision 31).
+    function version() external view returns (string memory) {
+        return "v1.0";
+    }
+}' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.26ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7858): Expected pragma, import directive or contract/interface/library/user-defined type/constant/function/error/event definition.
+stderr:    --> src/Drop.sol:578:2:
+stderr:     |
+stderr: 578 | }{
+stderr:     |  ^
+INFO:Slither-Mutate:[FHR] Line 496: 'contract DropFactory {
+    event Created(address indexed drop, address indexed owner, address indexed token);
+
+    error DeploymentFailed();
+    error SaltDoesNotStartWith();
+
+    /// @dev Deployed here, so `Drop.factory` is this contract on every clone it creates.
+    address public immutable implementation = address(new Drop{salt: bytes32(0)}());
+
+    /// @notice Deploy and initialise a drop at `predict(salt)`, seeding it with the ETH sent.
+    /// @param salt Its top 20 bytes must equal `msg.sender`. The seed rides `init`, not the CREATE2,
+    /// so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent
+    /// deposit.
+    /// @dev Three properties the dapp has to know about this address:
+    /// 1. It depends on this factory and `salt` only — not on the name, token, owner, deadline or
+    ///    `strict`. So
+    ///    the sender fixes the address; the owner does not enter it. One creator EOA calls `create`
+    ///    with the same salt on every chain and passes the real owner (decision 11's operating rule;
+    ///    decision 13 for DNZN's drop, whose owner is the Ops multisig). Because the token is not in
+    ///    the address either, a pre-funded address is funded before anyone knows its asset: a token
+    ///    transfer to `predict(salt)` followed by an ETH `create` strands the tokens. M02's create
+    ///    flow shows the predicted address only after the asset is chosen.
+    /// 2. A second `create` with a used salt burns the whole gas limit before `DeploymentFailed`: a
+    ///    CREATE2 collision consumes every unit forwarded to it. Read `predict(salt)` with
+    ///    `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does.
+    /// 3. Same-address-everywhere is this factory's address, not a clone's claim on its own. The
+    ///    factory is placed by CREATE2 through the keyless proxy at `0x4e59b448…0B4956C`
+    ///    (`scripts/forge/Deploy.s.sol`, decision 12), so its address follows that proxy,
+    ///    `FACTORY_SALT` and this contract's bytes — never a deployer's nonce. The byte-identical
+    ///    deploy on public chains, with its real salt, is M03's runbook and M05's door.
+    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        external
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }
+
+    /// @notice The address `create(..., salt)` would reach.
+    /// @dev No prefix check: the dapp predicts before it knows who will send, and `Seed.s.sol`
+    /// predicts to read code before creating.
+    function predict(bytes32 salt) external view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }
+
+    /// @notice The version of this factory, and of the `Drop` it deploys (decision 31).
+    function version() external pure returns (string memory) {
+        return "v1.0";
+    }
+}' ==> 'contract DropFactory {
+    event Created(address indexed drop, address indexed owner, address indexed token);
+
+    error DeploymentFailed();
+    error SaltDoesNotStartWith();
+
+    /// @dev Deployed here, so `Drop.factory` is this contract on every clone it creates.
+    address public immutable implementation = address(new Drop{salt: bytes32(0)}());
+
+    /// @notice Deploy and initialise a drop at `predict(salt)`, seeding it with the ETH sent.
+    /// @param salt Its top 20 bytes must equal `msg.sender`. The seed rides `init`, not the CREATE2,
+    /// so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent
+    /// deposit.
+    /// @dev Three properties the dapp has to know about this address:
+    /// 1. It depends on this factory and `salt` only — not on the name, token, owner, deadline or
+    ///    `strict`. So
+    ///    the sender fixes the address; the owner does not enter it. One creator EOA calls `create`
+    ///    with the same salt on every chain and passes the real owner (decision 11's operating rule;
+    ///    decision 13 for DNZN's drop, whose owner is the Ops multisig). Because the token is not in
+    ///    the address either, a pre-funded address is funded before anyone knows its asset: a token
+    ///    transfer to `predict(salt)` followed by an ETH `create` strands the tokens. M02's create
+    ///    flow shows the predicted address only after the asset is chosen.
+    /// 2. A second `create` with a used salt burns the whole gas limit before `DeploymentFailed`: a
+    ///    CREATE2 collision consumes every unit forwarded to it. Read `predict(salt)` with
+    ///    `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does.
+    /// 3. Same-address-everywhere is this factory's address, not a clone's claim on its own. The
+    ///    factory is placed by CREATE2 through the keyless proxy at `0x4e59b448…0B4956C`
+    ///    (`scripts/forge/Deploy.s.sol`, decision 12), so its address follows that proxy,
+    ///    `FACTORY_SALT` and this contract's bytes — never a deployer's nonce. The byte-identical
+    ///    deploy on public chains, with its real salt, is M03's runbook and M05's door.
+    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        external
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }
+
+    /// @notice The address `create(..., salt)` would reach.
+    /// @dev No prefix check: the dapp predicts before it knows who will send, and `Seed.s.sol`
+    /// predicts to read code before creating.
+    function predict(bytes32 salt) external pure returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }
+
+    /// @notice The version of this factory, and of the `Drop` it deploys (decision 31).
+    function version() external pure returns (string memory) {
+        return "v1.0";
+    }
+}' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.21ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7858): Expected pragma, import directive or contract/interface/library/user-defined type/constant/function/error/event definition.
+stderr:    --> src/Drop.sol:578:2:
+stderr:     |
+stderr: 578 | }{
+stderr:     |  ^
+INFO:Slither-Mutate:[FHR] Line 496: 'contract DropFactory {
+    event Created(address indexed drop, address indexed owner, address indexed token);
+
+    error DeploymentFailed();
+    error SaltDoesNotStartWith();
+
+    /// @dev Deployed here, so `Drop.factory` is this contract on every clone it creates.
+    address public immutable implementation = address(new Drop{salt: bytes32(0)}());
+
+    /// @notice Deploy and initialise a drop at `predict(salt)`, seeding it with the ETH sent.
+    /// @param salt Its top 20 bytes must equal `msg.sender`. The seed rides `init`, not the CREATE2,
+    /// so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent
+    /// deposit.
+    /// @dev Three properties the dapp has to know about this address:
+    /// 1. It depends on this factory and `salt` only — not on the name, token, owner, deadline or
+    ///    `strict`. So
+    ///    the sender fixes the address; the owner does not enter it. One creator EOA calls `create`
+    ///    with the same salt on every chain and passes the real owner (decision 11's operating rule;
+    ///    decision 13 for DNZN's drop, whose owner is the Ops multisig). Because the token is not in
+    ///    the address either, a pre-funded address is funded before anyone knows its asset: a token
+    ///    transfer to `predict(salt)` followed by an ETH `create` strands the tokens. M02's create
+    ///    flow shows the predicted address only after the asset is chosen.
+    /// 2. A second `create` with a used salt burns the whole gas limit before `DeploymentFailed`: a
+    ///    CREATE2 collision consumes every unit forwarded to it. Read `predict(salt)` with
+    ///    `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does.
+    /// 3. Same-address-everywhere is this factory's address, not a clone's claim on its own. The
+    ///    factory is placed by CREATE2 through the keyless proxy at `0x4e59b448…0B4956C`
+    ///    (`scripts/forge/Deploy.s.sol`, decision 12), so its address follows that proxy,
+    ///    `FACTORY_SALT` and this contract's bytes — never a deployer's nonce. The byte-identical
+    ///    deploy on public chains, with its real salt, is M03's runbook and M05's door.
+    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        external
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }
+
+    /// @notice The address `create(..., salt)` would reach.
+    /// @dev No prefix check: the dapp predicts before it knows who will send, and `Seed.s.sol`
+    /// predicts to read code before creating.
+    function predict(bytes32 salt) external view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }
+
+    /// @notice The version of this factory, and of the `Drop` it deploys (decision 31).
+    function version() external pure returns (string memory) {
+        return "v1.0";
+    }
+}' ==> 'contract DropFactory {
+    event Created(address indexed drop, address indexed owner, address indexed token);
+
+    error DeploymentFailed();
+    error SaltDoesNotStartWith();
+
+    /// @dev Deployed here, so `Drop.factory` is this contract on every clone it creates.
+    address private immutable implementation = address(new Drop{salt: bytes32(0)}());
+
+    /// @notice Deploy and initialise a drop at `predict(salt)`, seeding it with the ETH sent.
+    /// @param salt Its top 20 bytes must equal `msg.sender`. The seed rides `init`, not the CREATE2,
+    /// so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent
+    /// deposit.
+    /// @dev Three properties the dapp has to know about this address:
+    /// 1. It depends on this factory and `salt` only — not on the name, token, owner, deadline or
+    ///    `strict`. So
+    ///    the sender fixes the address; the owner does not enter it. One creator EOA calls `create`
+    ///    with the same salt on every chain and passes the real owner (decision 11's operating rule;
+    ///    decision 13 for DNZN's drop, whose owner is the Ops multisig). Because the token is not in
+    ///    the address either, a pre-funded address is funded before anyone knows its asset: a token
+    ///    transfer to `predict(salt)` followed by an ETH `create` strands the tokens. M02's create
+    ///    flow shows the predicted address only after the asset is chosen.
+    /// 2. A second `create` with a used salt burns the whole gas limit before `DeploymentFailed`: a
+    ///    CREATE2 collision consumes every unit forwarded to it. Read `predict(salt)` with
+    ///    `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does.
+    /// 3. Same-address-everywhere is this factory's address, not a clone's claim on its own. The
+    ///    factory is placed by CREATE2 through the keyless proxy at `0x4e59b448…0B4956C`
+    ///    (`scripts/forge/Deploy.s.sol`, decision 12), so its address follows that proxy,
+    ///    `FACTORY_SALT` and this contract's bytes — never a deployer's nonce. The byte-identical
+    ///    deploy on private chains, with its real salt, is M03's runbook and M05's door.
+    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        private
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }
+
+    /// @notice The address `create(..., salt)` would reach.
+    /// @dev No prefix check: the dapp predicts before it knows who will send, and `Seed.s.sol`
+    /// predicts to read code before creating.
+    function predict(bytes32 salt) private view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }
+
+    /// @notice The version of this factory, and of the `Drop` it deploys (decision 31).
+    function version() private pure returns (string memory) {
+        return "v1.0";
+    }
+}' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.16ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (7858): Expected pragma, import directive or contract/interface/library/user-defined type/constant/function/error/event definition.
+stderr:    --> src/Drop.sol:578:2:
+stderr:     |
+stderr: 578 | }{
+stderr:     |  ^
+INFO:Slither-Mutate:[FHR] Line 496: 'contract DropFactory {
+    event Created(address indexed drop, address indexed owner, address indexed token);
+
+    error DeploymentFailed();
+    error SaltDoesNotStartWith();
+
+    /// @dev Deployed here, so `Drop.factory` is this contract on every clone it creates.
+    address public immutable implementation = address(new Drop{salt: bytes32(0)}());
+
+    /// @notice Deploy and initialise a drop at `predict(salt)`, seeding it with the ETH sent.
+    /// @param salt Its top 20 bytes must equal `msg.sender`. The seed rides `init`, not the CREATE2,
+    /// so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent
+    /// deposit.
+    /// @dev Three properties the dapp has to know about this address:
+    /// 1. It depends on this factory and `salt` only — not on the name, token, owner, deadline or
+    ///    `strict`. So
+    ///    the sender fixes the address; the owner does not enter it. One creator EOA calls `create`
+    ///    with the same salt on every chain and passes the real owner (decision 11's operating rule;
+    ///    decision 13 for DNZN's drop, whose owner is the Ops multisig). Because the token is not in
+    ///    the address either, a pre-funded address is funded before anyone knows its asset: a token
+    ///    transfer to `predict(salt)` followed by an ETH `create` strands the tokens. M02's create
+    ///    flow shows the predicted address only after the asset is chosen.
+    /// 2. A second `create` with a used salt burns the whole gas limit before `DeploymentFailed`: a
+    ///    CREATE2 collision consumes every unit forwarded to it. Read `predict(salt)` with
+    ///    `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does.
+    /// 3. Same-address-everywhere is this factory's address, not a clone's claim on its own. The
+    ///    factory is placed by CREATE2 through the keyless proxy at `0x4e59b448…0B4956C`
+    ///    (`scripts/forge/Deploy.s.sol`, decision 12), so its address follows that proxy,
+    ///    `FACTORY_SALT` and this contract's bytes — never a deployer's nonce. The byte-identical
+    ///    deploy on public chains, with its real salt, is M03's runbook and M05's door.
+    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        external
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }
+
+    /// @notice The address `create(..., salt)` would reach.
+    /// @dev No prefix check: the dapp predicts before it knows who will send, and `Seed.s.sol`
+    /// predicts to read code before creating.
+    function predict(bytes32 salt) external view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }
+
+    /// @notice The version of this factory, and of the `Drop` it deploys (decision 31).
+    function version() external pure returns (string memory) {
+        return "v1.0";
+    }
+}' ==> 'contract DropFactory {
+    event Created(address indexed drop, address indexed owner, address indexed token);
+
+    error DeploymentFailed();
+    error SaltDoesNotStartWith();
+
+    /// @dev Deployed here, so `Drop.factory` is this contract on every clone it creates.
+    address internal immutable implementation = address(new Drop{salt: bytes32(0)}());
+
+    /// @notice Deploy and initialise a drop at `predict(salt)`, seeding it with the ETH sent.
+    /// @param salt Its top 20 bytes must equal `msg.sender`. The seed rides `init`, not the CREATE2,
+    /// so one `create{value}` leaves `Seeded` on the drop and `Created` here — two logs, no silent
+    /// deposit.
+    /// @dev Three properties the dapp has to know about this address:
+    /// 1. It depends on this factory and `salt` only — not on the name, token, owner, deadline or
+    ///    `strict`. So
+    ///    the sender fixes the address; the owner does not enter it. One creator EOA calls `create`
+    ///    with the same salt on every chain and passes the real owner (decision 11's operating rule;
+    ///    decision 13 for DNZN's drop, whose owner is the Ops multisig). Because the token is not in
+    ///    the address either, a pre-funded address is funded before anyone knows its asset: a token
+    ///    transfer to `predict(salt)` followed by an ETH `create` strands the tokens. M02's create
+    ///    flow shows the predicted address only after the asset is chosen.
+    /// 2. A second `create` with a used salt burns the whole gas limit before `DeploymentFailed`: a
+    ///    CREATE2 collision consumes every unit forwarded to it. Read `predict(salt)` with
+    ///    `eth_getCode` first and refuse a non-empty answer, as `Seed.s.sol` does.
+    /// 3. Same-address-everywhere is this factory's address, not a clone's claim on its own. The
+    ///    factory is placed by CREATE2 through the keyless proxy at `0x4e59b448…0B4956C`
+    ///    (`scripts/forge/Deploy.s.sol`, decision 12), so its address follows that proxy,
+    ///    `FACTORY_SALT` and this contract's bytes — never a deployer's nonce. The byte-identical
+    ///    deploy on internal chains, with its real salt, is M03's runbook and M05's door.
+    function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        internal
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }
+
+    /// @notice The address `create(..., salt)` would reach.
+    /// @dev No prefix check: the dapp predicts before it knows who will send, and `Seed.s.sol`
+    /// predicts to read code before creating.
+    function predict(bytes32 salt) internal view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }
+
+    /// @notice The version of this factory, and of the `Drop` it deploys (decision 31).
+    function version() internal pure returns (string memory) {
+        return "v1.0";
+    }
+}' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.36ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/Drop.sol:556:6:
+stderr:     |
+stderr: 556 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 526: 'function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        external
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }' ==> 'function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        private
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.21ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/Drop.sol:556:6:
+stderr:     |
+stderr: 556 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 526: 'function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        external
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }' ==> 'function create(string calldata name_, address token_, address owner_, uint32 deadline_, bool strict_, bytes32 salt)
+        internal
+        payable
+        returns (address drop)
+    {
+        address impl = implementation;
+        // First, so a sender who does not own the salt pays a revert rather than a collision.
+        // Open salts are refused too: the prefix must be an address, and `address(0)` cannot send.
+        uint256 prefix = uint256(salt) >> 96;
+        if (prefix != uint256(uint160(msg.sender))) revert SaltDoesNotStartWith();
+
+        // The PUSH0 minimal-proxy init code, byte for byte as solady's `LibClone.initCode_PUSH0`
+        // writes it. The two `mstore`s at 0x24 overlap the free memory pointer and restore it.
+        // Zero value on the CREATE2: the seed goes through `init` below, which logs it.
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            drop := create2(0, 0x0e, 0x36, salt)
+            if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }
+            mstore(0x24, 0)
+        }
+        // `init`'s own refusals come out of `create` unchanged: `BadEntry` for `owner_ == 0` and for
+        // value into a token drop. In either case nothing is created — the CREATE2 is inside the
+        // reverted frame, so `predict(salt)` has no code afterwards.
+        Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_);
+        emit Created(drop, owner_, token_);
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.24ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/Drop.sol:572:6:
+stderr:     |
+stderr: 572 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 561: 'function predict(bytes32 salt) external view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }' ==> 'function predict(bytes32 salt) external pure returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.19ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/Drop.sol:572:6:
+stderr:     |
+stderr: 572 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 561: 'function predict(bytes32 salt) external view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }' ==> 'function predict(bytes32 salt) private view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.17ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/Drop.sol:572:6:
+stderr:     |
+stderr: 572 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 561: 'function predict(bytes32 salt) external view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }' ==> 'function predict(bytes32 salt) internal view returns (address) {
+        address impl = implementation;
+        bytes32 initCodeHash;
+        assembly ("memory-safe") {
+            mstore(0x24, 0x5af43d5f5f3e6029573d5ffd5b3d5ff3)
+            mstore(0x14, impl)
+            mstore(0x00, 0x602d5f8160095f39f35f5f365f5f37365f73)
+            initCodeHash := keccak256(0x0e, 0x36)
+            mstore(0x24, 0)
+        }
+        return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.29ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/Drop.sol:577:6:
+stderr:     |
+stderr: 577 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 575: 'function version() external pure returns (string memory) {
+        return "v1.0";
+    }' ==> 'function version() external view returns (string memory) {
+        return "v1.0";
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.15ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/Drop.sol:577:6:
+stderr:     |
+stderr: 577 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 575: 'function version() external pure returns (string memory) {
+        return "v1.0";
+    }' ==> 'function version() private pure returns (string memory) {
+        return "v1.0";
+    }' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 2.13ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9182): Function, variable, struct or modifier declaration expected.
+stderr:    --> src/Drop.sol:577:6:
+stderr:     |
+stderr: 577 |     }{
+stderr:     |      ^
+INFO:Slither-Mutate:[FHR] Line 575: 'function version() external pure returns (string memory) {
+        return "v1.0";
+    }' ==> 'function version() internal pure returns (string memory) {
+        return "v1.0";
+    }' --> COMPILATION FAILURE
+INFO:Slither-Mutate:Mutator FHR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 4 caught tweak mutants (out of 4 that compile)
+INFO:Slither-Mutate:Mutator LIR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 4 caught tweak mutants (out of 4 that compile)
+INFO:Slither-Mutate:Mutator LOR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 4 caught tweak mutants (out of 4 that compile)
+INFO:Slither-Mutate:[MIA] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> '!(prefix != uint256(uint160(msg.sender)))' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 545: 'if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }' ==> 'true' --> CAUGHT
+INFO:Slither-Mutate:[MIA] Line 545: 'if iszero(drop) {
+                mstore(0x00, 0x30116425) // DeploymentFailed()
+                revert(0x1c, 0x04)
+            }' ==> 'false' --> CAUGHT
+INFO:Slither-Mutate:Mutator MIA found 5 caught tweak mutants (out of 5 that compile)
+INFO:Slither-Mutate:Running total: found 9 caught tweak mutants (out of 9 that compile)
+INFO:Slither-Mutate:[MVIE] Line 503: 'address public immutable implementation = address(new Drop{salt: bytes32(0)}())' ==> 'address public immutable implementation ' --> CAUGHT
+INFO:Slither-Mutate:[MVIE] Line 531: 'address impl = implementation' ==> 'address impl ' --> CAUGHT
+INFO:Slither-Mutate:[MVIE] Line 534: 'uint256 prefix = uint256(salt) >> 96' ==> 'uint256 prefix ' --> CAUGHT
+INFO:Slither-Mutate:[MVIE] Line 562: 'address impl = implementation' ==> 'address impl ' --> CAUGHT
+INFO:Slither-Mutate:Mutator MVIE found 4 caught tweak mutants (out of 4 that compile)
+INFO:Slither-Mutate:Running total: found 13 caught tweak mutants (out of 13 that compile)
+INFO:Slither-Mutate:Mutator MVIV found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 13 caught tweak mutants (out of 13 that compile)
+INFO:Slither-Mutate:Mutator MWA found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 13 caught tweak mutants (out of 13 that compile)
+INFO:Slither-Mutate:[ROR] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> 'prefix < uint256(uint160(msg.sender))' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> 'prefix > uint256(uint160(msg.sender))' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> 'prefix <= uint256(uint160(msg.sender))' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> 'prefix >= uint256(uint160(msg.sender))' --> CAUGHT
+INFO:Slither-Mutate:[ROR] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> 'prefix == uint256(uint160(msg.sender))' --> CAUGHT
+INFO:Slither-Mutate:Mutator ROR found 5 caught tweak mutants (out of 5 that compile)
+INFO:Slither-Mutate:Running total: found 18 caught tweak mutants (out of 18 that compile)
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.63ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9640): Explicit type conversion not allowed from "bytes32" to "uint128".
+stderr:    --> src/Drop.sol:534:26:
+stderr:     |
+stderr: 534 |         uint128 prefix = uint128(salt) >> 96;
+stderr:     |                          ^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 534: 'uint256 prefix = uint256(salt) >> 96' ==> 'uint128 prefix = uint128(salt) >> 96' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[SBR] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> 'prefix != uint256(uint160(tx.origin))' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.55ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9640): Explicit type conversion not allowed from "address" to "uint80".
+stderr:    --> src/Drop.sol:535:31:
+stderr:     |
+stderr: 535 |         if (prefix != uint256(uint80(msg.sender))) revert SaltDoesNotStartWith();
+stderr:     |                               ^^^^^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> 'prefix != uint256(uint80(msg.sender))' --> COMPILATION FAILURE
+INFO:Slither-Mutate:[SBR] Line 535: 'prefix != uint256(uint160(msg.sender))' ==> 'prefix != uint128(uint160(msg.sender))' --> CAUGHT
+INFO:Slither-Mutate:[SBR] Line 554: 'Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_)' ==> 'Drop(payable(drop)).init{value: 0}(token_, owner_, name_, deadline_, strict_)' --> CAUGHT
+INFO:Slither-Mutate:[SBR] Line 554: 'Drop(payable(drop)).init{value: msg.value}(token_, owner_, name_, deadline_, strict_)' ==> 'Drop(payable(drop)).init{value: 1}(token_, owner_, name_, deadline_, strict_)' --> CAUGHT
+INFO:Slither-Mutate:[SBR] Line 571: 'return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))))' ==> 'return address(uint160(uint256(keccak256(abi.encode(hex"ff", address(this), salt, initCodeHash)))))' --> CAUGHT
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.40ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9640): Explicit type conversion not allowed from "uint80" to "address".
+stderr:    --> src/Drop.sol:571:16:
+stderr:     |
+stderr: 571 |         return address(uint80(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+stderr:     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 571: 'return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))))' ==> 'return address(uint80(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))))' --> COMPILATION FAILURE
+ERROR:CryticCompile:'forge' returned non-zero exit code 1
+ERROR:CryticCompile:Compiling 1 files with Solc 0.8.34
+stdout: Solc 0.8.34 finished in 3.19ms
+ERROR:CryticCompile:Error: Compiler run failed:
+stderr: Error (9640): Explicit type conversion not allowed from "bytes32" to "uint128".
+stderr:    --> src/Drop.sol:571:32:
+stderr:     |
+stderr: 571 |         return address(uint160(uint128(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))));
+stderr:     |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+INFO:Slither-Mutate:[SBR] Line 571: 'return address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))))' ==> 'return address(uint160(uint128(keccak256(abi.encodePacked(hex"ff", address(this), salt, initCodeHash)))))' --> COMPILATION FAILURE
+INFO:Slither-Mutate:Mutator SBR found 5 caught tweak mutants (out of 5 that compile)
+INFO:Slither-Mutate:Running total: found 23 caught tweak mutants (out of 23 that compile)
+INFO:Slither-Mutate:Mutator UOR found 0 caught tweak mutants (out of 0 that compile)
+INFO:Slither-Mutate:Running total: found 23 caught tweak mutants (out of 23 that compile)
+INFO:Slither-Mutate:Done mutating DropFactory.
+INFO:Slither-Mutate:Revert mutants: 4 caught of 4 (100.0% caught)
+INFO:Slither-Mutate:Comment mutants: 17 caught of 17 (100.0% caught)
+INFO:Slither-Mutate:Tweak mutants: 23 caught of 23 (100.0% caught)
+INFO:Slither-Mutate:Finished mutation testing assessment of 'src' in 14 minutes
+
