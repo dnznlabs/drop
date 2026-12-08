@@ -272,10 +272,12 @@ not a new salt.
 **1h. The funding gate.** The rehearsal's totals, at this run's ceiling, **plus a quarter**:
 
 ```sh
-need() { echo $(( $1 * GAS_CEILING * 125 / 100 )); }
-[ "$(cast balance $WRITER --rpc-url "$RPC")" -ge "$(need $WRITER_GAS)" ] || stop "WRITER cannot pay steps 2 to 4 with the margin"
-[ "$(cast balance $CREATOR --rpc-url "$RPC")" -ge "$(need $CREATOR_GAS)" ] || stop "CREATOR cannot pay step 6 with the margin"
+enough() { node -e 'const [b, g, p] = process.argv.slice(1).map(BigInt); process.exit(b >= g * p * 125n / 100n ? 0 : 1)' "$1" "$2" "$GAS_CEILING"; }
+enough "$(cast balance $WRITER --rpc-url "$RPC")" $WRITER_GAS || stop "WRITER cannot pay steps 2 to 4 with the margin"
+enough "$(cast balance $CREATOR --rpc-url "$RPC")" $CREATOR_GAS || stop "CREATOR cannot pay step 6 with the margin"
 ```
+
+In `node`, not `[ -ge ]`: a balance in wei passes bash's 64-bit integers at about 9.2 ETH.
 
 The margin is not equality on purpose: `state-collection`'s real launch came in 2.9% above its
 rehearsal, which left 1.7% of headroom where its runbook implied 4.6%. A quarter covers that error
