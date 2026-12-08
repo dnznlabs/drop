@@ -207,7 +207,7 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m03-t06 | Criteria 6 and 7: `RUNBOOK.md` from `rake`'s at a named commit, cut to what Drop deploys; the salts mined against the final init-code hashes; the two-anvil rehearsal recorded under § Rehearsed on anvil; DNZN's first drop predicted | not started |
+| m03-t06 | Criteria 6 and 7: `RUNBOOK.md` from `rake`'s at a named commit, cut to what Drop deploys; the salts mined against the final init-code hashes; the two-anvil rehearsal recorded under § Rehearsed on anvil; DNZN's first drop predicted | planned 2026-12-08 ([plan](tasks/m03-t06/TASK.md)), not started. **Its step 0 waits on [#76](https://github.com/dnznlabs/drop/issues/76)**, which decides `App`'s constructor owner and therefore `APP_SALT`; its steps 1–4 and 8 do not |
 
 ### Phase 5 — Close-out
 
