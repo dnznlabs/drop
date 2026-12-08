@@ -23,17 +23,18 @@ as a literal address except the keyless proxy's and the Ops vault's, which no bu
 
 Every figure here is a **rehearsal** figure: it is this commit's, not the review commit's, and the
 plan's own steps re-measure all of it. `src/` has not moved since `0469730`, so the sizes still read
-`Drop` 7,664 runtime, `DropFactory` 1,142 with 9,001 of init code, `App` 7,155.
+`Drop` 7,664 runtime, `DropFactory` 1,142 with 9,001 of init code. `App`'s rows are `bbcc853`'s, after decision 41
+removed its two appenders and added the empty-chunk refusal: 6,755 runtime, down from 7,155.
 
 | Measured | Value at `2c25404` |
 |:--|:--|
 | `forge inspect DropFactory bytecode` | 9,001 bytes, keccak `0x6b0181dfa04b698d0610c11d66e79154e15f2dc4f3380021f7d99da0ed562fcd` |
-| `App` init code **with constructor args** (`OWNER` the Ops vault, `APP_VERSION` `v1.0`) | 7,910 bytes, keccak `0xd725a1324eabac0b25083b87bbb4805bc6356d78bc168c4c368dc530f9e77cfc` |
+| `App` init code **with constructor args** (`OWNER` the Ops vault, `APP_VERSION` `v1.0`) | 7,510 bytes, keccak `0xb25f7263c1d4a6b780ecf711decb8d1f06357b37e8a2d93ae0ed0ac16bf068dc` |
 | `cast create2 --deployer 0x4e59b448… --starts-with 00d7` against the factory hash | found in **1.905878 ms**, 10 threads → `0x00D7C420f2FC139C70F21C6BDa2122114CBBcbF8`, salt `0x82ad3084eb2450e455309e3c4253d39b9f576edab5968eef39af65d29ecf88c4` |
-| the same with `--starts-with 00a3` against the `App` hash | found in **4.492569 ms** → `0x00A36e94F9fB6Afa59924726e951E43Ae9F67930`, salt `0x8ad68ee282ddc7b4afb2f05f8500f6af0b1501d2c0973713eaf559dcb12c62da` |
+| the same with `--starts-with 00a3` against the `App` hash | found in **4.421263 ms** → `0x00a39330a4bc65aB9C86267daA595af4c88e66af`, salt `0x9a3ddf728d43938dabc6fdf1c0b36d5c5bd2bf539966970bfff2926ac0ad5085` |
 | `mk/10-forge.mk`'s `DEPLOYED` | already selects `"CREATE" or "CREATE2"` — Rake had to fix this and the fix is ported, so nothing to do |
 | `app/src/index.html:40` `NETWORKS` | `[1, 8453, 42161, 10, 4326, 4663, 11155111, 84532]` — criterion 7's eight, in that order |
-| `App`'s owner-gated surface | `addChunk`, `setChunks`, `addWidgetChunk`, `setWidgetChunks`, `setVersion`, `lock` are all `onlyOwner` |
+| `App`'s owner-gated surface | `setChunks`, `setWidgetChunks`, `setVersion`, `lock` are all `onlyOwner` |
 
 **Both prefixes are reachable in milliseconds**, so decision 38 costs nothing and the "hours" worry
 is settled. Two traps found while measuring, both of which will cost someone an hour otherwise:
@@ -192,7 +193,7 @@ In order, each ending in a read that proves it:
    with it byte for byte and in order, and gets the one call the vault signs: its `batch` over
    `setChunks(ptrs, true)` and `setWidgetChunks(ptrs)`, whose calldata is a few addresses. Propose,
    sign, execute as `rake`'s § 4b and 4c; read back `html()` and `widget()` against the build.
-   `addChunk` and `addWidgetChunk` are never called. **This is not `rake`'s § 4a**, which sends each
+   `App` has no appender since `d276d63`, so there is no other route. **This is not `rake`'s § 4a**, which sends each
    chunk's bytes through the vault as its own proposal; it is `state-collection`'s later shape, and
    `shared`'s `onchain-dapp` template carries it at `c2c9a14`: `Chunks.s.sol`'s `write()`,
    `tools/upload-calldata.mjs` with its test, `test/Chunks.t.sol`, and the `chunks-write`,
@@ -288,8 +289,6 @@ this task's measurement is the rehearsal, and the plan says which is which.
 - `App.lock()` and any renounce. The runbook deploys `App` unlocked and § Not in this runbook says so.
 - § Record, § Uploads and anything resembling § Executed on mainnets. Those are M04's and M05's.
 - The batch caps per public chain (#66), and the page-size figures against a public endpoint: M04.
-- Removing `addChunk` and `addWidgetChunk` from `src/App.sol`, as the template did. They are unused
-  after step 6.4 and that is a `src/` change, so it is a `decision` issue if anyone wants it.
 
 ## Open questions
 

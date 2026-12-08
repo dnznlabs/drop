@@ -370,9 +370,14 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     chunk's bytes through the vault: in the same message he asked for `state-collection`'s later
     shape, where any funded key writes the chunks outside `App` and the vault signs one small call
     that points at them. Here that call is the vault's `batch` over `setChunks` and
-    `setWidgetChunks`. `src/App.sol` does not change for it, since both setters take pointers from
-    calldata and refuse one that is not a chunk; `addChunk` and `addWidgetChunk` stay, unused. The
-    tooling is `shared`'s `onchain-dapp` template's, ported in m03-t06. Rejected: an EOA as
+    `setWidgetChunks`. Both setters already took pointers from calldata and refuse one that is
+    not a chunk. `addChunk` and `addWidgetChunk` had no caller left
+    and are removed (`d276d63`, "remove them if we don't need them"), which is where `src/App.sol`
+    stops being `rake`'s file byte for byte. With them gone a chunk can only arrive by pointer, so
+    both setters and `lock()` also refuse one that holds no bytes (`EmptyChunk`, `bbcc853`, as the
+    template does): a page made of such chunks is empty and `lock()` would freeze it. `App`'s
+    mutation rows in `SECURITY.md` are re-run for
+    it. The tooling is `shared`'s `onchain-dapp` template's, ported in m03-t06. Rejected: an EOA as
     constructor owner with a transfer after the upload, which leaves a window in which one key can
     rewrite the page and a transfer that can be forgotten.
 

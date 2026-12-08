@@ -313,6 +313,13 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
 - `src/App.sol` hosts the dapp: ERC-8244 `html()` returns the document, ERC-5219 `request()` serves
   it to web3:// gateways, and `request(["widget.js"])` the widget. The bytes are SSTORE2 chunks
   uploaded by `scripts/forge/Chunks.s.sol` (Rake's at `a5ab262`), which uploads both documents.
+- **`App` has no `addChunk` or `addWidgetChunk`** (decision 41, `d276d63`), which is the one place
+  `src/App.sol` and `test/App.t.sol` differ from Rake's. The chunks are written outside it with
+  `SSTORE2.write`, by any key, and the owner's `setChunks` and `setWidgetChunks` point at them, so
+  nothing served moves until those calls and a run that stops part-way leaves the old page up.
+  Both setters and `lock()` refuse a pointer that is not a chunk, and a chunk that holds no bytes.
+  `Chunks.s.sol` writes and points in one broadcast, which needs the broadcaster to own `App`: true
+  on the dev chain, never where the vault owns it.
 - `make deploy` deploys `App` (`scripts/forge/DeployApp.s.sol`), builds the non-dev bundle, uploads
   it, then rebuilds the dev bundle for :3000.
 - Any change under `app/` makes the deployed documents stale until `make dapp-nodev && make chunks`.
