@@ -315,9 +315,9 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     dnzn ops vault" and gave the last four digits `5199`, which belong to a different contract:*
     `0xB611Ff193DA8Fa9391C0A3DAa29C3c9a0F4D5199` is Rake's DNZN fund distribution, whose own
     `owner()` measured as the vault above on the same read. Both are 45-byte minimal proxies, so a
-    code-length check cannot tell them apart. The name is taken over the digits and recorded as the
-    vault; **a one-word correction from the Product Owner reverses this row.** Why it matters
-    beyond bookkeeping: `App`'s address depends on `OWNER` and `APP_VERSION` as well as `APP_SALT`
+    code-length check cannot tell them apart. The name was taken over the digits, and **Denizen
+    confirmed the vault address the same day**, so this row is settled rather than provisional.
+    Why it matters beyond bookkeeping: `App`'s address depends on `OWNER` and `APP_VERSION` as well as `APP_SALT`
     (`scripts/forge/DeployApp.s.sol`; `rake` `RUNBOOK.md` § 1f), so the owner is inside the init
     code `APP_SALT` is mined against — the wrong address here is a wrong salt, a wrong `App`
     address, and after M04's first broadcast a one-way door. `APP_VERSION` is `v1.0` (decision 30).
