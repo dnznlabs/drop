@@ -130,6 +130,37 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
    re-run on the final `main` and recorded here, with 11's `src/Drop.sol` clause read against this
    milestone's review commit. CI is green on the merge commit.
 
+### Re-run at close-out, 2026-12-09
+
+On `m03/close-out` over `main` `09a654c`, through `devbox run --`. `src/` at `09a654c` is final: the
+review, the campaign and the rehearsal all read it, and nothing after it touches `src/`.
+
+1. **Holds.** `gh issue list --label decision --state open` prints nothing.
+2. **Holds.** `forge test`: 163 passed across 17 suites, `ClaimGasTest`, `DropPageGasTest` and
+   `DropPageCapTest` among them, `FORGE_SNAPSHOT_CHECK=true`; node: 300 passed, the batch caps among
+   them.
+3. **Holds.** The invariant suite passes in that run. The close-out campaign ran on the reviewed
+   commit: `audits/mutation/09a654c/`, 922 of 999 caught, 77 survivors, each with a row in
+   `SECURITY.md` § Mutation; the six that needed one have a test (`DropCreditMutationTest`).
+4. **Holds.** `make audit` blind at `09a654c`, bubblewrap 0.13.1, both legs non-empty:
+   [`audits/2026-12-09/AUDIT.md`](../../../audits/2026-12-09/AUDIT.md), 15 findings, all Low; the
+   front-end pass beside it, 19. Every one has a row in `SECURITY.md` § Close-out — disposition; four
+   front-end defects that move no funds are carried as #86 → M04. Tag `audit-2026-12-09`;
+   `make audit-check` passes; `make security-tests` exits 0; `README.md`'s cell names the review.
+5. **Holds.** `make slither` exits 0 at `09a654c`; § Static analysis cites that commit's lines.
+6. **Holds.** `FACTORY_SALT` re-mined against `09a654c`'s init code (`APP_HASH` did not move), and
+   `RUNBOOK.md` walked on 31337 and 31338 at `3da56e0`: `DropFactory` `0x00d767F0…fC570C0`,
+   `implementation()` `0x0B63F038…C35F5a1`, `App` `0x00a39330…c88e66af` and `predict(DNZN_SALT)`
+   `0xbFc7060a…E7209E3`, each predicted offline and equal on both; `RUNBOOK.md` § Rehearsed on anvil.
+   The addresses in criterion 6's *Rehearsed* line above are m03-t06's, before m03-t05's last fix.
+7. **Holds.** Unchanged since m03-t06; each grep still hits.
+8. **Holds.** `gh issue list --label carried --label m03 --state open` prints nothing. M02's
+   criterion 10: after `make deploy`, `make chain-doc` printed `inflated sha256` equal to
+   `sha256sum app/dist/index.html`, 194,353 raw, 60,845 payload, 81,805 `html()` bytes, three
+   chunks. Criterion 11: no `Warning (` or `warning[`, `forge fmt --check` silent, `forge lint` 0,
+   `forge snapshot --check` exits 0, `git status --porcelain` empty, and
+   `git diff --stat 09a654c -- src/Drop.sol` empty. CI on the merge commit is read when it lands.
+
 ## Out of scope
 
 - Any public network, a funded key, an explorer key. Sepolia and Base Sepolia are **M04**, which
@@ -222,6 +253,9 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 Criteria 1–8 re-run on the final `main` and recorded under § Acceptance criteria; § Carried issues
 filled; `ROADMAP.md`'s row dated. No task.
 
+**Done 2026-12-09** (§ Re-run at close-out). m03-t05 retired without a third run, so the Product
+Owner asked for the review and the campaign at close-out instead, over the `src/` that ships.
+
 **Estimate, labelled as one:** six tasks, one of which retires on a clean review. Rake's took
 twelve days and three two-leg runs; expect one run here and a second only if t04 opens.
 
@@ -231,6 +265,7 @@ twelve days and three two-leg runs; expect one run here and a second only if t04
 |:------|:---------------|
 | [#14](https://github.com/dnznlabs/drop/issues/14) solc ICE on `DropTest` | m03-t02 splits the suite; its PR closes it. |
 | [#66](https://github.com/dnznlabs/drop/issues/66) the caps per public chain | M04's, already labelled. Named here so criterion 2 is not read as closing it. |
+| [#86](https://github.com/dnznlabs/drop/issues/86) four front-end defects from the close-out review | M04's, before a page is uploaded to a public chain. None moves funds (`SECURITY.md` § Close-out — disposition). |
 
 ## One-way doors
 
