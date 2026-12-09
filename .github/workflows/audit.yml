@@ -22,7 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: read   # .github/actions/devbox says why
     steps:
       - name: checkout
         uses: actions/checkout@v7
@@ -30,7 +29,11 @@ jobs:
           submodules: recursive
 
       - name: devbox
-        uses: ./.github/actions/devbox
+        uses: jetify-com/devbox-install-action@v0.15.0
+        with:
+          # ci.yml's pin: the version devbox.json's $schema names.
+          devbox-version: 0.18.0
+          enable-cache: true
 
       - name: security-tests
         run: devbox run -- make security-tests
