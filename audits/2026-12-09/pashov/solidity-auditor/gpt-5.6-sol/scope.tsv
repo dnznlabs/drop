@@ -1,0 +1,5 @@
+name	drop-close-09a654cfdb06
+mode	filename
+files	src/Drop.sol src/App.sol scripts/forge/Deploy.s.sol scripts/forge/DeployApp.s.sol
+passes_planned	1
+pass_1_agents	3/12
