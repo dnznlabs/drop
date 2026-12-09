@@ -27,7 +27,7 @@ idiom. Runner's queues are Drop's first operator.
 ## Commands
 
 `make help` lists them. The ones that matter: `make init` (after every clone, through
-`devbox run --`, then check `.git/hooks/` holds `pre-commit` and `post-commit`), `make serve`,
+`devbox run --`, then check `.git/hooks/` holds `pre-commit`, `commit-msg` and `post-commit`), `make serve`,
 `make test`, `make addresses`, `make dapp-nodev && make chunks`, `make chain-doc`, `make slither` (every result triaged in
 `SECURITY.md`; the table and `slither.db.json` change together, and the target refuses when their counts
 differ; regenerate with `devbox run -- slither . --triage-mode`, or replace one moved entry
@@ -98,7 +98,7 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   instruction — it never updates a submodule, because they are pinned to a tag and a target that
   moved them under you is the failure this check exists to make loud.
 - **Check that the hooks exist**, after `make init` and in any worktree (they share the main checkout's):
-  `ls "$(git rev-parse --git-path hooks)" | grep -v '\.sample'` prints `pre-commit` and `post-commit`.
+  `ls "$(git rev-parse --git-path hooks)" | grep -v '\.sample'` prints `commit-msg`, `pre-commit` and `post-commit`.
   A clone carries no hooks, so a tree without them commits with no size check and no betterleaks scan,
   silently; m03-t03 landed that way.
 - `DeployApp.s.sol` requires `OWNER` and places `App` through the deterministic deployer, so the
