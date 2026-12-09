@@ -1,6 +1,42 @@
 {
   "lockfile_version": "1",
   "packages": {
+    "bubblewrap@0.13.1": {
+      "last_modified": "2026-12-03T14:10:04Z",
+      "resolved": "github:NixOS/nixpkgs/9166c1c574e359658c018c4a8a852ded7e553a18#bubblewrap",
+      "source": "devbox-search",
+      "version": "0.13.1",
+      "systems": {
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/2fy5vmnvn28vwi8y8ppypgwn350y1ixa-bubblewrap-0.13.1",
+              "default": true
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/i64rms38jijqlm3x11bipdvsj9wmqfs6-bubblewrap-0.13.1-dev"
+            }
+          ],
+          "store_path": "/nix/store/2fy5vmnvn28vwi8y8ppypgwn350y1ixa-bubblewrap-0.13.1"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/dk88liwfgr1c3zgv1ic54kd01x58if5q-bubblewrap-0.13.1",
+              "default": true
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/n8ck3as5xndv9h3yc9g9pymv7z5saz7y-bubblewrap-0.13.1-dev"
+            }
+          ],
+          "store_path": "/nix/store/dk88liwfgr1c3zgv1ic54kd01x58if5q-bubblewrap-0.13.1"
+        }
+      }
+    },
     "foundry@1.7.1": {
       "last_modified": "2026-08-27T07:16:00Z",
       "resolved": "github:NixOS/nixpkgs/c27cdad491a991b11ed731760aa2ef8db0cb0410#foundry",
@@ -202,7 +238,7 @@
     },
     "nodejs@24": {
       "last_modified": "2025-12-29T16:45:58Z",
-      "plugin_version": "0.0.4",
+      "plugin_version": "0.0.6",
       "resolved": "github:NixOS/nixpkgs/346dd96ad74dc4457a9db9de4f4f57dab2e5731d#nodejs_24",
       "source": "devbox-search",
       "version": "24.12.0",

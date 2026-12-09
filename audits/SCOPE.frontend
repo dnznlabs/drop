@@ -1,0 +1,33 @@
+# The files the front-end review pass covers: one repo-relative path per line, `#` lines and blank
+# lines ignored. Same format as `SCOPE`, a separate list: this pass is not the Solidity one.
+#
+# Decision 36 as amended 2026-12-08 (#74): the pass reads every file the build writes into the
+# shipped document, and every module the build imports. Two rules, both from README.md § The
+# front-end pass:
+#
+#   1. Scope follows the imports of anything that writes into the shipped bundle. app/src/index.html
+#      inlines seven files through `/*@inline <f>@*/`; app/build.mjs imports ./src/eth.js and
+#      ./inline-scripts.mjs and substitutes every `__NAME__` token.
+#   2. The pass runs before the first upload, and again after any change to a file named here.
+#
+# Named file by file, never a directory glob.
+#
+# Excluded, each with its reason; each stops being one the moment it no longer holds:
+#
+#   app/src/theme.css   inlined verbatim; no script, no `__NAME__` token, no `javascript:` (0 hits)
+#   app/src/drop.css    the same, measured the same way
+#   app/src/host.html   the dev foil at :3000/host: built, never uploaded, never served to a stranger
+#   app/commit.mjs      prints the footer's short commit (decision 30) and writes no bytes into the
+#                       bundle itself; in scope the moment it does
+#   tools/              nothing under it is imported by app/build.mjs
+#   test/               not shipped
+#   src/                the Solidity scope, in SCOPE, reviewed by the other pass
+
+app/src/index.html
+app/src/layout.html
+app/src/model.js
+app/src/eth.js
+app/src/wallet.js
+app/src/widget.js
+app/build.mjs
+app/inline-scripts.mjs

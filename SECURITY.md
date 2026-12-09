@@ -1,8 +1,9 @@
 # Security
 
-> **Purpose:** Security posture for Drop's contracts: how to report a problem, what an ETH claim
-> needs from the wallet it pays, the disposition of every result the static-analysis step raises,
-> and of every mutant the suite did not catch.
+> **Purpose:** Security posture for Drop's contracts and page: how to report a problem, the review
+> and the disposition of every finding it made, who is trusted with what, the properties the suite
+> holds, the shapes a drop has on purpose, what an ETH claim needs from the wallet it pays, the
+> disposition of every static-analysis result and every surviving mutant, and what was not reviewed.
 
 ## Reporting a vulnerability
 
@@ -12,6 +13,241 @@ a public issue or pull request for a security problem.
 
 Say which contract or page, on which chain, and what you saw; a transaction hash or a failing test
 is the fastest route to an answer. There is no bug bounty.
+
+## Prior reviews
+
+**Date:** 2026-12-08
+**Method:** two-model agent review — in the method's own words, "several independent adversarial
+reviews of the same code, captured separately, then reconciled"
+([`audits/README.md`](audits/README.md) § What an audit here is, and is not). Codex `gpt-5.6-sol`
+and Claude `claude-opus-5-5`, one pass each of `pashov/skills` `solidity-auditor` at `f6c7f0d`, run
+blind in a bubblewrap sandbox, reconciled by a third pass and graded against a known answer. It is
+not an audit by a firm, and this file never calls it one.
+**Scope commit:** `8dd1aaa` (§ The reviewed commit)
+**Scope:** `src/Drop.sol`, `src/App.sol`, `scripts/forge/Deploy.s.sol`,
+`scripts/forge/DeployApp.s.sol` ([`audits/SCOPE`](audits/SCOPE), decision 36); the front-end pass
+separately read the eight files of [`audits/SCOPE.frontend`](audits/SCOPE.frontend)
+**Result:** 9 distinct findings, in `AUDIT.md`'s own severities: **0 Critical, 0 High, 3 Medium,
+2 Low, 4 Informational**. Front end: 26 distinct findings, **1 High, 9 Medium, 15 Low, 1 Info**.
+**Full reports:** [`audits/2026-12-08/AUDIT.md`](audits/2026-12-08/AUDIT.md) and
+[`audits/2026-12-08/frontend/AUDIT.md`](audits/2026-12-08/frontend/AUDIT.md)
+
+A paid external review is an M05 go/no-go input, not a gate here (decision 16).
+
+---
+
+## Findings — disposition
+
+**9 findings in [`AUDIT.md`](audits/2026-12-08/AUDIT.md), 9 rows**, in its order. Two are
+accepted and are m03-t05's; the rest are held by a ruling or a known shape, or rejected with the
+reason.
+
+| ID | Severity | Contract change | Mitigation |
+|:--|:--|:--|:--|
+| F1 | Medium | `accepted → m03-t05`, `credit`'s side only | A fee-on-transfer token is unsupported and undetected (§ Known shapes, ROADMAP § Not on the roadmap). The F2 change makes `credit` read the balance through `_solvent`, which also refuses a credit that delivers less than `amount`. The outbound side is F3 |
+| F2 | Medium | `accepted → m03-t05` | `credit` checked only the `uint128` bound, so after a post-deadline `sweep` it added debt to a drop that already owed more than it held, and older rows claimed the new funds first. `credit` now reads solvency as `add` and `set` do |
+| F3 | Medium | `none needed` | The same unsupported token class as F1, on `_claim` and `sweep`; a plain ERC-20 moves what it is asked. § Known shapes; ROADMAP § Not on the roadmap, inheriting `rake` decision 23 |
+| F4 | Low | `none needed` | Rebasing tokens, the same class and the same ruling as F3. Solvency is read when the table is written, never re-read on a claim |
+| F5 | Low | `accepted → m03-t05` | A call to an address with no code answers `(true, "")`, which `_pull` and `_push` read as a no-return token's success. An empty answer now counts only from a token with code |
+| F6 | Informational | `none needed` | Decision 3 and `sweep`'s NatSpec; § Known shapes. `test_sweepBoundedBeforeDeadlineUnboundedAfter` |
+| F7 | Informational | `none needed` | Decision 26; § Known shapes. `test_implementationRejectsEthCloneSeedsUnderStipend` |
+| F8 | Informational | `rejected` | A batch fails whole on a row someone else's transaction changed first, and is re-sent; the only cost is a transaction. An operator is owner-set, and a recipient claiming before a `revoke` lands is taking what it was owed. Decision 28 |
+| F9 | Informational | `rejected` | A `set` or `credit` that re-opens a revoked row clears `revokedAt` by design (`docs/REFERENCE.md`, `Account`); `credit` is an owner-set operator's, and an owner who wants a row closed for good freezes after revoking. `test_revokeThenSetRelists` |
+
+---
+
+## Front end — disposition
+
+**26 findings in [`frontend/AUDIT.md`](audits/2026-12-08/frontend/AUDIT.md), 26 rows**, in its
+order: 1 High, 9 Medium, 15 Low, 1 Info. Each accepted row is m03-t05's, and its fix carries the
+two things `audits/prompts/frontend-leg.md` makes every finding name: a node test that fails on
+`8dd1aaa`, and the browser steps in that finding's entry in the leg report. No row is fixed here.
+
+| ID | Severity | Change | Mitigation |
+|:--|:--|:--|:--|
+| R-01 | High | `accepted → m03-t05` | The page and the widget open a drop only where `eth_getCode` is the factory's 45-byte PUSH0 clone of its own `implementation()`; and `Eth.dec` refuses a reply shorter than the words it reads instead of zero-filling |
+| R-02 | Medium | `accepted → m03-t05` | `ext()` and `cp()` escape every value they interpolate, and a log topic or account that is not 20 bytes of hex is refused before it is shown |
+| R-03 | Medium | `rejected` | A visitor's seed into any drop becomes surplus its owner may sweep, vault view or not; the copy does not change what seeding a stranger's drop means. The view only turns the owner's writes into calldata |
+| R-04 | Medium | `accepted → m03-t05` | The page reads `eth_getCode` at `CFG.factory` and refuses Create when it holds no code |
+| R-05 | Medium | `accepted → m03-t05` | The page derives the CREATE2 address itself and refuses when `predict()` disagrees; after a create it opens the address the receipt's `Created` log names |
+| R-06 | Medium | `accepted → m03-t05` | The paste editor refuses a mixed-case address whose EIP-55 checksum fails, as every single-address field already does |
+| R-07 | Medium | `accepted → m03-t05` | Pressing Add, Set or Revoke re-parses the textarea before it builds the batches |
+| R-08 | Medium | `accepted → m03-t05` | `load older` and `mine` refuse, by name, a wallet on another chain |
+| R-09 | Medium | `accepted → m03-t05` | `app/build.mjs` refuses a contract name created by more than one broadcast log on a chain |
+| R-10 | Medium (conditional) | `rejected` | `App`'s address is CREATE2 through the keyless proxy over init code that carries the owner (`DeployApp.s.sol`, decision 41), so whoever places it on another chain places this code owned by the Ops vault; only the vault can point it at a document |
+| R-11 | Low | `accepted → m03-t05` | `app/build.mjs` checks each substituted value against its kind (an address, a decimal chain id, a hex commit, a block number) before it splices it |
+| R-12 | Low | `rejected` | `claim`, `claimFor` and `revoke` act on the row as it is when they land, and no one receives less than the contract owes them; a landed write re-reads the drop (`Model.settle`) |
+| R-13 | Low | `accepted → m03-t05` | `Eth.dec` bounds an array's length by the bytes that carry it, as `widget.js`'s decoder does; `decimals()` above 77 is treated as unknown |
+| R-14 | Low | `rejected` | The editor refuses a repeat on purpose: it is almost always a paste mistake, and the contract's rule (decision 28) is for scripts. The page's docs describe the contract, not the editor |
+| R-15 | Low | `rejected` | Past the first page the preflight refuses with `AlreadyListed` as a sentence before anything is sent (`tx()`); nothing is lost but the press |
+| R-16 | Low | `accepted → m03-t05` | Salt numbers are parsed as `BigInt` and bounded to 96 bits |
+| R-17 | Low | `accepted → m03-t05`, the bidi strip | Reverse names pass through `esc`'s bidi strip. Normalising a forward name (ENSIP-15) needs a table the page does not carry: `rejected`, the address is always shown beside a name |
+| R-18 | Low | `accepted → m03-t05`, decimals | A failed `decimals()` read shows raw base units, as the widget does, never a guessed 18. The symbol is the token's own, and the token's address is on the drop page |
+| R-19 | Low | `accepted → m03-t05` | `Model.chunk` refuses a size below 1, so a cap of 0 is an error and not a hang |
+| R-20 | Low | `accepted → m03-t05`, the chain | The widget asks `data-rpc` for `eth_chainId` and refuses a mismatch, as it does a wallet. `data-link` is the host's own page's choice: `rejected` |
+| R-21 | Low | `accepted → m03-t05` | Claim age and revoked amount come from the latest matching log |
+| R-22 | Low | `accepted → m03-t05` | A row whose amount carries a thousands separator is refused by name |
+| R-23 | Low | `rejected` | The wallet signs from the account it shows; a send from another account is the wallet's to show, and the preflight's `from` is the page's account |
+| R-24 | Low | `rejected` | Decided (AGENTS.md § The dapp): an idle dev chain is behind the wall clock and a moved one ahead, and the contract judges by `block.timestamp`; on a public chain the two agree within a block |
+| R-25 | Low (unverified) | `none needed` | `_amount` refuses anything wider than `uint128` with `BadEntry`, and the preflight shows it as a sentence (`test_badEntry`) |
+| R-26 | Info | `none needed` | A limit of the hosting model, stated in § Threat model: a gateway that alters the bytes can serve any document. Authenticating what a gateway serves is M04's gateway work |
+
+---
+
+## Threat model
+
+Who can act on a drop, with what, and what each is trusted not to do. Derived from `src/Drop.sol`
+and `docs/REFERENCE.md` at the reviewed commit; the tests that hold each line are in § Invariants
+the suite holds.
+
+| actor | can | cannot | trusted to |
+|:--|:--|:--|:--|
+| **a recipient** | `claim()` its own row, once per amount listed; refuse an ETH payment, which leaves its own row claimable | touch another row; claim more than its row; claim from a strict drop past its deadline | nothing |
+| **the drop's owner** | `add`, `set`, `revoke`, `claimFor` (pays the listed address), `setOperator`, `freeze`, `sweep` the surplus (the whole balance once past the deadline), `transferOwnership` (two-step) or renounce | list more than the drop holds (`Underfunded`); lower a row below what it has claimed; edit after `freeze`; pay a row to anyone but its address | not to revoke or sweep what it promised, until it freezes. **`freeze` is the trust signal** (decision 10): no timelock, and a frozen drop's table and operators cannot move while claims continue |
+| **an operator** | `credit` a row, with the funds attached in the same call (decision 25) | remove or lower anything; credit a frozen drop; credit without paying | nothing beyond its own funds: an operator's power is additive and pre-paid |
+| **a stranger** | send ETH to an ETH drop (`Seeded`) or tokens to any drop; read everything; create its own drops | `claimFor` anyone (decision 27); `init` a clone; use another sender's salt (`SaltDoesNotStartWith`, decision 11) | nothing |
+| **the factory's caller** | create a drop at `predict(salt)` under a salt prefixed with its own address, naming any owner, token, deadline and `strict` | reach an address another sender owns; re-init a drop | to choose a well-behaved token: fee-on-transfer and rebasing tokens are unsupported and undetected (§ Known shapes) |
+| **the token** | anything its own code does, to the drop that holds it | affect a drop holding another asset | to move exactly the amount asked, and to answer `balanceOf` honestly |
+| **`App`'s owner** (the Ops vault, decision 41) | replace the served page and widget, and `setVersion`, until `lock()`; `lock()` | change a document after `lock()`; point at a pointer with no bytes | not to serve a hostile page. `lock()` is not called at launch (decision 14) |
+| **the page's reader** | load the page from `App` through a third party's gateway, and sign what it asks | — | nothing; but they trust the gateway's bytes, which a gateway can alter or inject into, and the chain's `PUBLIC_RPC` for every read (§ Front end — disposition) |
+
+**The page has no server behind it.** It is served from `App` by gateways we do not run, so nobody
+at this project can change what a reader is shown except `App`'s owner, through the vault, by
+pointing at a new document. That cuts both ways: a fix is a new upload and a vault proposal, never a
+hotfix, and an upload is final once `lock()` is called.
+
+---
+
+## Invariants the suite holds
+
+From `devbox run -- forge test --list --json` at the reviewed commit: **153 tests** in fifteen
+contracts — `AppTest` 34, `DropTest` 19, `DropMutationTest` 13, `DropGasTest` 12, `DropFactoryTest` 7,
+`DropGuardsTest` 7, `DropStrictTest` 7, `ClaimGasTest` 5, `ChunksTest` 4, `DropPageGasTest` 4,
+`DropPageCapTest` 1, and the four invariant contracts at 10 each. Grouped by the property each holds.
+
+**The table** (decisions 1, 23, 28) — `test_addExistingReverts`, `test_setBatch`,
+`test_setMissingOrBelowClaimedReverts`, `test_revokeThenSetRelists`, `test_badEntry`,
+`test_snapshotPagesAndAllocationOf`, `test_moreAmountsThanAddressesIsRefused`,
+`test_revokeUnlistedIsNotListed`, `test_setPastTheWidthIsBadEntry`,
+`testFuzz_setConsistentThroughAddRevoke`.
+
+**Solvency and the money paths** — `test_addSetPastSurplusRevertsWithShortfall`,
+`testFuzz_solvencyAcrossInterleavings`, `test_claimPathsAndRefusals`,
+`test_rejectingRecipientPayFailedStaysClaimable`, `test_creditUnderfundedReverts`,
+`test_creditUnclaimedPastUint128Reverts`, `test_unclaimedPastUint128Reverts`,
+`test_creditFillsToTheWidth`, `test_totalClaimedSaturates`, `test_tokenReturnConventions`,
+`test_wideTransferWordIsAFailure`, `test_balanceAboveTheEntryWidthReads`,
+`test_tokenCreditWithEthIsRefused`, `test_sweepBoundedBeforeDeadlineUnboundedAfter`,
+`test_sweepAtTheDeadlineIsSurplusOnly`.
+
+**The reentrancy lock** — `test_reentrantClaimReverts`, `test_reentryMeetsTheLock`.
+
+**The owner pair, operators and the renounce** (decisions 4, 10, 27) — `test_claimForOwnerOnly`,
+`test_operatorCreditsOnly`, `test_operatorsOwnerSetAndRevocable`, `test_creditedEntryUnderOwnerPowers`,
+`test_freezeStopsMutationsNotClaims`, `test_twoStepOwnershipAndRenounce`, `test_renounceLogsOnce`.
+
+**The deadline and `strict`** (decision 3) — `test_strictBeforeDeadlineBehavesAsNotStrict`,
+`test_strictClaimAfterDeadlineReverts`, `test_strictMutationsAfterDeadlineRevert`,
+`test_notStrictClaimAfterDeadlinePays`, `test_strictWithoutDeadlineRefusedAtInit`,
+`test_snapshotReportsStrict`, `test_factoryCreatePassesStrictThrough`.
+
+**The factory and `init`** (decisions 11, 12, 26, 31) — `test_create2AddressStableAcrossChains`,
+`test_createSeedsThroughInitAndEmits`, `test_factoryAndImplementationRejectEth`,
+`test_initOnceThroughFactory`, `test_initOnceFactoryOnlyAndNameSetOnce`,
+`test_implementationRejectsEthCloneSeedsUnderStipend`, `test_prefundedAddressCountsAtInit`,
+`test_saltFrontRunningRejected`, `test_unfundedCreateLogsNoSeeded`,
+`test_versionIsOnePointZeroEverywhere`.
+
+**Events and reads** — `test_writesEmit`, `test_snapshotReadsTokenAndFrozen`.
+
+**ETH claims into real wallets** (decision 37, § ETH claims carry no gas cap) —
+`test_claimCostAgainstAnEOA`, `test_claimForPaysASafeAndAVaultClone`, `test_claimPaysASafeAndAVaultClone`,
+`test_receiveMinima`, `test_vaultCloneDelegateCallIsReal`.
+
+**`App` and the upload** (decisions 14, 41) — `test_onlyOwner`, `test_lock`,
+`test_lockAcceptsReadableDocument`, `test_lockAcceptsDappWithoutWidget`, `test_lockCoversWidget`,
+`test_lockRejectsCodelessPointer`, `test_lockRejectsCodelessWidgetPointer`,
+`test_lockRejectsDelegationDesignator`, `test_lockRejectsRealDelegation`,
+`test_lockRejectsEmptyDocument`, `test_lockRejectsAnEmptyWidgetChunk`,
+`test_setChunksAcceptsValidPointers`, `test_setChunksRejectsCodelessPointer`,
+`test_setChunksRejectsCodelessPointerAmongValidOnes`, `test_setChunksRejectsDelegationDesignator`,
+`test_setChunksRejectsEmptyList`, `test_setChunksRejectsNonChunkContract`,
+`test_setChunksRevertsWhenLocked`, `test_setWidgetChunksAcceptsValidPointers`,
+`test_setWidgetChunksRejectsCodelessPointer`, `test_setWidgetChunksRejectsDelegationDesignator`,
+`test_setWidgetChunksRejectsEmptyList`, `test_bothDoorsRejectAnEmptyChunk`,
+`test_aOneByteChunkIsADocument`, `test_documentMutatorsEmitTheirCounts`, `test_setVersionSetsAndEmits`,
+`test_gzipBootstrap`, `test_uncompressedBranchEmitsNoBootstrap`, `test_rawChunksConcat`,
+`test_requestRoot`, `test_requestWidget`, `test_requestWidgetAbsent`,
+`test_multiSegmentWidgetPathIs404`, `test_widgetIsNeverWrapped`,
+`test_aReuploadServesTheOldDocumentUntilSetChunks`,
+`test_aWidgetReuploadServesTheOldWidgetUntilSetWidgetChunks`, `test_theCutKeepsEveryByte`,
+`test_anEmptyPayloadIsRefused`.
+
+**Gas records** — `DropGasTest`'s twelve, `DropPageGasTest`'s four and `test_largestPageUnderTheCap`
+measure rather than assert a property; `docs/REFERENCE.md` § Gas is their record.
+
+**The stateful suite** (m03-t02): ten properties, each run under four configurations — ETH and
+token, strict and not (`DropEthInvariantsTest`, `DropEthStrictInvariantsTest`,
+`DropTokenInvariantsTest`, `DropTokenStrictInvariantsTest`) — against a handler that calls each of
+the drop's thirteen state-changing entry points:
+
+1. `invariant_unclaimedIsWhatIsDue` — `unclaimed` is Σ (`allocated` − `claimed`), and no row has
+   claimed more than it was allocated.
+2. `invariant_balanceCoversUnclaimed` — the drop holds at least what it owes, until a sweep has
+   landed past the deadline.
+3. `invariant_conservation` — the balance is value in less value out, and each recipient holds
+   exactly what its row says it claimed.
+4. `invariant_totalClaimed` — `snapshot().claimed` is Σ `claimed` and never falls (decision 29).
+5. `invariant_listing` — `count` never falls, and every address ever listed is on a page exactly
+   once, in listing order (decision 1).
+6. `invariant_rowsMatchGhosts` — each row's total, claimed part and `revokedAt` match the spec's
+   ghost.
+7. `invariant_frozen` — once frozen, only `claimed` rises; no total, `revokedAt` or operator moves,
+   and `credit` refuses.
+8. `invariant_owner` — the owner moves only by `acceptOwnership` or a renounce, and a renounced drop
+   stays ownerless.
+9. `invariant_strictPastDeadlinePaysNothing` — a strict drop past its deadline pays nothing.
+10. `invariant_lockNotHeldAtRest` — the reentrancy lock is never left held between transactions.
+
+---
+
+## Known shapes
+
+Behaviour the code has on purpose, which an owner or a recipient should know before relying on a
+drop. Each is a ruling, not an oversight; decision numbers are `docs/ROADMAP.md` § Decisions.
+
+- **Fee-on-transfer and rebasing tokens are unsupported, and nothing detects them.** A drop counts
+  what it was asked to move, not what arrived, and checks solvency against `balanceOf` only when the
+  table is written. A token that takes a fee or rebases down leaves the drop owing more than it
+  holds, and the last recipients to claim are refused `PayFailed`. Use a plain ERC-20. (§ Not on the
+  roadmap, inheriting `rake` decision 23.)
+- **The claimed total stops at 2^128 − 1.** `snapshot().claimed` saturates rather than refuse a
+  claim, so a drop that has paid out more than about 3.4 × 10³⁸ base units reads that figure; every
+  claim still pays. (Decision 29, which says "wraps"; the code saturates since `8ac1b73`, and that is
+  what holds: `test_totalClaimedSaturates`.)
+- **A renounced drop cannot push a claim, revoke, or sweep.** All three are the owner's. Once you
+  renounce, a recipient that cannot send `claim()` itself — a contract with no way to call out — is
+  stranded, and any surplus stays in the drop. Push such rows with `claimFor` before renouncing, or
+  freeze instead. (Decision 27.)
+- **`set` takes an address twice, and the later amount stands.** `add` and `revoke` refuse a repeat;
+  `set` overwrites, so a paste with a duplicate row is not an error. Check the list. (Decision 28.)
+- **A cold `.transfer()` or `.send()` into a drop fails.** Its `receive` reads a slot and logs
+  `Seeded`, which a cold call does not fit in 2,300 gas; send ETH with `call`, or seed through
+  `create`. A token drop refuses ETH outright. (Decision 26.)
+- **Tokens sent to a predicted address before an ETH drop is created there are lost.** The address
+  depends on the factory and the salt, not the asset, so an ETH drop created at an address that
+  already holds tokens has no function that moves them. Choose the asset before funding the address.
+  (`DropFactory.create`'s NatSpec, point 1; decision 11.)
+- **Past the deadline, the owner of a not-strict drop may sweep the whole balance, unclaimed rows
+  included.** Claims stay open, but they pay only while the drop still holds funds; after such a
+  sweep they are refused `PayFailed` until someone re-seeds. A recipient who needs the guarantee
+  should claim before the deadline. A strict drop closes instead. (Decision 3; `sweep`'s NatSpec.)
+
+Two more are on the record for completeness: a `create` with a used salt burns its whole gas limit
+(read `predict(salt)` first; `DropFactory.create`'s NatSpec, point 2), and `App`'s owner can replace
+the page until `lock()`, which is not called at launch (decision 14).
+
+---
 
 ## ETH claims carry no gas cap
 
@@ -43,7 +279,7 @@ claimable, and no other row is touched, because every claim pays one recipient.
 repo root and run by `make slither`, the last CI step. Ported from Rake's gate (#46). **7 results**
 with informational and optimization detectors excluded — **1 High, 2 Medium, 4 Low** by Slither's
 own impact — and **15** with every detector on; the 8 the configuration excludes are dismissed one
-line each below. All on `src/Drop.sol` as of `8ac1b73`. `fail_on: pedantic`, so an untriaged result
+line each below. All on `src/Drop.sol`; every line number is the reviewed commit's, `8dd1aaa`. `fail_on: pedantic`, so an untriaged result
 is a non-zero exit; `slither.db.json` carries one triage entry per row of this table, and
 `make slither` refuses before running Slither when the two counts differ. A change to `src/` that
 moves a result's description fails the step until the row and the entry are redone. Regenerate the
@@ -65,9 +301,9 @@ way (49 contracts) gives the same 7 gated and 15 full results and **zero results
 `scripts/forge`**, so the shipped `Deploy.s.sol` and `DeployApp.s.sol` are clean and the fast
 configuration loses nothing.
 
-Line numbers are `src/Drop.sol` at `8ac1b73`, except row 5's, which moved eight lines when `Drop`
-gained `version()` at its end (decision 31); the other six rows sit above that function and did not move. No result is a `fix`: no `src/` byte moves in the PR
-that added the step.
+Line numbers are `src/Drop.sol` at `8dd1aaa`, the reviewed commit, checked against a fresh
+`slither . --json` there with the triage database set aside: all seven rows match. No result is a
+`fix`.
 
 | # | Detector | Location | Impact | Disposition | Why |
 |---|---|---|---|---|---|
@@ -237,3 +473,48 @@ they rewrote; the duplicate is idempotent inside an `&&`, and the rows quote the
 | ROR | `src/App.sol:197` | `'n == 0' ==> 'n <= 0'` | equivalent — on an unsigned operand this is the same predicate: `x <= 0` and `x == 0` agree, as do `x != 0` and `x > 0` |
 | ROR | `src/App.sol:198` | `'first[0] != 0x00' ==> 'first[0] > 0x00'` | equivalent — a `bytes1` compares as an unsigned byte, so `> 0x00` is `!= 0x00` |
 | ROR | `src/App.sol:199` | `'n == 1' ==> 'n <= 1'` | equivalent — `:197` has already reverted for `n == 0`, so `<= 1` collapses to `== 1` |
+
+---
+
+## Carried issues — disposition
+
+- [#14](https://github.com/dnznlabs/drop/issues/14) — the solc 0.8.34 *Tag too large for reserved
+  space* error on the single `DropTest` contract. **Closed by #73** (m03-t02), which split it into
+  `test/DropHarness.sol`, `test/Drop.t.sol` and `test/DropGuards.t.sol`; the split proved the error
+  was the contract's size and not a construct, since the same tests compile split. No source in
+  scope changed.
+- [#66](https://github.com/dnznlabs/drop/issues/66) — the page's batch caps are estimates until
+  measured per chain. **M04's**, open; named here so M03 is not read as closing it.
+
+---
+
+## What the review did not cover
+
+- **`scripts/forge/Chunks.s.sol` and `Seed.s.sol`.** Owner-run upload tooling and dev-chain seeding,
+  never shipped (decision 36, citing `rake` decision 29).
+- **`lib/`.** `forge-std` and `solady`, dependencies we did not write, pinned by tag.
+- **The page files outside the front-end scope:** `app/src/theme.css` and `drop.css` (inlined
+  verbatim, no script and no `__NAME__` token), `app/src/host.html` (the dev foil, never uploaded),
+  `app/commit.mjs` (writes no bytes into the bundle), and `tools/` (nothing in it is imported by the
+  build). Each reason is in `audits/SCOPE.frontend` and expires the moment it stops holding.
+- **A public network, a funded key and an explorer key.** The deploy has been rehearsed on two
+  anvils only (`RUNBOOK.md`); M04 runs it on testnets and M05 on mainnet.
+- **The gateway and name resolution.** M04's work.
+- **A paid external review.** An M05 go/no-go input (decision 16), not a gate here.
+- **The method's own limit, quoted from [`audits/README.md`](audits/README.md) § Known limits:**
+  "Two legs from two labs is the whole independence claim. Both are language models trained on
+  overlapping public Solidity; correlated blind spots are likely and unmeasured. The mitigation is
+  method diversity — property tests, a static analyser, a human reading the diff — not more models."
+
+---
+
+## The reviewed commit
+
+The review read **`8dd1aaa`** (`8dd1aaa29d616d16b9b4fb8757d43fa08110cc7e`), `main` after #81, the
+commit `main` carried when the review ran. Criterion 4's rule is that commit, or an ancestor whose
+diff to it under `src/` is empty: `git diff --stat 8dd1aaa origin/main -- src/
+scripts/forge/Deploy.s.sol scripts/forge/DeployApp.s.sol` prints nothing while this file is
+current. The Solidity provenance block names the blind tree's own commit;
+[`audits/2026-12-08/BLIND.md`](audits/2026-12-08/BLIND.md) and `SCOPE.sha256` tie it to `8dd1aaa`
+file by file. The front-end pass read the eight files of its scope at the same commit with
+`git show`.

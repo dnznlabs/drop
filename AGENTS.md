@@ -349,3 +349,27 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
 - No webfonts, CDN scripts, icon fonts or remote images. No cards, shadows, gradients or emoji.
 - A pattern the base is missing is designed to its rules here and proposed to `design-base` for the
   next version.
+
+<!-- fragment: forge-audit -->
+## Audits
+
+- `make audit` runs two independent adversarial reviews (Codex, then Claude) and a rollup into
+  `audits/<date>/AUDIT.md`. The method, prerequisites and provenance spec are `audits/README.md`.
+- The scope is `audits/SCOPE`, one file per line. Every exclusion is written down with its reason,
+  here or in a comment block in that file.
+- Audits are append-only: a past `audits/<date>/` is never edited. A wrong finding is corrected in
+  the next audit's `AUDIT.md`, marked as superseding.
+- `audits/SKILL_PIN` is bumped in its own commit, never alongside an audit.
+- `make audit` runs **blind**: the legs read a tree built from committed bytes that holds the scoped
+  code and nothing that describes it, inside a bubblewrap sandbox that hides the rest of the machine.
+  `BLIND=0` runs them in this checkout instead, and the record such a run leaves has no `BLIND.md` —
+  say so when citing it. `SANDBOX=0` keeps the tree and drops the sandbox, and `BLIND.md` says so.
+- **Tag the reviewed commit** with the command the run prints at the end. A rebase or a deleted
+  branch otherwise leaves the reviewed source unreachable, and the record then names a commit nobody
+  can fetch.
+- **`make audit-check` before anything is tagged or deployed.** It fails when the scoped source at
+  `HEAD` is not byte for byte what the newest audit reviewed; the two ways out are in
+  `audits/README.md` § The reviewed source, and editing a past record is not one of them.
+- **A test named in `SECURITY.md` must exist.** Names are read as `code` spans that look like forge
+  test names, and `make check` fails when the suite does not have one — a claim with no test under
+  it is worse than no claim.
