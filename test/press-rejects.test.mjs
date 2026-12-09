@@ -57,6 +57,7 @@ function press({ failWalk = false, failPaint = false } = {}) {
     const S = { drop: d, acts: [], h: { raw: [], partial: 5000, wall: null, from: 5000 } };
     const P = { tag: 'wallet' };
     const Wallet = { connected: () => true, provider: () => P };
+    const walletOn = async () => true;
     const pageRead = () => ({ tag: 'page' });
     const ACT_TOPICS = () => [[]];
     const logs = async () => {

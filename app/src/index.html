@@ -31,7 +31,7 @@
    and replacing those two files reskins the app without touching this one.
    Addresses and the chain are substituted by app/build.mjs; a deployed contract's token is its name,
    uppercased, between double underscores. DEV-fenced blocks are stripped unless the build is --dev. */
-const CFG = { chainId: '__CHAIN_ID__', app: '__APP__', factory: '__DROPFACTORY__', featuredSalt: '__FEATURED_SALT__', factoryBlock: '__DROPFACTORY_BLOCK__', commit: '__COMMIT__', widgetSri: '__WIDGET_SRI__' };
+const CFG = { chainId: '__CHAIN_ID__', app: '__APP__', factory: '__DROPFACTORY__', impl: '__DROP__', featuredSalt: '__FEATURED_SALT__', factoryBlock: '__DROPFACTORY_BLOCK__', commit: '__COMMIT__', widgetSri: '__WIDGET_SRI__' };
 /* Ported from dnznlabs/rake `app/src/index.html` at a5ab262, 36–50: the chains, the networks the menu
    lists (ROADMAP's M04 and M05 rows, which are Rake's), and the same route on another chain. Drop is
    live nowhere yet, so `ENABLED` is empty: a chain goes live when `liveCheck` finds `App` holding a
@@ -311,7 +311,7 @@ function txError(e) {
     const said = Model.nodeSentence(e && e.message) || Model.nodeSentence(e && e.data && e.data.message);
     if (said) return esc(said);
   }
-  const unit = S.drop && !S.drop.missing ? S.drop.unit : null;
+  const unit = S.drop && S.drop.snap ? S.drop.unit : null;
   return esc(Model.revertMessage(d, w => Model.amount(w, unit)));
 }
 /* `navigator.clipboard` is missing on an insecure origin and can be refused on a secure one, so the
@@ -400,10 +400,15 @@ function holdToFire(b, fire) {
 const short = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
 const cname = id => CHAINS[id] || 'chain ' + id;
 const wrongChain = () => !!Wallet.chain() && String(Wallet.chain()) !== String(CFG.chainId);
+/* The wallet's chain asked at the moment of a read through it, not the one remembered (R-08). */
+const walletOn = async () => { try { return parseInt(await Wallet.provider().request({ method: 'eth_chainId' }), 16) === Number(CFG.chainId); } catch (e) { return false; } };
 // Every address and tx hash the page prints goes through here: a link where the chain has an
 // explorer, plain text with the full value in the title elsewhere.
 // An address carries `data-addr`, which is what lets `nameSweep` replace the ones that have a name.
 const ext = (kind, v, text) => {
+  /* A value from a provider is shape-checked before it reaches an attribute or a URL (rake af4396c,
+     the review's R-02): a lying endpoint chose these strings, and an `href` built from one is markup. */
+  if (!shaped(kind, v)) return `<span title="malformed ${esc(kind)} from the provider">${esc(v)}</span>`;
   const known = kind === 'address' ? NAMED.get(String(v).toLowerCase()) : null;
   const body = known ? esc(known) : text, mark = kind === 'address' ? ` data-addr="${v}"` : '';
   return EXPLORER[CFG.chainId] ? `<a href="${EXPLORER[CFG.chainId]}/${kind}/${v}" target="_blank" rel="noopener" title="${v}"${mark}>${body}</a>` : `<span title="${v}"${mark}>${body}</span>`;
@@ -467,6 +472,25 @@ const isAddr = v => /^0x[0-9a-fA-F]{40}$/.test(String(v || '').trim());
 const checksumOk = v => { const h = String(v).trim().slice(2); return h === h.toLowerCase() || h === h.toUpperCase() || Eth.checksum(String(v).trim()) === String(v).trim(); };
 const BAD_SUM = 'checksum does not match — a character is likely wrong';
 const same = (a, b) => a && b && String(a).toLowerCase() === String(b).toLowerCase();
+const isWord = v => /^0x[0-9a-fA-F]{64}$/.test(String(v || ''));
+const shaped = (kind, v) => (kind === 'address' ? isAddr(v) && !/\s/.test(v) : (kind === 'tx' || kind === 'hash') && isWord(v));
+/* The PUSH0 clone `DropFactory.create` deploys, byte for byte (`src/Drop.sol`'s two `mstore`s). Code
+   that is anything else at a drop's address is not one of this factory's drops, whatever its
+   `snapshot()` answers (rake 05a9613, the review's R-01). `CFG.impl` is the build's, never a read. */
+const CLONE_HEAD = '5f5f365f5f37365f73', CLONE_TAIL = '5af43d5f5f3e6029573d5ffd5b3d5ff3';
+const isClone = code => String(code || '').toLowerCase() === '0x' + CLONE_HEAD + CFG.impl.slice(2).toLowerCase() + CLONE_TAIL;
+/* `predict(salt)`, computed: keccak(0xff ‖ factory ‖ salt ‖ keccak(init code)) (rake c8fe478, R-05). */
+const predictLocal = salt => Eth.checksum('0x' + Eth.keccak(Eth.hexBytes('ff' + CFG.factory.slice(2) + String(salt).slice(2)
+  + Eth.keccak(Eth.hexBytes('602d5f8160095f39f3' + CLONE_HEAD + CFG.impl.slice(2) + CLONE_TAIL)))).slice(24));
+/* Digits only, and a salt `Model.salt` will build: `Number` rounds past 2^53 (R-16). */
+const saltOk = n => { try { return /^\s*\d+\s*$/.test(String(n)) && !!Model.salt(ZERO, n); } catch (e) { return false; } };
+/* The drop a create receipt's `Created` log names, from this factory, or null. */
+const createdIn = receipt => {
+  const l = ((receipt && receipt.logs) || []).find(x => same(x.address, CFG.factory) && x.topics && x.topics[0] === topic(CREATED));
+  return l ? topicAddr(l.topics[1]) : null;
+};
+/* Bidi controls are dropped from any text written to the page, not only escaped text (R-17). */
+const unbidi = s => String(s == null ? '' : s).replace(/[\u202A-\u202E\u2066-\u2069]/g, '');
 
 /* ---- names ---------------------------------------------------------------------------------- */
 /* Ported from dnznlabs/rake `app/src/index.html` at bce6b0f, 337–470. The array's order is the
@@ -527,7 +551,7 @@ async function nameSweep() {
   const marked = [...document.querySelectorAll('[data-addr]')];
   const fresh = [...new Set(marked.map(n => n.dataset.addr.toLowerCase()))].filter(a => !NAMED.has(a));
   await Promise.all(fresh.map(async a => { NAMED.set(a, null); NAMED.set(a, await resolveName(a)); }));
-  for (const n of marked) { const name = NAMED.get(n.dataset.addr.toLowerCase()); if (name) n.textContent = name; }
+  for (const n of marked) { const name = NAMED.get(n.dataset.addr.toLowerCase()); if (name) n.textContent = unbidi(name); }
 }
 const SUFFIX = { wei: NAMES[1], gwei: NAMES[2] };
 async function resolveAddr(name) {
@@ -562,7 +586,8 @@ const dur = s => { const d = Math.floor(s / DAY), h = Math.floor((s % DAY) / HOU
 const dateText = t => new Date(Number(t) * 1000).toISOString().slice(0, 10);
 const COPY = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><g class="i-c"><rect x="4" y="4" width="6.5" height="6.5"/><path d="M8 2.5v-1H1.5V8h1"/></g><path class="i-k" d="M2 6.5l2.5 2.5 5-6"/></svg>';
 const TRASH = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2 3.5h10M5.5 3.5v-2h3v2M3.5 3.5l.5 9h6l.5-9M5.8 6v4M8.2 6v4"/></svg>';
-const cp = v => `<span class="cp" role="button" tabindex="0" title="copy" aria-label="copy ${v}" data-copy="${v}">${COPY}</span>`;
+/* Escaped: `v` can be a provider's string (the review's R-02). */
+const cp = v => `<span class="cp" role="button" tabindex="0" title="copy" aria-label="copy ${esc(v)}" data-copy="${esc(v)}">${COPY}</span>`;
 async function copyClick(e) {
   const el = e.target.closest('.cp');
   if (!el || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
@@ -656,11 +681,15 @@ async function load() {
   /* Rake at a5ab262, 1340–1356 (Rake #403): the wallet's chain is guarded and never gates the boot,
      because nothing here reads through the wallet. A wrong chain costs the writes, which `tx()`
      refuses, and `chainBar()` says so above the view. `Wallet.discover` has read it already. */
-  const [[featured], blk] = await Promise.all([
-    call(CFG.factory, 'predict(bytes32)', [CFG.featuredSalt], ['address']),
+  const [code, [impl], blk] = await Promise.all([
+    pageRead().request({ method: 'eth_getCode', params: [CFG.factory, 'latest'] }),
+    call(CFG.factory, 'implementation()', [], ['address']).catch(() => [null]),
     pageRead().request({ method: 'eth_getBlockByNumber', params: ['latest', false] }),
   ]);
-  S.featured = featured;
+  /* The factory is this build's or nothing is (the review's R-04): an address with no code answers
+     every call with `0x`, and a create sent there is a transfer of the seed to it. */
+  if (!code || code === '0x' || !same(impl, CFG.impl)) throw new Error(`${short(CFG.factory)} on ${cname(CFG.chainId)} is not this build's DropFactory`);
+  S.featured = predictLocal(CFG.featuredSalt);
   /* One cap per verb: each has its own measured cost per entry (`docs/REFERENCE.md` § Gas). */
   S.cap = Object.fromEntries(['add', 'set', 'revoke'].map(v => [v, Model.batchCap(BigInt(blk.gasLimit), v)]));
   S.blockTime = parseInt(blk.timestamp, 16);
@@ -673,6 +702,7 @@ async function load() {
 async function loadDrop(addr, at = 'latest') {
   const code = await pageRead().request({ method: 'eth_getCode', params: [addr, at] });
   if (!code || code === '0x') return { addr, missing: true };
+  if (!isClone(code)) return { addr, foreign: true };
   const [tuple] = await call(addr, 'snapshot(uint256,uint256)', [0, PAGE], [Model.SNAPSHOT_T], at);
   const d = { addr, snap: asSnap(tuple), unit: null, mine: null, pending: ZERO };
   /* The struct does not carry the nominee; the accept bar needs it. */
@@ -682,7 +712,8 @@ async function loadDrop(addr, at = 'latest') {
        page's problem. The seed is ETH-only, so this path is the model test's. */
     const [sym, dec] = await Promise.all([
       call(d.snap.token, 'symbol()', [], ['string']).then(r => r[0]).catch(() => short(d.snap.token)),
-      call(d.snap.token, 'decimals()', [], ['uint8']).then(r => Number(r[0])).catch(() => 18),
+      /* No answer, or one no `uint8` holds, is `null`: amounts then print raw (R-13, R-18). */
+      call(d.snap.token, 'decimals()', [], ['uint256']).then(r => (r[0] <= 77n ? Number(r[0]) : null)).catch(() => null),
     ]);
     d.unit = { token: d.snap.token, symbol: sym, decimals: dec };
   }
@@ -759,7 +790,8 @@ const cellCls = e => BigInt(e.revokedAt) !== 0n ? 'revoked' : BigInt(e.claimed) 
 const glyph = e => `<span class="glyph c ${cellCls(e)}"></span>`;
 const isYou = a => Wallet.acc() && String(a).toLowerCase() === String(Wallet.acc()).toLowerCase();
 /* One kind of log, for one address, from step 7's read — null until it has landed. */
-const logFor = (kind, who) => (S.acts || []).find(a => a.kind === kind && String(a.who).toLowerCase() === String(who).toLowerCase()) || null;
+/* The latest, `S.acts` being oldest first: a row revoked twice or claimed twice shows its last (R-21). */
+const logFor = (kind, who) => (S.acts || []).findLast(a => a.kind === kind && String(a.who).toLowerCase() === String(who).toLowerCase()) || null;
 /* `· Nd ago · tx`, but only once the block's own timestamp is in hand: an age is the chain's or it
    is not printed. */
 const since = log => (log && typeof log.when === 'number' ? ` · ${Model.ago(log.when, now())}` : '') + (log ? ` · ${ext('tx', log.tx, 'tx')}` : '');
@@ -1493,7 +1525,10 @@ async function older() {
   let add;
   /* **The press is the only thing that reads through the wallet** (Rake #400). It may reach below the
      day the page already painted; if it cannot, what is painted stays and the lines say why. */
-  try { add = await logs(d.addr, ACT_TOPICS(), from, to, Wallet.connected() ? Wallet.provider() : pageRead()); } catch (e) {
+  /* Through the wallet only when it is on this chain: another chain's history stamped `whole` read as
+     this drop's (the review's R-08). */
+  const onChain = Wallet.connected() && await walletOn();
+  try { add = await logs(d.addr, ACT_TOPICS(), from, to, onChain ? Wallet.provider() : pageRead()); } catch (e) {
     if (S.drop === d) failed();
     return;
   }
@@ -1557,7 +1592,8 @@ function landing() {
 async function minedrops() {
   /* **The wallet's provider, explicitly** (Rake at a5ab262, 2971–2986, from Rake #400): the one scan
      no 24-hour floor bounds, from the factory block, whose depth is the wallet's to give. A truncated
-     scan says so rather than showing fewer. */
+     scan says so rather than showing fewer. A wallet on another chain is refused, not scanned (R-08). */
+  if (!await walletOn()) throw new Error(`your wallet is not on ${cname(CFG.chainId)} — switch it to list your drops`);
   const found = await logs(CFG.factory, [topic(CREATED), null, word(Wallet.acc())], CFG.factoryBlock || '0x0', null, Wallet.provider());
   const out = [];
   for (const l of found.logs) {
@@ -1565,7 +1601,7 @@ async function minedrops() {
     S.mineBlocks[addr.toLowerCase()] = l.blockNumber;
     try {
       const d = await loadDrop(addr);
-      if (!d.missing && String(d.snap.owner).toLowerCase() === String(Wallet.acc()).toLowerCase()) out.push(d);
+      if (!d.missing && !d.foreign && String(d.snap.owner).toLowerCase() === String(Wallet.acc()).toLowerCase()) out.push(d);
     } catch (e) {}
   }
   out.partial = found.partial;
@@ -1598,7 +1634,7 @@ async function list() {
   try {
     if (S.tab === 'mine') items = await minedrops();
     else if (S.tab === 'recent') {
-      for (const a of recents()) { try { const d = await loadDrop(a); if (!d.missing) items.push(d); } catch (e) {} }
+      for (const a of recents()) { try { const d = await loadDrop(a); if (!d.missing && !d.foreign) items.push(d); } catch (e) {} }
     }
   } catch (e) {
     slot.innerHTML = notice(`could not read ${cname(CFG.chainId)}: ${esc((e && e.message) || String(e))}`, 'err');
@@ -1833,13 +1869,16 @@ function addHTML(d) {
     + cap
     + `<div class="acts">${wctl('add', `Add (${n} transaction${n === 1 ? '' : 's'})`, {
       to: d.addr, sig: 'add(address[],uint256[])', label: 'add', locked: !st.ok || vaultMany,
-      batches: () => Model.chunk(clean, S.cap.add).map(c => [c.map(r => r.addr), c.map(r => r.amount)]),
+      batches: fresh('text', () => Model.chunk(clean, S.cap.add).map(c => [c.map(r => r.addr), c.map(r => r.amount)])),
       done: ok => { if (ok) ED.text = ''; },
     })}<span class="status${st.ok && !vaultMany ? '' : ' bad'}" id="a-why">${esc(vaultMany ? `a vault submits one transaction at a time — paste at most ${S.cap.add} lines` : st.why)}</span></div>`;
 }
 /* `set` and `revoke` take a paste, as `add` does, and every line is judged against the row the
    contract holds (`Model.parseSet`, `Model.parseRevoke`), read by `allocationOf` — so a row past the
    table's first page is answered the same as one on it, and a list of any length can be edited. */
+/* A batch sends the parse that was painted, and only while the text is still the text it was parsed
+   from: a press inside the 400 ms debounce otherwise sent the previous paste (the review's R-07). */
+const fresh = (key, f) => { const seen = ED[key]; return () => { if (ED[key] !== seen) throw new Error('the paste changed since it was checked — wait for the rows to repaint, then send'); return f(); }; };
 const rowOf = key => ED.rows.get(key);
 const setState = d => Model.parseSet(ED.stext, decOf(d), rowOf, Model.solvency(d.snap).surplus, w => amt(d, w));
 const revState = d => Model.parseRevoke(ED.rtext, rowOf, w => amt(d, w));
@@ -1858,7 +1897,7 @@ function setHTML(d) {
     + prows(st.rows, r => (r.was == null ? '' : `total now ${amt(d, r.was)}` + (r.claimed > 0n ? ` · ${amt(d, r.claimed)} claimed · ${amt(d, r.due)} claimable after` : '')), r => (r.amount > 0n ? esc(amt(d, r.amount)) : '—'))
     + `<div class="solv"><div><div class="k">net change</div><b>${st.net ? sign : ''}${esc(amt(d, abs))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b></div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.net))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
     + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap.set} — the cap is derived from the chain's block gas limit and the measured cost of one change, an estimate until measured against a public RPC (M04)</div>` : '')
-    + `<div class="acts">${wctl('set', `Set (${n} transaction${n === 1 ? '' : 's'})`, { to: d.addr, sig: 'set(address[],uint256[])', label: 'set', locked: !st.ok || many, batches: order, done: ok => { if (ok) ED.stext = ''; } })}`
+    + `<div class="acts">${wctl('set', `Set (${n} transaction${n === 1 ? '' : 's'})`, { to: d.addr, sig: 'set(address[],uint256[])', label: 'set', locked: !st.ok || many, batches: fresh('stext', order), done: ok => { if (ok) ED.stext = ''; } })}`
     + `<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? `a vault submits one transaction at a time — paste at most ${S.cap.set} lines` : st.why)}</span></div>`;
 }
 function revokeHTML(d) {
@@ -1869,7 +1908,7 @@ function revokeHTML(d) {
     + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap.revoke} — the cap is derived from the chain's block gas limit and the measured cost of one revocation, an estimate until measured against a public RPC (M04)</div>` : '')
     + `<div class="acts">${wctl('revoke', `Revoke (${n} transaction${n === 1 ? '' : 's'})`, {
       to: d.addr, sig: 'revoke(address[])', label: 'revoke', sec: true, locked: !st.ok || many,
-      batches: () => Model.chunk(st.rows.map(r => r.addr), S.cap.revoke).map(c => [c]),
+      batches: fresh('rtext', () => Model.chunk(st.rows.map(r => r.addr), S.cap.revoke).map(c => [c])),
       done: ok => { if (ok) ED.rtext = ''; },
     })}<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? `a vault submits one transaction at a time — paste at most ${S.cap.revoke} lines` : st.why)}</span></div>`;
 }
@@ -2073,18 +2112,18 @@ const newDraft = () => ({ name: '', token: '', tokenRes: null, owner: Wallet.acc
 /* Decision 26 and #13: why a contract's bare `.transfer()` cannot seed a drop. */
 const SEEDING = "A wallet, or a contract that uses <code>call</code>, can send the asset to the drop once it exists; a contract's bare <code>.transfer()</code> or <code>.send()</code> cannot — the drop's <code>receive()</code> reads a storage slot the 2,300-gas stipend does not cover.";
 /* A token names itself, or it does not: both reads are soft, and a token that answers neither still
-   makes a drop — its amounts print at 18 decimals under its address. */
+   makes a drop — its amounts print in base units under its address. */
 async function probeToken(a) {
   const [sym, dec] = await Promise.all([
     call(a, 'symbol()', [], ['string']).then(r => r[0]).catch(() => null),
     call(a, 'decimals()', [], ['uint8']).then(r => Number(r[0])).catch(() => null),
   ]);
-  return sym != null && dec != null ? `→ ${sym} · ${dec} decimals` : 'an ERC-20 — it did not answer symbol() or decimals(); amounts will show at 18 decimals under its address';
+  return sym != null && dec != null ? `→ ${sym} · ${dec} decimals` : 'an ERC-20 — it did not answer symbol() or decimals(); amounts will show in its base units under its address';
 }
 function createCheck() {
   const D = DRAFT, g = id => document.getElementById(id), btn = g('c-deploy'), why = g('c-why');
   if (!btn) return null;
-  const isE = !D.token.trim(), n = Number(D.n), dl = Model.dateToDeadline(D.deadline, now());
+  const isE = !D.token.trim(), n = saltOk(D.n), dl = Model.dateToDeadline(D.deadline, now());
   const seed = isE && D.seed.trim() ? Model.units(D.seed, 18) : 0n;
   const bad = !D.name.trim() ? 'the drop needs a name'
     : !isE && !isAddr(D.token) ? 'token takes an address, or nothing for ETH'
@@ -2094,9 +2133,10 @@ function createCheck() {
             : dl === null ? 'deadline takes a date after today, as YYYY-MM-DD, or nothing'
               : D.strict && dl === 0 ? 'a strict drop needs a deadline'
                 : seed === null ? 'seed takes an amount of ETH, or nothing'
-                  : !Number.isInteger(n) || n < 1 ? 'salt # is a whole number, 1 or more'
+                  : !n ? 'salt # is a whole number, 1 to 2^96 − 1'
                     : D.taken ? `a drop already exists at this address for salt #${D.n}`
-                      : !D.predicted ? 'reading the address this would deploy to…' : null;
+                      : D.lied ? 'the provider named another address than this page computes — not sending'
+                        : !D.predicted ? 'reading the address this would deploy to…' : null;
   btn.disabled = !!bad;
   why.className = 'status' + (bad ? ' bad' : dl === 0 ? ' warn' : '');
   why.textContent = bad || (dl === 0 ? 'no deadline: what is never claimed can never be swept' : '');
@@ -2107,16 +2147,23 @@ function createCheck() {
    nothing at all; the preflight would catch it too, but the page never relies on that. */
 async function createPredict() {
   const D = DRAFT, slot = document.getElementById('c-predict'), mine = ++PRED;
-  D.predicted = null; D.taken = false; D.salt = null;
-  const n = Number(D.n);
+  D.predicted = null; D.taken = false; D.salt = null; D.lied = null;
   if (!slot) return;
-  if (!Number.isInteger(n) || n < 1) { slot.innerHTML = ''; createCheck(); return; }
+  if (!saltOk(D.n)) { slot.innerHTML = ''; createCheck(); return; }
   createCheck();
-  const salt = Model.salt(Wallet.acc(), n);
+  const salt = Model.salt(Wallet.acc(), D.n);
+  /* Computed here, and the provider's `predict()` taken only where it agrees (the review's R-05): the
+     docs invite writing this address into other contracts before the drop exists. */
+  const addr = predictLocal(salt);
   try {
-    const [addr] = await call(CFG.factory, 'predict(bytes32)', [salt], ['address']);
+    const [said] = await call(CFG.factory, 'predict(bytes32)', [salt], ['address']);
     const code = await pageRead().request({ method: 'eth_getCode', params: [addr, 'latest'] });
     if (mine !== PRED || !document.getElementById('c-predict')) return;
+    if (!same(said, addr)) {
+      D.lied = said;
+      slot.innerHTML = notice(`this page computes ${ext('address', addr, esc(addr))}; the provider's factory answered ${esc(short(said))} — not deploying.`, 'err');
+      createCheck(); return;
+    }
     D.salt = salt; D.predicted = addr; D.taken = !!code && code !== '0x';
     slot.innerHTML = D.taken ? `<div class="status bad">a drop already exists at ${ext('address', addr, esc(addr))} — choose another salt #</div>`
       : `<div class="status">will deploy to ${ext('address', addr, esc(addr))} — same address on every chain for this wallet</div>`;
@@ -2168,7 +2215,9 @@ function createView() {
     /* The hash moves only after the receipt, and `LAST` moves with it so the route keeps the landed
        line and the receipt's block: the drop page then reads at that block until the drop is there. */
     if (r.ok) {
-      const to = D.predicted, landed = S.txLine;
+      /* The drop the receipt's `Created` log names, which is the one that exists, rather than the
+         address read before the send (the review's R-05). */
+      const to = createdIn(r.receipt) || D.predicted, landed = S.txLine;
       txSay('create', `landed in block ${parseInt(r.receipt.blockNumber, 16)} · opening the drop once your RPC has that block…`);
       S.txLine = landed; addRecent(to); DRAFT = null; LAST = '#/drops/' + to; location.hash = LAST; return;
     }
@@ -2517,6 +2566,10 @@ async function routeIn(h, tok) {
   if (stale()) return;
   if (d.missing && behind) {
     V.innerHTML = notice(`the transaction landed in block ${behind}, but your RPC has not shown ${ext('address', target, short(target))} yet — reload in a moment.`, 'warn');
+    return;
+  }
+  if (d.foreign) {
+    V.innerHTML = notice(`${ext('address', target, short(target))} is not a drop this page's factory created — its code is not a clone of ${ext('address', CFG.impl, short(CFG.impl))}, so nothing it answers is shown.`, 'err');
     return;
   }
   if (d.missing) {
