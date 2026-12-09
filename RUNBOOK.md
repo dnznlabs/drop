@@ -74,12 +74,12 @@ export PROXY=0x4e59b44847b379578588920cA78FbF26c0B4956C    # decision 12
 export OWNER=0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790    # the Ops vault: App's owner from its constructor (39, 41), and the owner passed to create (13)
 export CREATOR=0x68e0741D8d693e14BF56914567eADdC130b186eE  # the org-wide DNZN Creator key (11, 13)
 export APP_VERSION=v1.0                                    # decision 30
-export FACTORY_SALT=0x82ad3084eb2450e455309e3c4253d39b9f576edab5968eef39af65d29ecf88c4  # decision 38, mined against FACTORY_HASH
+export FACTORY_SALT=0x24c127ee51df35c7734f45f0ff76fb2fdcd2a5741716dcc1cb45d4297c5b5b5c  # decision 38, mined against FACTORY_HASH
 export APP_SALT=0x9a3ddf728d43938dabc6fdf1c0b36d5c5bd2bf539966970bfff2926ac0ad5085      # decision 38, mined against APP_HASH
-export FACTORY_HASH=0x6b0181dfa04b698d0610c11d66e79154e15f2dc4f3380021f7d99da0ed562fcd  # read at 1616c22
-export APP_HASH=0xb25f7263c1d4a6b780ecf711decb8d1f06357b37e8a2d93ae0ed0ac16bf068dc      # read at 1616c22, OWNER and v1.0 appended
+export FACTORY_HASH=0x2eb9fd5fa9c5c1e412fcf3ec405c08b2bb78f0ed065c57ecb91f0707320b2b78  # read at 09a654c
+export APP_HASH=0xb25f7263c1d4a6b780ecf711decb8d1f06357b37e8a2d93ae0ed0ac16bf068dc      # read at 09a654c, OWNER and v1.0 appended
 export DNZN_SALT=${CREATOR}000000000000000000000001        # decision 40
-export DNZN=0x0103fFA7A38304Ba42CA15343D7B5652e22E1f24     # DNZN's first drop, predict($DNZN_SALT): step 1 recomputes it
+export DNZN=0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3     # DNZN's first drop, predict($DNZN_SALT): step 1 recomputes it
 export WRITER_GAS=18723447 CREATOR_GAS=117743             # § Rehearsed on anvil's totals, for step 1's gate
 stop() { echo "STOP: $*" >&2; return 1; }
 same() { [ "$(printf %s "$1" | tr A-F a-f)" = "$(printf %s "$2" | tr A-F a-f)" ]; }
@@ -88,7 +88,7 @@ export LOGS=$(mktemp -d)                                   # this run's tee'd ou
 
 **A salt is tied to one bytecode, and `APP_SALT` to one owner and one version as well.** Each was mined
 with `cast create2 --deployer $PROXY --starts-with 00d7` (or `00a3`) against the hash beside it, read
-at `1616c22` from a tree whose `lib/` was populated, after `forge build --force`. Any later byte under
+at `09a654c` from a tree whose `lib/` was populated, after `forge build --force`. Any later byte under
 `src/` or any change to `foundry.toml`'s compiler settings is a new hash, step 1 refuses, and the salts
 are mined again; because `OWNER` and `APP_VERSION` are ABI-appended to `App`'s init code, `APP_SALT`
 holds for the Ops vault and `v1.0` only. An empty `lib/` changes the factory's hash on identical
