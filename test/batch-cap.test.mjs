@@ -39,7 +39,7 @@ function editors(n) {
     wctl: (verb, _label, opts) => { sent[verb] = opts; return ''; },
     field: () => '', paste: () => '', prows: () => '', ext: () => '', short: a => a,
     esc: s => String(s), amt: () => '', unitWord: () => 'ETH', decOf: () => 18, listedOf: () => new Set(),
-    isAddr: () => true,
+    isAddr: () => true, fresh: (_key, f) => f,
   };
   const src = ['addHTML', 'setHTML', 'revokeHTML'].map(f => block(`function ${f}(d) {`)).join('\n');
   const names = Object.keys(stubs);

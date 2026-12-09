@@ -75,7 +75,7 @@ const READ_ACTS = block('async function readActs(d, to) {');
 
 /* The page's two history reads, as the page spells them. */
 const FIRST_READ = expr('logs(d.addr, ACT_TOPICS(), from, hi, pageRead())');
-const PRESS_READ = expr('logs(d.addr, ACT_TOPICS(), from, to, Wallet.connected() ? Wallet.provider() : pageRead())');
+const PRESS_READ = expr('logs(d.addr, ACT_TOPICS(), from, to, onChain ? Wallet.provider() : pageRead())');
 /* The `Created` scan behind the “mine” tab, which is the one log read that stays on the wallet. */
 const MINE_READ = expr("logs(CFG.factory, [topic(CREATED), null, word(Wallet.acc())], CFG.factoryBlock || '0x0', null, Wallet.provider())");
 /* The two block-header reads the day floor is built from. Both belong to the document's chain. */
@@ -94,15 +94,15 @@ const winOf = chainId => TABLE[chainId] || 10_000;
 /** Evaluates a lifted call expression with `logs` replaced by a recorder, and returns
  *  the provider the page handed it. Everything the expression names is supplied here, so an
  *  expression that starts reading some *other* provider cannot quietly keep passing. */
-const providerFor = (text, { wallet }) => {
+const providerFor = (text, { wallet, onChain = wallet }) => {
   const readP = { tag: 'page read provider' };
   const walletP = { tag: "the wallet's own provider" };
   let got;
   const rec = (...args) => { got = args[args.length - 1]; };
   /* wallet.js's getters (#45): with no wallet there is no provider at all, as `Wallet.provider()` answers. */
   const Wallet = { connected: () => wallet, provider: () => (wallet ? walletP : null) };
-  new Function('logs', 'ACT_TOPICS', 'pageRead', 'Wallet', 'd', 'from', 'to', 'hi',
-    `return ${text};`)(rec, () => [[]], () => readP, Wallet, { addr: ADDR }, 0, 500, 1_000);
+  new Function('logs', 'ACT_TOPICS', 'pageRead', 'Wallet', 'd', 'from', 'to', 'hi', 'onChain',
+    `return ${text};`)(rec, () => [[]], () => readP, Wallet, { addr: ADDR }, 0, 500, 1_000, onChain);
   assert.ok(got, `\`${text}\` passed no provider at all`);
   return { got, readP, walletP };
 };
@@ -128,6 +128,12 @@ test("the press is the only read that goes through the wallet's provider", () =>
 test('with no wallet to press through, the press reads the page\'s provider', () => {
   const { got, readP } = providerFor(PRESS_READ, { wallet: false });
   assert.equal(got, readP);
+});
+
+test('a wallet on another chain does not answer the press (R-08)', () => {
+  const { got, readP } = providerFor(PRESS_READ, { wallet: true, onChain: false });
+  assert.equal(got, readP, "another chain's history would be stamped whole as this drop's");
+  assert.ok(SHIPPED.includes('const onChain = Wallet.connected() && await walletOn();'), 'the press asks the wallet its chain first');
 });
 
 /* ── the report itself: a wallet endpoint that refuses every log query ─────────────────────────── */

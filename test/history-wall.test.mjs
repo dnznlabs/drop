@@ -311,6 +311,7 @@ test('load older carries the wall, so a boundary does not become a budget on the
     const V = { querySelectorAll: () => [] };
     const ownFloor = () => 0;
     let WALLET = true;
+    const walletOn = async () => true;
     const P = {}, pageRead = () => ({});
     const ACT_TOPICS = () => [[]];
     const logs = async () => ANSWER;

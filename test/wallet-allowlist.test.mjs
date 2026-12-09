@@ -128,7 +128,7 @@ test('every state and header read names the page\'s provider', () => {
     ['the day floor', "await pageRead().request({ method: 'eth_getBlockByNumber', params: ['0x' + n.toString(16), false] })"],
     ['a drop\'s code', "const code = await pageRead().request({ method: 'eth_getCode', params: [addr, at] })"],
     ['the one-call snapshot', "await call(addr, 'snapshot(uint256,uint256)', [0, PAGE], [Model.SNAPSHOT_T], at)"],
-    ['a token\'s decimals', "call(d.snap.token, 'decimals()', [], ['uint8'])"],
+    ['a token\'s decimals', "call(d.snap.token, 'decimals()', [], ['uint256'])"],
     ['a token\'s symbol', "call(d.snap.token, 'symbol()', [], ['string'])"],
     ['the receipt poll', "await pageRead().request({ method: 'eth_getTransactionReceipt', params: [hash] })"],
   ]) {
@@ -188,7 +188,7 @@ test('a wallet that cannot say which chain it is on does not stop the boot', asy
 test('the press and the mine scan are the wallet\'s, and say so where they are written', () => {
   /* The two deep reads the rule keeps on the wallet. Asserted so that a later sweep of `P` out of the
      page does not take them with it: they are the exception that #400 and #391 are built on. */
-  assert.ok(SHIPPED.includes('logs(d.addr, ACT_TOPICS(), from, to, Wallet.connected() ? Wallet.provider() : pageRead())'),
+  assert.ok(SHIPPED.includes('logs(d.addr, ACT_TOPICS(), from, to, onChain ? Wallet.provider() : pageRead())'),
     'the load-older press reads through the wallet, where it may reach further back');
   assert.ok(SHIPPED.includes("CFG.factoryBlock || '0x0', null, Wallet.provider())"),
     'the Created scan behind the mine tab stays on the wallet, where the depth is');

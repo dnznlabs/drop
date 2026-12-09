@@ -146,11 +146,15 @@ function word(a){return a.slice(2).toLowerCase().padStart(64,'0')}
 /* ---- the provider ---------------------------------------------------------------------------- */
 /* Resolves to a `call(to, data)` that answers the return hex or `null`, plus the viewer the wallet
    already exposes; or rejects with the sentence the failure state prints. */
+/* `data-rpc` is asked its chain first, as the wallet is (rake 418ba57, the review's R-20): an endpoint
+   for another chain would otherwise be painted under `data-chain`'s name. */
 function provider(cid,rpc){
  if(rpc){
-  return Promise.resolve({call:function(to,data){
-   return fetch(rpc,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_call',params:[{to:to,data:data},'latest']})})
-    .then(function(r){return r.json()}).then(function(j){return j&&j.result||null})}})}
+  var q=function(m,p){return fetch(rpc,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p})})
+    .then(function(r){return r.json()}).then(function(j){return j&&j.result||null})};
+  return q('eth_chainId',[]).then(function(id){
+   if(parseInt(id,16)!==parseInt(cid,10))throw 'data-rpc is on '+cname(parseInt(id,16))+', this drop is on '+cname(cid);
+   return{call:function(to,data){return q('eth_call',[{to:to,data:data},'latest'])}}})}
  var w=window.ethereum;
  if(!w)return Promise.reject('no wallet and no data-rpc — nothing to read this drop with');
  return w.request({method:'eth_chainId'}).then(function(id){

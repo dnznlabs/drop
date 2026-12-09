@@ -136,19 +136,31 @@ const Eth = (() => {
 
   /* ---- decoding ------------------------------------------------------------------------------ */
 
-  const wordAt = (d, at) => BigInt('0x' + (d.substr(at * 2, 64) || '0'));
+  /* A word past the end of the data is an error, never a zero (the review's R-01): `predict()` asked
+     of an address with no code answers `0x`, which zero-filled to the zero address. */
+  const wordAt = (d, at) => {
+    const w = d.substr(at * 2, 64);
+    if (w.length !== 64) throw new Error(`eth: the data ends before the word at byte ${at}`);
+    return BigInt('0x' + w);
+  };
 
   /** Reads one value at an absolute byte offset. Tuples and arrays come back as nested arrays. */
   function decOne(t, d, at) {
     const [el, n] = arr(t);
     if (n) {
       const len = n < 0 ? Number(wordAt(d, at)) : n;
+      /* A dynamic length comes from the response, and `new Array(len)` allocated it unchecked (rake
+         418ba57, the review's R-13): a length larger than the data has words cannot describe a real
+         array, and 2^32 of them freezes the tab before anything is painted. */
+      if (len > d.length / 64) throw new Error('eth: array length ' + len + ' exceeds the data');
       return decList(new Array(len).fill(el), d, n < 0 ? at + 32 : at);
     }
     const m = members(t);
     if (m) return decList(m, d, at);
     if (t === 'string' || t === 'bytes') {
-      const h = d.substr((at + 32) * 2, Number(wordAt(d, at)) * 2);
+      const k = Number(wordAt(d, at));
+      if ((at + 32 + k) * 2 > d.length) throw new Error('eth: a string runs past the data');
+      const h = d.substr((at + 32) * 2, k * 2);
       return t === 'bytes' ? '0x' + h : new TextDecoder().decode(hexBytes(h));
     }
     if (t.startsWith('bytes')) return '0x' + d.substr(at * 2, Number(t.slice(5)) * 2);
