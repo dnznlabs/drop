@@ -208,7 +208,7 @@ filed as a `decision` issue and ruled before Phase 3 starts.
 
 | Task | Goal | Status |
 |:-----|:-----|:-------|
-| m03-t04 | Criteria 4 and 5: `bubblewrap` pinned in `devbox.json`; `add.sh forge-audit`, `audits/SCOPE` and `audits/KNOWN_ANSWER.md` (the § Known shapes list, which the legs are not told), `make audit` on the blinded tree, the front-end pass by hand, `SECURITY.md` in full, the README cell | planned 2026-12-07 ([plan](tasks/m03-t04/TASK.md)), not started |
+| m03-t04 | Criteria 4 and 5: `bubblewrap` pinned in `devbox.json`; `add.sh forge-audit`, `audits/SCOPE` and `audits/KNOWN_ANSWER.md` (the § Known shapes list, which the legs are not told), `make audit` on the blinded tree, the front-end pass by hand, `SECURITY.md` in full, the README cell | built 2026-12-08 ([plan](tasks/m03-t04/TASK.md), [handoff](tasks/m03-t04/HANDOFF.md)): 9 contract findings, 2 accepted; 26 page findings, 17 accepted, all m03-t05's |
 | m03-t05 | Each accepted finding fixed with a test that fails on the review commit, the docs sentences it makes false, then the second two-leg run on the result. **Retires on a clean review** | not started |
 
 ### Phase 4 — The runbook
