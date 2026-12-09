@@ -61,32 +61,33 @@ reason.
 **26 findings in [`frontend/AUDIT.md`](audits/2026-12-08/frontend/AUDIT.md), 26 rows**, in its
 order: 1 High, 9 Medium, 15 Low, 1 Info. Each accepted row is m03-t05's, and its fix carries the
 two things `audits/prompts/frontend-leg.md` makes every finding name: a node test that fails on
-`8dd1aaa`, and the browser steps in that finding's entry in the leg report. No row is fixed here.
+`8dd1aaa`, and the browser steps in that finding's entry in the leg report. m03-t05 fixed every
+accepted row in `77416fe`, each with its node test; the browser steps are still to run.
 
 | ID | Severity | Change | Mitigation |
 |:--|:--|:--|:--|
-| R-01 | High | `accepted → m03-t05` | The page and the widget open a drop only where `eth_getCode` is the factory's 45-byte PUSH0 clone of its own `implementation()`; and `Eth.dec` refuses a reply shorter than the words it reads instead of zero-filling |
-| R-02 | Medium | `accepted → m03-t05` | `ext()` and `cp()` escape every value they interpolate, and a log topic or account that is not 20 bytes of hex is refused before it is shown |
+| R-01 | High | `accepted → m03-t05` | The page opens a drop only where `eth_getCode` is the 45-byte PUSH0 clone of `CFG.impl`, which the build computes from the factory and `Drop`'s creation code; and `Eth.dec` refuses a reply shorter than the words it reads instead of zero-filling. The widget's decoder was already bounded; it has no clone check (no keccak, no implementation, 287 bytes of budget), and the host chooses its address. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-01: code that is not this factory's clone is foreign…” |
+| R-02 | Medium | `accepted → m03-t05` | `ext()` and `cp()` escape every value they interpolate, and a log topic or account that is not 20 bytes of hex is refused before it is shown. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-02: a malformed address or hash reaches no attribute or URL…” |
 | R-03 | Medium | `rejected` | A visitor's seed into any drop becomes surplus its owner may sweep, vault view or not; the copy does not change what seeding a stranger's drop means. The view only turns the owner's writes into calldata |
-| R-04 | Medium | `accepted → m03-t05` | The page reads `eth_getCode` at `CFG.factory` and refuses Create when it holds no code |
-| R-05 | Medium | `accepted → m03-t05` | The page derives the CREATE2 address itself and refuses when `predict()` disagrees; after a create it opens the address the receipt's `Created` log names |
-| R-06 | Medium | `accepted → m03-t05` | The paste editor refuses a mixed-case address whose EIP-55 checksum fails, as every single-address field already does |
-| R-07 | Medium | `accepted → m03-t05` | Pressing Add, Set or Revoke re-parses the textarea before it builds the batches |
-| R-08 | Medium | `accepted → m03-t05` | `load older` and `mine` refuse, by name, a wallet on another chain |
-| R-09 | Medium | `accepted → m03-t05` | `app/build.mjs` refuses a contract name created by more than one broadcast log on a chain |
+| R-04 | Medium | `accepted → m03-t05` | The page reads `eth_getCode` and `implementation()` at `CFG.factory` at boot and refuses the factory when it holds no code or another implementation. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-04: a factory with no code, or another implementation, is refused at boot” |
+| R-05 | Medium | `accepted → m03-t05` | The page derives the CREATE2 address itself and refuses when `predict()` disagrees; after a create it opens the address the receipt's `Created` log names. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-05: the address is computed from the factory and the implementation…” |
+| R-06 | Medium | `accepted → m03-t05` | The paste editor refuses a mixed-case address whose EIP-55 checksum fails, as every single-address field already does. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-06: a mixed-case address whose checksum fails is refused by every paste” |
+| R-07 | Medium | `accepted → m03-t05` | Add, Set and Revoke send only while the textarea holds the text their rows were parsed from (`fresh()`), and refuse by name otherwise. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-07: a batch refuses to send once the paste has changed…” |
+| R-08 | Medium | `accepted → m03-t05` | `load older` and `mine` ask the wallet's `eth_chainId` first: on another chain the press reads the page's endpoint, and `mine` is refused by name. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-08: the mine scan refuses a wallet on another chain; `wallet-first-read`: a wallet on another chain does not answer the press” |
+| R-09 | Medium | `accepted → m03-t05` | `app/build.mjs` refuses a contract name created by more than one broadcast log on a chain. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-09: a contract two broadcast logs create is refused…” |
 | R-10 | Medium (conditional) | `rejected` | `App`'s address is CREATE2 through the keyless proxy over init code that carries the owner (`DeployApp.s.sol`, decision 41), so whoever places it on another chain places this code owned by the Ops vault; only the vault can point it at a document |
-| R-11 | Low | `accepted → m03-t05` | `app/build.mjs` checks each substituted value against its kind (an address, a decimal chain id, a hex commit, a block number) before it splices it |
+| R-11 | Low | `accepted → m03-t05` | `app/build.mjs` checks each substituted value against its kind (an address, a decimal chain id, a hex commit, a block number) before it splices it. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-11: a substituted value that is not its shape is refused” |
 | R-12 | Low | `rejected` | `claim`, `claimFor` and `revoke` act on the row as it is when they land, and no one receives less than the contract owes them; a landed write re-reads the drop (`Model.settle`) |
-| R-13 | Low | `accepted → m03-t05` | `Eth.dec` bounds an array's length by the bytes that carry it, as `widget.js`'s decoder does; `decimals()` above 77 is treated as unknown |
+| R-13 | Low | `accepted → m03-t05` | `Eth.dec` bounds an array's length by the bytes that carry it, as `widget.js`'s decoder does; `decimals()` above 77 is treated as unknown. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-13: a dynamic length longer than the data is refused…; R-18” |
 | R-14 | Low | `rejected` | The editor refuses a repeat on purpose: it is almost always a paste mistake, and the contract's rule (decision 28) is for scripts. The page's docs describe the contract, not the editor |
 | R-15 | Low | `rejected` | Past the first page the preflight refuses with `AlreadyListed` as a sentence before anything is sent (`tx()`); nothing is lost but the press |
-| R-16 | Low | `accepted → m03-t05` | Salt numbers are parsed as `BigInt` and bounded to 96 bits |
-| R-17 | Low | `accepted → m03-t05`, the bidi strip | Reverse names pass through `esc`'s bidi strip. Normalising a forward name (ENSIP-15) needs a table the page does not carry: `rejected`, the address is always shown beside a name |
-| R-18 | Low | `accepted → m03-t05`, decimals | A failed `decimals()` read shows raw base units, as the widget does, never a guessed 18. The symbol is the token's own, and the token's address is on the drop page |
-| R-19 | Low | `accepted → m03-t05` | `Model.chunk` refuses a size below 1, so a cap of 0 is an error and not a hang |
-| R-20 | Low | `accepted → m03-t05`, the chain | The widget asks `data-rpc` for `eth_chainId` and refuses a mismatch, as it does a wallet. `data-link` is the host's own page's choice: `rejected` |
-| R-21 | Low | `accepted → m03-t05` | Claim age and revoked amount come from the latest matching log |
-| R-22 | Low | `accepted → m03-t05` | A row whose amount carries a thousands separator is refused by name |
+| R-16 | Low | `accepted → m03-t05` | Salt numbers are parsed as `BigInt` and bounded to 96 bits. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-16: the salt number is read exactly and bounded to 96 bits” |
+| R-17 | Low | `accepted → m03-t05`, the bidi strip | Reverse names pass through `esc`'s bidi strip. Normalising a forward name (ENSIP-15) needs a table the page does not carry: `rejected`, the address is always shown beside a name. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-17: a resolved name is written without its bidi controls” |
+| R-18 | Low | `accepted → m03-t05`, decimals | A failed `decimals()` read shows raw base units, as the widget does, never a guessed 18. The symbol is the token's own, and the token's address is on the drop page. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-18: a token whose decimals() did not answer…” |
+| R-19 | Low | `accepted → m03-t05` | `Model.chunk` refuses a size below 1, so a cap of 0 is an error and not a hang. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-19: a batch cap below one is refused…” |
+| R-20 | Low | `accepted → m03-t05`, the chain | The widget asks `data-rpc` for `eth_chainId` and refuses a mismatch, as it does a wallet. `data-link` is the host's own page's choice: `rejected`. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-20: the widget's data-rpc is asked its chain…” |
+| R-21 | Low | `accepted → m03-t05` | Claim age and revoked amount come from the latest matching log. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-21: a row revoked or claimed twice shows its latest log” |
+| R-22 | Low | `accepted → m03-t05` | A row whose amount carries a thousands separator is refused by name. Fixed in m03-t05, `77416fe`; `test/fixes.test.mjs` “R-22: a third field on a line…” |
 | R-23 | Low | `rejected` | The wallet signs from the account it shows; a send from another account is the wallet's to show, and the preflight's `from` is the page's account |
 | R-24 | Low | `rejected` | Decided (AGENTS.md § The dapp): an idle dev chain is behind the wall clock and a moved one ahead, and the contract judges by `block.timestamp`; on a public chain the two agree within a block |
 | R-25 | Low (unverified) | `none needed` | `_amount` refuses anything wider than `uint128` with `BadEntry`, and the preflight shows it as a sentence (`test_badEntry`) |
