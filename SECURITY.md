@@ -32,6 +32,13 @@ separately read the eight files of [`audits/SCOPE.frontend`](audits/SCOPE.fronte
 **Full reports:** [`audits/2026-12-08/AUDIT.md`](audits/2026-12-08/AUDIT.md) and
 [`audits/2026-12-08/frontend/AUDIT.md`](audits/2026-12-08/frontend/AUDIT.md)
 
+**Re-run:** the same method on m03-t05's fixes at `787c39c` (tag `audit-2026-12-08-t05`): 13
+contract findings, **0 above Low** (7 Low, 6 Informational), and 18 front-end findings, **3 Medium,
+14 Low, 1 Info**, most of them earlier findings under new numbers. Two were new and real, and both
+are fixed: § Re-run — disposition.
+**Full reports:** [`audits/2026-12-08-t05/AUDIT.md`](audits/2026-12-08-t05/AUDIT.md) and
+[`audits/2026-12-08-t05/frontend/AUDIT.md`](audits/2026-12-08-t05/frontend/AUDIT.md)
+
 A paid external review is an M05 go/no-go input, not a gate here (decision 16).
 
 ---
@@ -44,7 +51,7 @@ reason.
 
 | ID | Severity | Contract change | Mitigation |
 |:--|:--|:--|:--|
-| F1 | Medium | `accepted → m03-t05`, `credit`'s side only | A fee-on-transfer token is unsupported and undetected (§ Known shapes, ROADMAP § Not on the roadmap). The F2 change makes `credit` read the balance through `_solvent`, which also refuses a credit that delivers less than `amount`. The outbound side is F3 |
+| F1 | Medium | `accepted → m03-t05`, `credit`'s side only | A fee-on-transfer token is unsupported and undetected (§ Known shapes, ROADMAP § Not on the roadmap). `credit` measures its own pull and refuses one that delivers less than `amount` (`test_aSurplusDoesNotCoverAShortCredit`); a whole-balance check alone let a surplus make up the shortfall, which the re-run at `787c39c` found (`audits/2026-12-08-t05/AUDIT.md` finding 1). The outbound side is F3 |
 | F2 | Medium | `accepted → m03-t05` | `credit` checked only the `uint128` bound, so after a post-deadline `sweep` it added debt to a drop that already owed more than it held, and older rows claimed the new funds first. `credit` now reads solvency as `add` and `set` do |
 | F3 | Medium | `none needed` | The same unsupported token class as F1, on `_claim` and `sweep`; a plain ERC-20 moves what it is asked. § Known shapes; ROADMAP § Not on the roadmap, inheriting `rake` decision 23 |
 | F4 | Low | `none needed` | Rebasing tokens, the same class and the same ruling as F3. Solvency is read when the table is written, never re-read on a claim |
@@ -61,36 +68,79 @@ reason.
 **26 findings in [`frontend/AUDIT.md`](audits/2026-12-08/frontend/AUDIT.md), 26 rows**, in its
 order: 1 High, 9 Medium, 15 Low, 1 Info. Each accepted row is m03-t05's, and its fix carries the
 two things `audits/prompts/frontend-leg.md` makes every finding name: a node test that fails on
-`8dd1aaa`, and the browser steps in that finding's entry in the leg report. No row is fixed here.
+`8dd1aaa`, and the browser steps in that finding's entry in the leg report. m03-t05 fixed every
+accepted row in `1ee3e9a`, each with its node test; the browser steps are still to run.
 
 | ID | Severity | Change | Mitigation |
 |:--|:--|:--|:--|
-| R-01 | High | `accepted → m03-t05` | The page and the widget open a drop only where `eth_getCode` is the factory's 45-byte PUSH0 clone of its own `implementation()`; and `Eth.dec` refuses a reply shorter than the words it reads instead of zero-filling |
-| R-02 | Medium | `accepted → m03-t05` | `ext()` and `cp()` escape every value they interpolate, and a log topic or account that is not 20 bytes of hex is refused before it is shown |
+| R-01 | High | `accepted → m03-t05` | The page opens a drop only where `eth_getCode` is the 45-byte PUSH0 clone of `CFG.impl`, which the build computes from the factory and `Drop`'s creation code; and `Eth.dec` refuses a reply shorter than the words it reads instead of zero-filling. The widget's decoder was already bounded; it has no clone check (no keccak, no implementation, 287 bytes of budget), and the host chooses its address. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-01: code that is not this factory's clone is foreign…” |
+| R-02 | Medium | `accepted → m03-t05` | `ext()` and `cp()` escape every value they interpolate, and a log topic or account that is not 20 bytes of hex is refused before it is shown. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-02: a malformed address or hash reaches no attribute or URL…” |
 | R-03 | Medium | `rejected` | A visitor's seed into any drop becomes surplus its owner may sweep, vault view or not; the copy does not change what seeding a stranger's drop means. The view only turns the owner's writes into calldata |
-| R-04 | Medium | `accepted → m03-t05` | The page reads `eth_getCode` at `CFG.factory` and refuses Create when it holds no code |
-| R-05 | Medium | `accepted → m03-t05` | The page derives the CREATE2 address itself and refuses when `predict()` disagrees; after a create it opens the address the receipt's `Created` log names |
-| R-06 | Medium | `accepted → m03-t05` | The paste editor refuses a mixed-case address whose EIP-55 checksum fails, as every single-address field already does |
-| R-07 | Medium | `accepted → m03-t05` | Pressing Add, Set or Revoke re-parses the textarea before it builds the batches |
-| R-08 | Medium | `accepted → m03-t05` | `load older` and `mine` refuse, by name, a wallet on another chain |
-| R-09 | Medium | `accepted → m03-t05` | `app/build.mjs` refuses a contract name created by more than one broadcast log on a chain |
+| R-04 | Medium | `accepted → m03-t05` | The page reads `eth_getCode` and `implementation()` at `CFG.factory` at boot and refuses the factory when it holds no code or another implementation. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-04: a factory with no code, or another implementation, is refused at boot” |
+| R-05 | Medium | `accepted → m03-t05` | The page derives the CREATE2 address itself and refuses when `predict()` disagrees; after a create it opens the address the receipt's `Created` log names. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-05: the address is computed from the factory and the implementation…” |
+| R-06 | Medium | `accepted → m03-t05` | The paste editor refuses a mixed-case address whose EIP-55 checksum fails, as every single-address field already does. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-06: a mixed-case address whose checksum fails is refused by every paste” |
+| R-07 | Medium | `accepted → m03-t05` | Add, Set and Revoke send only while the textarea holds the text their rows were parsed from (`fresh()`), and refuse by name otherwise. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-07: a batch refuses to send once the paste has changed…” |
+| R-08 | Medium | `accepted → m03-t05` | `load older` and `mine` ask the wallet's `eth_chainId` first: on another chain the press reads the page's endpoint, and `mine` is refused by name. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-08: the mine scan refuses a wallet on another chain; `wallet-first-read`: a wallet on another chain does not answer the press” |
+| R-09 | Medium | `accepted → m03-t05` | `app/build.mjs` refuses a contract name created by more than one broadcast log on a chain. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-09: a contract two broadcast logs create is refused…” |
 | R-10 | Medium (conditional) | `rejected` | `App`'s address is CREATE2 through the keyless proxy over init code that carries the owner (`DeployApp.s.sol`, decision 41), so whoever places it on another chain places this code owned by the Ops vault; only the vault can point it at a document |
-| R-11 | Low | `accepted → m03-t05` | `app/build.mjs` checks each substituted value against its kind (an address, a decimal chain id, a hex commit, a block number) before it splices it |
+| R-11 | Low | `accepted → m03-t05` | `app/build.mjs` checks each substituted value against its kind (an address, a decimal chain id, a hex commit, a block number) before it splices it. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-11: a substituted value that is not its shape is refused” |
 | R-12 | Low | `rejected` | `claim`, `claimFor` and `revoke` act on the row as it is when they land, and no one receives less than the contract owes them; a landed write re-reads the drop (`Model.settle`) |
-| R-13 | Low | `accepted → m03-t05` | `Eth.dec` bounds an array's length by the bytes that carry it, as `widget.js`'s decoder does; `decimals()` above 77 is treated as unknown |
+| R-13 | Low | `accepted → m03-t05` | `Eth.dec` bounds an array's length by the bytes that carry it, as `widget.js`'s decoder does; `decimals()` above 77 is treated as unknown. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-13: a dynamic length longer than the data is refused…; R-18” |
 | R-14 | Low | `rejected` | The editor refuses a repeat on purpose: it is almost always a paste mistake, and the contract's rule (decision 28) is for scripts. The page's docs describe the contract, not the editor |
 | R-15 | Low | `rejected` | Past the first page the preflight refuses with `AlreadyListed` as a sentence before anything is sent (`tx()`); nothing is lost but the press |
-| R-16 | Low | `accepted → m03-t05` | Salt numbers are parsed as `BigInt` and bounded to 96 bits |
-| R-17 | Low | `accepted → m03-t05`, the bidi strip | Reverse names pass through `esc`'s bidi strip. Normalising a forward name (ENSIP-15) needs a table the page does not carry: `rejected`, the address is always shown beside a name |
-| R-18 | Low | `accepted → m03-t05`, decimals | A failed `decimals()` read shows raw base units, as the widget does, never a guessed 18. The symbol is the token's own, and the token's address is on the drop page |
-| R-19 | Low | `accepted → m03-t05` | `Model.chunk` refuses a size below 1, so a cap of 0 is an error and not a hang |
-| R-20 | Low | `accepted → m03-t05`, the chain | The widget asks `data-rpc` for `eth_chainId` and refuses a mismatch, as it does a wallet. `data-link` is the host's own page's choice: `rejected` |
-| R-21 | Low | `accepted → m03-t05` | Claim age and revoked amount come from the latest matching log |
-| R-22 | Low | `accepted → m03-t05` | A row whose amount carries a thousands separator is refused by name |
+| R-16 | Low | `accepted → m03-t05` | Salt numbers are parsed as `BigInt` and bounded to 96 bits. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-16: the salt number is read exactly and bounded to 96 bits” |
+| R-17 | Low | `accepted → m03-t05`, the bidi strip | Reverse names pass through `esc`'s bidi strip. Normalising a forward name (ENSIP-15) needs a table the page does not carry: `rejected`, the address is always shown beside a name. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-17: a resolved name is written without its bidi controls” |
+| R-18 | Low | `accepted → m03-t05`, decimals | A failed `decimals()` read shows raw base units, as the widget does, never a guessed 18. The symbol is the token's own, and the token's address is on the drop page. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-18: a token whose decimals() did not answer…” |
+| R-19 | Low | `accepted → m03-t05` | `Model.chunk` refuses a size below 1, so a cap of 0 is an error and not a hang. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-19: a batch cap below one is refused…” |
+| R-20 | Low | `accepted → m03-t05`, the chain | The widget asks `data-rpc` for `eth_chainId` and refuses a mismatch, as it does a wallet. `data-link` is the host's own page's choice: `rejected`. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-20: the widget's data-rpc is asked its chain…” |
+| R-21 | Low | `accepted → m03-t05` | Claim age and revoked amount come from the latest matching log. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-21: a row revoked or claimed twice shows its latest log” |
+| R-22 | Low | `accepted → m03-t05` | A row whose amount carries a thousands separator is refused by name. Fixed in m03-t05, `1ee3e9a`; `test/fixes.test.mjs` “R-22: a third field on a line…” |
 | R-23 | Low | `rejected` | The wallet signs from the account it shows; a send from another account is the wallet's to show, and the preflight's `from` is the page's account |
 | R-24 | Low | `rejected` | Decided (AGENTS.md § The dapp): an idle dev chain is behind the wall clock and a moved one ahead, and the contract judges by `block.timestamp`; on a public chain the two agree within a block |
 | R-25 | Low (unverified) | `none needed` | `_amount` refuses anything wider than `uint128` with `BadEntry`, and the preflight shows it as a sentence (`test_badEntry`) |
 | R-26 | Info | `none needed` | A limit of the hosting model, stated in § Threat model: a gateway that alters the bytes can serve any document. Authenticating what a gateway serves is M04's gateway work |
+
+---
+
+## Re-run — disposition
+
+**31 findings in the re-run's two reports, 31 rows**, in their order; `C-` is the contract report's number. Two are accepted and fixed on
+m03-t05's branch after the run, each with a test that fails at `787c39c`; every other row is an
+earlier finding under a new number, or a new one held for the reason given.
+
+| ID | Severity | Change | Mitigation |
+|:--|:--|:--|:--|
+| C-1 | Low | `accepted`, fixed | F1's `credit` side was not closed: `_solvent` compares the whole balance, so a surplus made up a short delivery. `credit` now measures what its own pull delivered (`e8deca2`; `test_aSurplusDoesNotCoverAShortCredit`) |
+| C-2 | Low | `none needed` | F3, as above |
+| C-3 | Low | `none needed` | A token issuer blacklisting a recipient after the owner freezes a drop with no deadline. That recipient cannot be paid by any route; `freeze` is one-way by its NatSpec, and the deadline is the owner's way out of it (decision 3) |
+| C-4 | Low | `none needed` | F7, as above |
+| C-5 | Low | `none needed` | F6, as above |
+| C-6 | Low | `none needed` | F4, as above |
+| C-7 | Low | `none needed` | The salt binds the creator's address, and "the same creator" in `create`'s NatSpec is whoever holds that address on each chain; for an EOA that is one party. A smart-wallet creator deploying on a new chain deploys its own wallet there first |
+| C-8 | Info | `none needed` | Operators are the owner's list and survive a transfer by design; `credit` costs the operator its own funds. A new owner reads the list (`OperatorSet` logs, the operators accordion) and clears it |
+| C-9 | Info | `rejected` | F9, as above |
+| C-10 | Info | `rejected` | F8, as above |
+| C-11 | Info | `none needed` | A rounding token short by a wei is refused, which is the intended answer to a token class the drop does not support (§ Known shapes) |
+| C-12 | Info | `none needed` | Needs the owner and an operator acting together, and moves an operator's own credit into the owner's surplus; no third party is touched |
+| C-13 | Info | `none needed` | A revoke in the one second in 2^32 where the stamp wraps to zero leaves the row unmarked, first in 2106; no funds move |
+| FE-1 | Medium | `accepted`, fixed | A log topic reached `wctl`'s attributes unescaped. `topicAddr` now throws on anything but twelve zero bytes and twenty bytes of hex, and `wctl` escapes its attributes (`310c956`; `test/fixes.test.mjs` “FE-1: a log topic that is not an address throws…”) |
+| FE-2 | Medium | `none needed` | R-26, as above |
+| FE-3 | Medium (conditional) | `rejected` | R-10, as above |
+| FE-4 | Low | `rejected` | R-12, as above; a stale sweep or revoke is refused by the preflight or lands on the row as it is |
+| FE-5 | Low | `none needed` | Needs control of the publisher's build inputs, which already choose every byte the page ships; the boot check (R-04) is defence against a wrong build, not a hostile one |
+| FE-6 | Low | `rejected` | The wallet is the signer the user chose and can already sign anything; a false hash misreports a status line, and a landed write re-reads the drop |
+| FE-7 | Low | `none needed` | The address a forged receipt names must still pass the clone check (R-01) before the page opens it |
+| FE-8 | Low | `rejected` | R-01's widget half, as above: no keccak and no budget for a clone check in the widget |
+| FE-9 | Low | `rejected` | R-17's normalisation half, as above |
+| FE-10 | Low | `none needed` | With `decimals()` unanswered the row preview already says “base units” before anything is sent (R-18) |
+| FE-11 | Low | `none needed` | R-25: `_amount` refuses anything wider than `uint128` and the preflight shows `BadEntry` as a sentence |
+| FE-12 | Low | `none needed` | Needs a lying endpoint; it misinforms the operators line and moves nothing, since a removal is a transaction the owner sends and the chain refuses or applies |
+| FE-13 | Low | `none needed` | A mismatched build fails closed at boot (R-04); `RUNBOOK.md`'s upload is checked against each signer's own build |
+| FE-14 | Low | `rejected` | The wallet's confirmation names the network it will send on |
+| FE-15 | Low | `none needed` | Needs another bug to matter; the document is served by a gateway (R-26), and a CSP is M04's gateway work |
+| FE-16 | Low | `rejected` | R-14, as above |
+| FE-17 | Low | `none needed` | `SUPPORT` is a fixed address with Rake's code on each chain it is set for, and a send through it goes through `tx()`'s preflight |
+| FE-18 | Info | `none needed` | Nits. Item 6 is not a disagreement: 69,043 is `add`'s execution gas per entry and 69,643 adds calldata (`docs/REFERENCE.md` § Gas) |
 
 ---
 
@@ -258,9 +308,9 @@ its mainnet address and held to its codehash (`test/fixtures/bytecode/PROVENANCE
 
 | recipient | smallest gas cap its `receive` needs | `claimFor`, cold |
 |:--|--:|--:|
-| an EOA that already exists | — | 29,840 |
-| Safe v1.4.1 proxy | 4,029 | 36,169 |
-| multisig.software vault clone | 404 | 32,544 |
+| an EOA that already exists | — | 29,837 |
+| Safe v1.4.1 proxy | 4,029 | 36,166 |
+| multisig.software vault clone | 404 | 32,541 |
 
 The cap is what the call must carry on top of the 2,300-gas stipend a value transfer adds; the
 `claimFor` figures are `snapshots/ClaimGasTest.json`, the call's execution gas from a state where
@@ -279,7 +329,7 @@ claimable, and no other row is touched, because every claim pays one recipient.
 repo root and run by `make slither`, the last CI step. Ported from Rake's gate (#46). **7 results**
 with informational and optimization detectors excluded — **1 High, 2 Medium, 4 Low** by Slither's
 own impact — and **15** with every detector on; the 8 the configuration excludes are dismissed one
-line each below. All on `src/Drop.sol`; every line number is the reviewed commit's, `8dd1aaa`. `fail_on: pedantic`, so an untriaged result
+line each below. All on `src/Drop.sol`; line numbers are m03-t05's. `fail_on: pedantic`, so an untriaged result
 is a non-zero exit; `slither.db.json` carries one triage entry per row of this table, and
 `make slither` refuses before running Slither when the two counts differ. A change to `src/` that
 moves a result's description fails the step until the row and the entry are redone. Regenerate the
@@ -301,19 +351,21 @@ way (49 contracts) gives the same 7 gated and 15 full results and **zero results
 `scripts/forge`**, so the shipped `Deploy.s.sol` and `DeployApp.s.sol` are clean and the fast
 configuration loses nothing.
 
-Line numbers are `src/Drop.sol` at `8dd1aaa`, the reviewed commit, checked against a fresh
-`slither . --json` there with the triage database set aside: all seven rows match. No result is a
+Line numbers are `src/Drop.sol` after m03-t05, which made `credit` read its solvency through
+`_solvent` and added `_moved` below `_pull`: rows 1 and 4 to 7 moved and their `slither.db.json`
+entries were replaced with Slither's own output; rows 2 and 3 did not move. At the reviewed commit,
+`8dd1aaa`, they were `:457-465`/`:460`, `:264-301`, `:526-556`, `:330` and `:421`. No result is a
 `fix`.
 
 | # | Detector | Location | Impact | Disposition | Why |
 |---|---|---|---|---|---|
-| 1 | `arbitrary-send-eth` | `_push` `:457-465`, call at `:460` | High | `design` | `to` is never chosen by an untrusted caller. `_push` has two call sites: `_claim` (`:412`) pays a listed row, which only the owner (`add`, `set`) or an owner-set operator (`credit`) can list; and `sweep` (`:333`) is `onlyOwner` and bounded to the surplus until the deadline. Paying the listed address is the contract's purpose. Both callers are `nonReentrant`, and the call forwards all gas on purpose (decision 21). |
+| 1 | `arbitrary-send-eth` | `_push` `:463-471`, call at `:466` | High | `design` | `to` is never chosen by an untrusted caller. `_push` has two call sites: `_claim` (`:418`) pays a listed row, which only the owner (`add`, `set`) or an owner-set operator (`credit`) can list; and `sweep` (`:339`) is `onlyOwner` and bounded to the surplus until the deadline. Paying the listed address is the contract's purpose. Both callers are `nonReentrant`, and the call forwards all gas on purpose (decision 21). |
 | 2 | `uninitialized-local` | `revoke` `:228` (`sum`) | Medium | `false positive` | An accumulator whose zero start is its definition; it is subtracted from `unclaimed` after the loop. |
 | 3 | `uninitialized-local` | `add` `:181` (`sum`) | Medium | `false positive` | The same: the batch total, zero before the first row, passed to `_solvent`. |
-| 4 | `reentrancy-benign` | `credit` `:264-301`, writes after `_pull` `:282` | Low | `design` | The external call is `transferFrom` on the drop's own token, which the owner chose at `create`. `credit` is `nonReentrant`, as are `claim`, `claimFor` and `sweep`, the other paths that move funds; the owner's writes refuse the token as a caller, since it is not the owner. The writes after the call are what the call paid for: listing the row and raising it by the amount that arrived, so solvency holds by construction. `test_tokenReturnConventions` and `test_creditUnderfundedReverts` cover the pull's return handling. |
-| 5 | `reentrancy-events` | `DropFactory.create` `:526-556`, `Created` at `:555` after `init` `:554` | Low | `false positive` | No foreign code runs: the callee is the clone the factory placed by CREATE2 a few statements earlier, delegating to the implementation the factory deployed in its constructor. `init` makes no external call; it writes storage and emits `Seeded`. |
-| 6 | `timestamp` | `sweep` `:330` | Low | `design` | The deadline is a wall-clock promise, so the comparison is the point; the line already carries `forge-lint: disable-next-line(block-timestamp)`. A validator's few seconds of drift moves when the owner may sweep the whole balance by those seconds, nothing more. |
-| 7 | `timestamp` | `_live` `:421` | Low | `design` | The strict deadline, the same comparison as `sweep`'s so the two agree on the block in which a strict drop closes. Same lint marker, same drift argument. |
+| 4 | `reentrancy-benign` | `credit` `:264-307`, writes and a `balanceOf` read after `_pull` `:285` | Low | `design` | The external call is `transferFrom` on the drop's own token, which the owner chose at `create`. `credit` is `nonReentrant`, as are `claim`, `claimFor` and `sweep`, the other paths that move funds; the owner's writes refuse the token as a caller, since it is not the owner. The writes after the call are what the call paid for, listing the row and raising it, and they follow `_solvent`'s read of the balance, so a token that delivered less than `amount` is refused rather than booked (m03-t05). `test_tokenReturnConventions` and `test_creditUnderfundedReverts` cover the pull's return handling. |
+| 5 | `reentrancy-events` | `DropFactory.create` `:540-570`, `Created` at `:569` after `init` `:568` | Low | `false positive` | No foreign code runs: the callee is the clone the factory placed by CREATE2 a few statements earlier, delegating to the implementation the factory deployed in its constructor. `init` makes no external call; it writes storage and emits `Seeded`. |
+| 6 | `timestamp` | `sweep` `:336` | Low | `design` | The deadline is a wall-clock promise, so the comparison is the point; the line already carries `forge-lint: disable-next-line(block-timestamp)`. A validator's few seconds of drift moves when the owner may sweep the whole balance by those seconds, nothing more. |
+| 7 | `timestamp` | `_live` `:427` | Low | `design` | The strict deadline, the same comparison as `sweep`'s so the two agree on the block in which a strict drop closes. Same lint marker, same drift argument. |
 
 ### The 8 results the configuration excludes
 

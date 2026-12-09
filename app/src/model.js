@@ -56,7 +56,10 @@ const Model = (() => {
   function amount(wei, unit) {
     const v = BigInt(wei);
     if (!isEth(unit)) {
-      const scale = 10n ** BigInt(unit.decimals == null ? 18 : unit.decimals);
+      /* A token whose `decimals()` did not answer prints its raw integer, as the widget does: a
+         guessed 18 scales every figure and every pasted amount wrongly (the review's R-18). */
+      if (unit.decimals == null) return `${group(v)} base units`;
+      const scale = 10n ** BigInt(unit.decimals);
       const whole = v / scale;
       if (v === 0n) return `0 ${unit.symbol}`;
       if (whole === 0n) return `< 1 ${unit.symbol}`;
@@ -185,10 +188,21 @@ const Model = (() => {
     return BigInt(whole || '0') * 10n ** BigInt(k) + BigInt((frac + '0'.repeat(k)).slice(0, k) || '0');
   }
 
-  /** The sender's 20 bytes then `n` in the low 12 (decision 11). Rake's, verbatim. */
+  /** The sender's 20 bytes then `n` in the low 12 (decision 11). `n` is read as a BigInt from its
+     digits, never through a float, and must fit the 12 bytes (the review's R-16): above 2^53 a
+     `Number` maps neighbours to one salt, and at 2^96 the salt outgrew a `bytes32`. */
   function salt(sender, n) {
-    return '0x' + String(sender).replace(/^0x/, '').toLowerCase() + BigInt(n).toString(16).padStart(24, '0');
+    const k = BigInt(String(n).trim());
+    if (k < 1n || k >= 1n << 96n) throw new Error('salt # is 1 to 2^96 − 1');
+    return '0x' + String(sender).replace(/^0x/, '').toLowerCase() + k.toString(16).padStart(24, '0');
   }
+  /* EIP-55: one case throughout carries no checksum and passes; mixed case has to be the checksum
+     itself, as every single-address field on the page already requires (the review's R-06). */
+  const sumOk = a => { const h = a.slice(2); return h === h.toLowerCase() || h === h.toUpperCase() || Eth.checksum(a) === a; };
+  const BAD_SUM = 'checksum does not match — a character is likely wrong';
+  /* One address and one amount: a third field is most often a thousands separator, `1,000` read as
+     `1` and `000`, and it is refused rather than dropped (the review's R-22). */
+  const EXTRA = 'one address and one amount per line — drop any thousands separator';
 
   /** The paste editor's reading of one textarea, refusing what `add` would, in the contract's order.
      `listed` is a Set of lowercase addresses from the snapshot — revoked rows included, since
@@ -199,9 +213,11 @@ const Model = (() => {
     const seen = new Set();
     let need = 0n, bad = 0, dup = 0, exists = 0;
     const rows = lines.map(line => {
-      const [a = '', v = ''] = line.split(/[,\s;\t]+/);
+      const [a = '', v = '', ...rest] = line.split(/[,\s;\t]+/);
       const row = { addr: a, amount: 0n };
       if (!/^0x[0-9a-fA-F]{40}$/.test(a)) { row.bad = 'not an address'; bad++; return row; }
+      if (!sumOk(a)) { row.bad = BAD_SUM; bad++; return row; }
+      if (rest.some(Boolean)) { row.bad = EXTRA; bad++; return row; }
       row.addr = Eth.checksum(a);
       const amt = units(v, decimals);
       if (amt == null && /^\d*\.\d+$/.test(v)) { row.bad = "more decimals than this drop's unit allows"; bad++; return row; }
@@ -231,12 +247,14 @@ const Model = (() => {
      until `allocationOf` has been read, which holds the batch (`wait`) rather than guessing. A row
      that was never listed reads as zeros. Refusals are the contract's, in its order. */
   const listedRow = e => BigInt(e.allocated) !== 0n || BigInt(e.claimed) !== 0n || BigInt(e.revokedAt) !== 0n;
-  const pasted = (text, each) => {
+  const pasted = (text, each, one) => {
     const seen = new Set();
     return String(text == null ? '' : text).split('\n').map(l => l.trim()).filter(Boolean).map(line => {
-      const [a = '', v = ''] = line.split(/[,\s;\t]+/);
+      const [a = '', v = '', ...rest] = line.split(/[,\s;\t]+/);
       const row = { addr: a, amount: 0n };
       if (!/^0x[0-9a-fA-F]{40}$/.test(a)) { row.bad = 'not an address'; return row; }
+      if (!sumOk(a)) { row.bad = BAD_SUM; return row; }
+      if (!one && rest.some(Boolean)) { row.bad = EXTRA; return row; }
       row.addr = Eth.checksum(a);
       const key = a.toLowerCase();
       if (seen.has(key)) { row.dup = true; return row; }
@@ -296,7 +314,7 @@ const Model = (() => {
       if (due === 0n) { row.bad = BigInt(e.revokedAt) !== 0n ? 'already revoked' : 'claimed in full — nothing left to revoke'; return; }
       row.amount = due;
       back += due;
-    });
+    }, true);
     let why = verdictOfPaste(rows, 'paste the addresses to revoke, one per line');
     let cls = why && rows.length ? 'bad' : '';
     if (!why && wait) { why = 'reading the rows…'; cls = 'warn'; }
@@ -307,6 +325,8 @@ const Model = (() => {
 
   /** `rows` cut into arrays of at most `cap`, in order. */
   function chunk(rows, cap) {
+    /* A cap below 1 never advances `i`: a broken endpoint's gas limit hung the tab (the review's R-19). */
+    if (!(cap >= 1)) throw new Error(`batch size ${cap} — the chain's gas limit leaves no room for one entry`);
     const out = [];
     for (let i = 0; i < rows.length; i += cap) out.push(rows.slice(i, i + cap));
     return out;

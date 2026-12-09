@@ -55,36 +55,75 @@ function creations(log) {
    `withheld` remembers which, so a bundle that turns out to need one is refused with the reason
    rather than with "nothing to substitute" (ported from rake's app/build.mjs at bce6b0f). */
 function deployed() {
-  const out = {}, withheld = new Map(), dir = join(root, 'broadcast');
-  if (!existsSync(dir)) return { out, withheld };
+  const out = {}, withheld = new Map(), from = new Map(), twice = new Map(), dir = join(root, 'broadcast');
+  if (!existsSync(dir)) return { out, withheld, twice };
   for (const script of readdirSync(dir).sort()) {
     const file = join(dir, script, chain, 'run-latest.json');
     if (!existsSync(file)) continue;
     const log = JSON.parse(readFileSync(file, 'utf8'));
     for (const c of creations(log)) {
       const name = c.name.toUpperCase();
+      /* Two logs creating one name would pair the later one's address with whichever block survived,
+         silently (the review's R-09): a name created more than once is refused where it is used. */
+      if (from.has(name)) { twice.set(name, [from.get(name), file]); twice.set(`${name}_BLOCK`, [from.get(name), file]); }
+      from.set(name, file);
       /* Checksummed: the log is lowercase, and the same address two ways gzips to two sizes. */
       out[name] = Eth.checksum(c.address);
       if (c.block != null) out[`${name}_BLOCK`] = '0x' + BigInt(c.block).toString(16);
       else withheld.set(`${name}_BLOCK`, { file, creations: creations(log).length, txs: (log.transactions || []).length, receipts: (log.receipts || []).length });
     }
   }
-  return { out, withheld };
+  return { out, withheld, twice };
 }
 
-const { out: found, withheld } = deployed();
+const { out: found, withheld, twice } = deployed();
 const values = { ...found, CHAIN_ID: chain };
 argv.forEach((a, i) => {
   if (a !== '--set') return;
   const [k, ...v] = (argv[i + 1] || '').split('=');
   values[k] = v.join('=');
+  twice.delete(k);
 });
+
+/* The implementation every drop is a clone of. The factory creates it in its own constructor with
+   `new Drop{salt: 0}`, so it is in no broadcast log, but its address is a function of the factory and
+   `Drop`'s creation code: the page compares every drop's code with a clone of it (the review's R-01)
+   and derives CREATE2 addresses from it (R-05), so a provider cannot choose it. */
+if (!values.DROP && values.DROPFACTORY) {
+  const art = join(root, 'out/Drop.sol/Drop.json');
+  if (existsSync(art)) {
+    const code = JSON.parse(readFileSync(art, 'utf8')).bytecode.object.replace(/^0x/, '');
+    const hash = Eth.keccak(Eth.hexBytes(code));
+    values.DROP = Eth.checksum('0x' + Eth.keccak(Eth.hexBytes('ff' + values.DROPFACTORY.slice(2) + '0'.repeat(64) + hash)).slice(24));
+  }
+}
+
+/* Every substituted value has a declared shape, checked before it is spliced into a script or into
+   markup (the review's R-11): a value from `--set` or a broadcast log reaches the page raw, so a
+   quote or a tag in one would be code. A token with no shape fails closed. */
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const SHAPES = {
+  CHAIN_ID: /^[1-9][0-9]*$/, APP: ADDRESS, DROPFACTORY: ADDRESS, DROP: ADDRESS, DROPFACTORY_BLOCK: /^0x[0-9a-f]+$/,
+  FEATURED_SALT: /^0x[0-9a-fA-F]{64}$/, STRICT_SALT: /^0x[0-9a-fA-F]{64}$/, COMMIT: /^[0-9a-f]{7,40}$/,
+  WIDGET_SRI: /^sha384-[A-Za-z0-9+/]{64}$/,
+};
 
 /* Refuse rather than emit: a bundle holding a literal __NAME__ looks fine and fails at its first
    read. One function for the three documents, so each refusal names the file it came from. */
 function substitute(text, label) {
   const missing = new Set();
-  const out = text.replace(/__([A-Z][A-Z0-9_]*)__/g, (m, k) => { if (k in values) return values[k]; missing.add(k); return m; });
+  const out = text.replace(/__([A-Z][A-Z0-9_]*)__/g, (m, k) => {
+    if (!(k in values)) { missing.add(k); return m; }
+    if (twice.has(k)) {
+      console.error(`build: ${k.replace(/_BLOCK$/, '')} is created by both ${twice.get(k).join(' and ')} on chain ${chain},`);
+      console.error('       so its address and its block could come from two different deploys. Remove the stale');
+      console.error(`       log, or pass the value with --set ${k}=…`);
+      process.exit(1);
+    }
+    if (!SHAPES[k]) { console.error(`build: __${k}__ in ${label} has no declared shape — add one to SHAPES in app/build.mjs`); process.exit(1); }
+    if (!SHAPES[k].test(String(values[k]))) { console.error(`build: ${k}=${JSON.stringify(values[k])} is not the shape __${k}__ takes (${SHAPES[k]})`); process.exit(1); }
+    return values[k];
+  });
   if (!missing.size) return out;
   /* A block this build deliberately withheld is a different failure with a different fix, so it
      gets its own message: the log is there, it just cannot say which receipt belongs to which

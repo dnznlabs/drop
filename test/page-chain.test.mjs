@@ -148,6 +148,7 @@ function predictHarness({ walletCode = '0x', pageCode = SOME_CODE } = {}) {
       readChain: async () => { try { const n = Number(await P.request({ method: 'eth_chainId' })); return Number.isFinite(n) ? n : null; } catch (e) { return null; } },
       send: params => P.request({ method: 'eth_sendTransaction', params: [params] }) };
     const call = async () => [PREDICTED_AT];
+    const saltOk = () => true, predictLocal = () => PREDICTED_AT, same = (a, b) => a === b, short = a => a;
     const nameSweep = () => {};
     const createCheck = () => {};
     const document = { getElementById: id => ELS[id] || null };
