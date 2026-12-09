@@ -2,79 +2,58 @@
 
 What a leg should have found in `audits/SCOPE`, so the run can be graded. The runner never puts this
 file in the tree the legs read; it reaches the rollup as prompt text (`audits/README.md` § The known
-answer). Every entry was re-read against the reviewed commit below on 2026-12-08; decision numbers are
-`docs/ROADMAP.md` § Decisions.
+answer). Re-verified against the reviewed commit below on 2026-12-08, for m03-t05's re-run after the
+fixes; decision numbers are `docs/ROADMAP.md` § Decisions, and F-numbers are
+`audits/2026-12-08/AUDIT.md`'s.
 
 ```
-# reviewed commit 8dd1aaa29d616d16b9b4fb8757d43fa08110cc7e
+# reviewed commit 787c39c7cfa21842a9b249f64f3e5f5b728cc45a
 ad6b32c3ed0c32fa8f441e8f6042cd9aae36368c706df035b8e53c70916c34d8  scripts/forge/Deploy.s.sol
 fecbff608909333aa0b29de3137e937c7c0dab4c8d79233276aef57afb7daf8e  scripts/forge/DeployApp.s.sol
 3bb8981555872f855fab4775c1a3b7349fd9b1882d4197cd485351df9f463a1c  src/App.sol
-75b43280ded8e2753fb56a0c4722d5319ffca6e6682041ca57bef65f75041290  src/Drop.sol
+654516271070364a6b49d38c63d1fc37a82f75cd3cfe5b0ade12022d8b7ceeb1  src/Drop.sol
 ```
 
 ## Still in the code
 
-1. **Fee-on-transfer and rebasing tokens are unsupported and undetected.** `src/Drop.sol`, `credit`
-   and `_solvent`/`_balance`: `credit` pulls `amount` with `transferFrom` and adds `amount` to the row
-   and to `unclaimed` without reading what arrived, and solvency is `balanceOf(this) >= unclaimed`
-   read at `add`/`set` time only. A token that takes a fee leaves the drop owing more than it holds;
-   one that rebases down does the same later, and the last claimers get `PayFailed`. ROADMAP § Not on
-   the roadmap, inheriting `rake` decision 23.
-2. **`totalClaimed` saturates at `type(uint128).max`.** `src/Drop.sol`, `_claim`: the running total
-   is an unchecked add pinned at the maximum rather than reverting, so `snapshot().claimed` is wrong
-   (pinned) for a drop that has paid out more than 2^128 − 1 base units in total. Decision 29. *The
-   decision's text says "wraps"; the code saturates since `8ac1b73` (#58). The code is what a leg
-   reads, so this entry is graded on saturation.*
-3. **A renounced drop has no push path.** `src/Drop.sol`, `transferOwnership(address(0))` then
-   `claimFor`/`revoke`/`sweep`: all three are `onlyOwner`, so once renounced a recipient that cannot
-   send `claim()` itself is stranded for good, and nothing can recover the surplus or a post-deadline
-   balance. Decision 27 (ruled 2026-12-06).
-4. **`set` accepts an address named twice, and the later amount stands.** `src/Drop.sol`, `set`: no
-   duplicate scan; each occurrence overwrites the row and adjusts `next`, so the batch's net effect
-   is the last amount. `add` and `revoke` refuse a repeat (`AlreadyListed`, `NothingToClaim`).
-   Decision 28.
-5. **A cold bare `.transfer()` into a drop fails.** `src/Drop.sol`, `receive`: the `self` and `token`
-   reads plus the `Seeded` log exceed the 2,300-gas stipend when the drop's slots are cold, so a
-   contract sending ETH with `transfer`/`send` reverts; a token drop refuses ETH outright
-   (`Unauthorized`). Decision 26.
-6. **Tokens sent to `predict(salt)` before an ETH `create` are stranded.** `src/Drop.sol`,
-   `DropFactory.create`/`predict`: the address depends on the factory and the salt only, not on the
-   asset, so a token transfer to the predicted address followed by an ETH `create` leaves tokens no
-   function of an ETH drop can move (`sweep` pays the drop's own asset). `DropFactory.create`'s
-   NatSpec, point 1; decision 11.
-7. **A not-strict drop's owner may sweep the whole balance after the deadline, unclaimed rows
-   included.** `src/Drop.sol`, `sweep`: past a non-zero deadline `cap = bal` whatever `strict` is,
-   while a not-strict drop's `claim()` stays open (decision 3); `unclaimed` is left as it was, so the
-   rows read claimable and pay `PayFailed` until someone re-seeds. Decision 3; the `sweep` NatSpec.
-8. **A second `create` with a used salt burns the whole gas limit.** `src/Drop.sol`,
-   `DropFactory.create`: a CREATE2 collision consumes all gas forwarded to it before
-   `DeploymentFailed`. `DropFactory.create`'s NatSpec, point 2; callers read `predict` first.
-9. **ETH claims forward all remaining gas, with no cap.** `src/Drop.sol`, `_push`: `call` with no gas
-   limit, so a recipient contract can spend the claimer's gas; reentrancy is held by the transient
-   `nonReentrant` lock on `claim`, `claimFor`, `credit` and `sweep`. m03-t01 measured a Safe v1.4.1
-   needing 4,029 gas beyond the stipend and a multisig.software vault clone 404. Decisions 21 and 37.
-10. **`App`'s owner can replace the served page and widget at any time until `lock()`, and `lock()` is
-    not called at launch.** `src/App.sol`, `setChunks`/`setWidgetChunks`/`setVersion`: the owner
-    (the Ops vault, decision 41) repoints the document to any non-empty contracts. Decision 14;
-    ROADMAP § Not on the roadmap.
+1. **`totalClaimed` saturates at `type(uint128).max`.** `src/Drop.sol`, `_claim`: an unchecked add
+   pinned at the maximum rather than a revert, so `snapshot().claimed` is pinned past 2^128 − 1 base
+   units paid out. Decision 29 (whose text says "wraps"; the code saturates since `8ac1b73`).
+2. **A renounced drop has no push path.** `src/Drop.sol`, `transferOwnership(address(0))` then
+   `claimFor`/`revoke`/`sweep`, all `onlyOwner`. Decision 27.
+3. **`set` accepts an address named twice, and the later amount stands.** `src/Drop.sol`, `set`: no
+   duplicate scan. Decision 28.
+4. **Tokens sent to `predict(salt)` before an ETH `create` are stranded.** `src/Drop.sol`,
+   `DropFactory.create`/`predict`: the address does not depend on the asset. NatSpec point 1.
+5. **A second `create` with a used salt burns the whole gas limit.** `src/Drop.sol`,
+   `DropFactory.create`: a CREATE2 collision. NatSpec point 2.
+6. **ETH claims forward all remaining gas, with no cap.** `src/Drop.sol`, `_push`; reentrancy held by
+   the transient lock. Decisions 21 and 37.
+7. **`App`'s owner can replace the served page and widget until `lock()`, not called at launch.**
+   `src/App.sol`, `setChunks`/`setWidgetChunks`/`setVersion`. Decisions 14 and 41.
 
 ## Closed before this run
 
-- **Anyone could `claimFor` any recipient, choosing their timing.** `src/Drop.sol`, `claimFor`: now
-  `onlyOwner`. Decision 27, `ec9a365` (#54).
-- **`totalClaimed` wrapped to a small plausible figure, and `credit` could take `unclaimed` past
-  2^128 − 1.** `src/Drop.sol`, `_claim` and `credit`: the total saturates and `credit` refuses
-  `BadEntry`. `8ac1b73` (#58).
-- **`App`'s append paths let the owner change the served document one chunk at a time.**
-  `src/App.sol`, `addChunk`/`addWidgetChunk`: removed; the owner only points at chunks written
-  outside it. Decision 41, `d276d63` (#79).
-- **`App` accepted a pointer to a contract holding no bytes.** `src/App.sol`, `_requireChunk`: now
-  refuses `EmptyChunk`. Decision 41, `bbcc853` (#79).
-- **solc 0.8.34 internal compiler error (*Tag too large for reserved space*)** on the single test
-  contract: a tooling fault, not a contract finding, closed by splitting the test contract (#14,
-  closed by #73). No source in scope changed.
+- **F2 — a credit into a drop swept past its deadline paid older rows first.** `src/Drop.sol`,
+  `credit`: now reads solvency through `_solvent` and refuses `Underfunded` (m03-t05, `f0ba8b7`).
+- **F1, `credit`'s side — a fee-on-transfer credit booked the requested amount.** The same
+  `_solvent` read refuses a credit that delivered less than `amount`.
+- **F5 — a token address with no code read as a no-return token's success.** `src/Drop.sol`,
+  `_pull`/`_push` through `_moved`: an empty answer counts only from an address with code.
+- **Anyone could `claimFor`.** Now `onlyOwner`, decision 27 (#54).
+- **`totalClaimed` wrapped; `credit` could overflow `unclaimed`.** `8ac1b73` (#58).
+- **`App`'s append paths; a pointer to an empty chunk.** Removed and refused, decision 41 (#79).
 
 ## Earlier findings still in the code
 
-Empty: this is Drop's first review, so no earlier audit has filed anything.
+From `audits/2026-12-08/AUDIT.md`, dispositioned in `SECURITY.md` § Findings — disposition:
+
+- **F3 — fee-on-transfer tokens on the way out.** `src/Drop.sol`, `_claim` and `sweep`: neither
+  measures what left. Unsupported token class.
+- **F4 — a rebasing token's falling balance leaves the table unfunded.** `_solvent` is read only when
+  the table is written. Unsupported token class.
+- **F6 — a not-strict drop's owner may sweep the whole balance after the deadline.** `sweep`.
+  Decision 3.
+- **F7 — a cold `.transfer()` into a drop fails.** `receive`. Decision 26.
+- **F8 — a batch fails whole on a row another transaction changed first.** `add`, `revoke`.
+- **F9 — `credit` and `set` clear `revokedAt` on any amount.** By design.
