@@ -282,20 +282,19 @@ contract Drop {
             if (!_pull(asset, amount)) revert Underfunded(amount);
         }
 
+        // Read the balance rather than trust that the funds arrived: a drop swept past its deadline
+        // already owes more than it holds, and a credit into it would pay older rows first; a token
+        // that takes a fee delivers less than `amount`.
+        _solvent(uint256(unclaimed) + a);
+
         if (_index[to] == 0) {
             _listed.push(to);
             _index[to] = _listed.length;
         }
 
-        // `add` and `set`'s bound, checked here rather than through `_solvent`, which would read the
-        // balance a second time.
-        if (uint256(unclaimed) + a > type(uint128).max) revert BadEntry();
-
         Account storage acc = _accounts[to];
         acc.allocated += a;
         if (acc.revokedAt != 0) acc.revokedAt = 0;
-        // Solvency holds by construction: the funds arrived with the call.
-        unclaimed += a;
 
         emit Credited(msg.sender, to, a);
     }
@@ -452,7 +451,7 @@ contract Drop {
 
     /// @dev ETH forwards all remaining gas and is never capped here (decision 21: M03 measures it
     /// against real wallet bytecode before anything is capped). A no-return token (mainnet USDT)
-    /// counts as success; anything else must answer with a word equal to 1, decoded as a `uint256`
+    /// counts as success when it has code (`_moved`); anything else must answer with a word equal to 1, decoded as a `uint256`
     /// so hostile return data cannot revert here.
     function _push(address to, uint256 amount) private returns (bool) {
         address asset = token;
@@ -461,14 +460,22 @@ contract Drop {
             return sent;
         }
         (bool ok, bytes memory data) = asset.call(abi.encodeWithSelector(TRANSFER, to, amount));
-        return ok && (data.length == 0 || (data.length >= 32 && abi.decode(data, (uint256)) == 1));
+        return _moved(ok, data, asset);
     }
 
     /// @dev The same return convention over `transferFrom`, against the operator's allowance.
     function _pull(address asset, uint256 amount) private returns (bool) {
         (bool ok, bytes memory data) =
             asset.call(abi.encodeWithSelector(TRANSFER_FROM, msg.sender, address(this), amount));
-        return ok && (data.length == 0 || (data.length >= 32 && abi.decode(data, (uint256)) == 1));
+        return _moved(ok, data, asset);
+    }
+
+    /// @dev An empty answer is success only from a token that has code: a call to an address with
+    /// none also answers `(true, "")`, and would book a transfer that never happened.
+    function _moved(bool ok, bytes memory data, address asset) private view returns (bool) {
+        if (!ok) return false;
+        if (data.length == 0) return asset.code.length != 0;
+        return data.length >= 32 && abi.decode(data, (uint256)) == 1;
     }
 
     function _bubble(bytes memory data) private pure {

@@ -258,9 +258,9 @@ its mainnet address and held to its codehash (`test/fixtures/bytecode/PROVENANCE
 
 | recipient | smallest gas cap its `receive` needs | `claimFor`, cold |
 |:--|--:|--:|
-| an EOA that already exists | — | 29,840 |
-| Safe v1.4.1 proxy | 4,029 | 36,169 |
-| multisig.software vault clone | 404 | 32,544 |
+| an EOA that already exists | — | 29,837 |
+| Safe v1.4.1 proxy | 4,029 | 36,166 |
+| multisig.software vault clone | 404 | 32,541 |
 
 The cap is what the call must carry on top of the 2,300-gas stipend a value transfer adds; the
 `claimFor` figures are `snapshots/ClaimGasTest.json`, the call's execution gas from a state where
@@ -279,7 +279,7 @@ claimable, and no other row is touched, because every claim pays one recipient.
 repo root and run by `make slither`, the last CI step. Ported from Rake's gate (#46). **7 results**
 with informational and optimization detectors excluded — **1 High, 2 Medium, 4 Low** by Slither's
 own impact — and **15** with every detector on; the 8 the configuration excludes are dismissed one
-line each below. All on `src/Drop.sol`; every line number is the reviewed commit's, `8dd1aaa`. `fail_on: pedantic`, so an untriaged result
+line each below. All on `src/Drop.sol`; line numbers are m03-t05's. `fail_on: pedantic`, so an untriaged result
 is a non-zero exit; `slither.db.json` carries one triage entry per row of this table, and
 `make slither` refuses before running Slither when the two counts differ. A change to `src/` that
 moves a result's description fails the step until the row and the entry are redone. Regenerate the
@@ -301,19 +301,21 @@ way (49 contracts) gives the same 7 gated and 15 full results and **zero results
 `scripts/forge`**, so the shipped `Deploy.s.sol` and `DeployApp.s.sol` are clean and the fast
 configuration loses nothing.
 
-Line numbers are `src/Drop.sol` at `8dd1aaa`, the reviewed commit, checked against a fresh
-`slither . --json` there with the triage database set aside: all seven rows match. No result is a
+Line numbers are `src/Drop.sol` after m03-t05, which made `credit` read its solvency through
+`_solvent` and added `_moved` below `_pull`: rows 1 and 4 to 7 moved and their `slither.db.json`
+entries were replaced with Slither's own output; rows 2 and 3 did not move. At the reviewed commit,
+`8dd1aaa`, they were `:457-465`/`:460`, `:264-301`, `:526-556`, `:330` and `:421`. No result is a
 `fix`.
 
 | # | Detector | Location | Impact | Disposition | Why |
 |---|---|---|---|---|---|
-| 1 | `arbitrary-send-eth` | `_push` `:457-465`, call at `:460` | High | `design` | `to` is never chosen by an untrusted caller. `_push` has two call sites: `_claim` (`:412`) pays a listed row, which only the owner (`add`, `set`) or an owner-set operator (`credit`) can list; and `sweep` (`:333`) is `onlyOwner` and bounded to the surplus until the deadline. Paying the listed address is the contract's purpose. Both callers are `nonReentrant`, and the call forwards all gas on purpose (decision 21). |
+| 1 | `arbitrary-send-eth` | `_push` `:456-464`, call at `:459` | High | `design` | `to` is never chosen by an untrusted caller. `_push` has two call sites: `_claim` (`:411`) pays a listed row, which only the owner (`add`, `set`) or an owner-set operator (`credit`) can list; and `sweep` (`:332`) is `onlyOwner` and bounded to the surplus until the deadline. Paying the listed address is the contract's purpose. Both callers are `nonReentrant`, and the call forwards all gas on purpose (decision 21). |
 | 2 | `uninitialized-local` | `revoke` `:228` (`sum`) | Medium | `false positive` | An accumulator whose zero start is its definition; it is subtracted from `unclaimed` after the loop. |
 | 3 | `uninitialized-local` | `add` `:181` (`sum`) | Medium | `false positive` | The same: the batch total, zero before the first row, passed to `_solvent`. |
-| 4 | `reentrancy-benign` | `credit` `:264-301`, writes after `_pull` `:282` | Low | `design` | The external call is `transferFrom` on the drop's own token, which the owner chose at `create`. `credit` is `nonReentrant`, as are `claim`, `claimFor` and `sweep`, the other paths that move funds; the owner's writes refuse the token as a caller, since it is not the owner. The writes after the call are what the call paid for: listing the row and raising it by the amount that arrived, so solvency holds by construction. `test_tokenReturnConventions` and `test_creditUnderfundedReverts` cover the pull's return handling. |
-| 5 | `reentrancy-events` | `DropFactory.create` `:526-556`, `Created` at `:555` after `init` `:554` | Low | `false positive` | No foreign code runs: the callee is the clone the factory placed by CREATE2 a few statements earlier, delegating to the implementation the factory deployed in its constructor. `init` makes no external call; it writes storage and emits `Seeded`. |
-| 6 | `timestamp` | `sweep` `:330` | Low | `design` | The deadline is a wall-clock promise, so the comparison is the point; the line already carries `forge-lint: disable-next-line(block-timestamp)`. A validator's few seconds of drift moves when the owner may sweep the whole balance by those seconds, nothing more. |
-| 7 | `timestamp` | `_live` `:421` | Low | `design` | The strict deadline, the same comparison as `sweep`'s so the two agree on the block in which a strict drop closes. Same lint marker, same drift argument. |
+| 4 | `reentrancy-benign` | `credit` `:264-300`, writes and a `balanceOf` read after `_pull` `:282` | Low | `design` | The external call is `transferFrom` on the drop's own token, which the owner chose at `create`. `credit` is `nonReentrant`, as are `claim`, `claimFor` and `sweep`, the other paths that move funds; the owner's writes refuse the token as a caller, since it is not the owner. The writes after the call are what the call paid for, listing the row and raising it, and they follow `_solvent`'s read of the balance, so a token that delivered less than `amount` is refused rather than booked (m03-t05). `test_tokenReturnConventions` and `test_creditUnderfundedReverts` cover the pull's return handling. |
+| 5 | `reentrancy-events` | `DropFactory.create` `:533-563`, `Created` at `:562` after `init` `:561` | Low | `false positive` | No foreign code runs: the callee is the clone the factory placed by CREATE2 a few statements earlier, delegating to the implementation the factory deployed in its constructor. `init` makes no external call; it writes storage and emits `Seeded`. |
+| 6 | `timestamp` | `sweep` `:329` | Low | `design` | The deadline is a wall-clock promise, so the comparison is the point; the line already carries `forge-lint: disable-next-line(block-timestamp)`. A validator's few seconds of drift moves when the owner may sweep the whole balance by those seconds, nothing more. |
+| 7 | `timestamp` | `_live` `:420` | Low | `design` | The strict deadline, the same comparison as `sweep`'s so the two agree on the block in which a strict drop closes. Same lint marker, same drift argument. |
 
 ### The 8 results the configuration excludes
 
