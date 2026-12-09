@@ -39,6 +39,14 @@ are fixed: § Re-run — disposition.
 **Full reports:** [`audits/2026-12-08-t05/AUDIT.md`](audits/2026-12-08-t05/AUDIT.md) and
 [`audits/2026-12-08-t05/frontend/AUDIT.md`](audits/2026-12-08-t05/frontend/AUDIT.md)
 
+**Close-out:** the same method on the final `main`, `09a654c` (tag `audit-2026-12-09`), after the
+re-run's fixes: 15 contract findings, **all Low**, none both new and confirmed; 19 front-end findings,
+**1 Critical (R-26, the gateway), 4 Medium, 14 Low**, and 8 nits. Nothing is fixed after it: four
+front-end defects that move no funds are carried to M04 as #86, and every other row is an earlier
+finding or held for the reason given: § Close-out — disposition.
+**Full reports:** [`audits/2026-12-09/AUDIT.md`](audits/2026-12-09/AUDIT.md) and
+[`audits/2026-12-09/frontend/AUDIT.md`](audits/2026-12-09/frontend/AUDIT.md)
+
 A paid external review is an M05 go/no-go input, not a gate here (decision 16).
 
 ---
@@ -141,6 +149,53 @@ earlier finding under a new number, or a new one held for the reason given.
 | FE-16 | Low | `rejected` | R-14, as above |
 | FE-17 | Low | `none needed` | `SUPPORT` is a fixed address with Rake's code on each chain it is set for, and a send through it goes through `tx()`'s preflight |
 | FE-18 | Info | `none needed` | Nits. Item 6 is not a disagreement: 69,043 is `add`'s execution gas per entry and 69,643 adds calldata (`docs/REFERENCE.md` § Gas) |
+
+---
+
+## Close-out — disposition
+
+**34 findings in the close-out's two reports, 34 rows**, in their order, and one for the nits;
+`CO-` is the contract report's entry, `CF-` the front end's section 2.n. None is fixed after the
+run, so `09a654c` is the reviewed commit. Four front-end rows are accepted and carried to M04 as
+[#86](https://github.com/dnznlabs/drop/issues/86); none moves funds.
+
+| ID | Severity | Change | Mitigation |
+|:--|:--|:--|:--|
+| CO-1 | Low | `none needed` | F4, as above |
+| CO-2 | Low | `none needed` | F3, as above |
+| CO-3 | Low | `none needed` | F6, as above |
+| CO-4 | Low | `none needed` | F7, as above |
+| CO-5 | Low | `none needed` | § Known shapes: a token sent to `predict(salt)` before an ETH `create` is stranded |
+| CO-6 | Low | `none needed` | § Known shapes: a renounced drop has no push path (decision 27) |
+| CO-7 | Low | `none needed` | C-12, as above: the owner and its operator acting on the operator's own credit |
+| CO-8 | Low | `rejected` | F8, as above |
+| CO-9 | Low | `rejected` | F9, as above |
+| CO-10 | Low | `none needed` | A token whose `transfer` returns nothing and moves nothing is a broken token the owner chose; the drop supports no-return tokens and cannot tell one that lies (§ Known shapes) |
+| CO-11 | Low | `none needed` | C-11, as above |
+| CO-12 | Low | `none needed` | `RUNBOOK.md` step 1d executes `TSTORE` and `TLOAD` on each chain before anything is sent, and stops where it fails |
+| CO-13 | Low | `none needed` | C-7, as above |
+| CO-14 | Low | `none needed` | C-13, as above |
+| CO-15 | Low | `none needed` | `transferOwnership(owner)` clears a pending transfer by its NatSpec, the event is `OwnershipTransferStarted(owner, owner)`, and `pendingOwner()` reads zero |
+| CF-1 | Critical (conditional) | `none needed` | R-26, as above |
+| CF-2 | Medium | `rejected` | R-01's widget half and FE-8, as above; the docs route mounts the address its own URL names, under a caption that names it |
+| CF-3 | Low | `none needed` | Needs a lying page endpoint and a visitor who seeds a stranger's drop; R-26 and FE-12, as above |
+| CF-4 | Low | `none needed` | Needs control of the build inputs; FE-5 and FE-13, as above |
+| CF-5 | Medium | `none needed` | FE-17, as above |
+| CF-6 | Medium | `accepted → M04` | The widget paints whichever read returns last; no transaction is sent. #86 |
+| CF-7 | Low | `rejected` | R-14, as above |
+| CF-8 | Low | `rejected` | R-15, as above |
+| CF-9 | Low | `rejected` | R-23, as above |
+| CF-10 | Low | `accepted → M04` | `--set CHAIN_ID` can disagree with the chain the build read; `RUNBOOK.md`'s upload checks each signer's own build. #86 |
+| CF-11 | Medium (unverified) | `rejected` | `init` refuses a zero owner with `BadEntry` (`src/Drop.sol:153`), and `credit` refuses a token with no code (F5), so no seed is locked |
+| CF-12 | Low | `none needed` | FE-7, as above |
+| CF-13 | Low | `none needed` | FE-13, as above: a mismatched build fails closed at boot |
+| CF-14 | Low | `none needed` | FE-12, as above: a lying endpoint misinforms the page and moves nothing |
+| CF-15 | Low | `rejected` | FE-14, as above |
+| CF-16 | Low | `accepted → M04` | Vault calldata is copied without the drop it targets. #86 |
+| CF-17 | Low (unverified) | `none needed` | `init` refuses any caller but the factory, once (`src/Drop.sol:152`), so a clone made elsewhere has no owner and cannot be initialised |
+| CF-18 | Low | `none needed` | `app/commit.mjs` refuses a tree that is not `HEAD` for a public chain (decision 30) |
+| CF-19 | Low | `accepted → M04` | The home route errors when the featured drop is missing or unreadable. #86 |
+| CF-nits | nit | `none needed` | No security consequence, by leg 2's own account |
 
 ---
 
@@ -562,11 +617,11 @@ they rewrote; the duplicate is idempotent inside an `&&`, and the rows quote the
 
 ## The reviewed commit
 
-The review read **`8dd1aaa`** (`8dd1aaa29d616d16b9b4fb8757d43fa08110cc7e`), `main` after #81, the
-commit `main` carried when the review ran. Criterion 4's rule is that commit, or an ancestor whose
-diff to it under `src/` is empty: `git diff --stat 8dd1aaa origin/main -- src/
-scripts/forge/Deploy.s.sol scripts/forge/DeployApp.s.sol` prints nothing while this file is
-current. The Solidity provenance block names the blind tree's own commit;
-[`audits/2026-12-08/BLIND.md`](audits/2026-12-08/BLIND.md) and `SCOPE.sha256` tie it to `8dd1aaa`
-file by file. The front-end pass read the eight files of its scope at the same commit with
-`git show`.
+The close-out review read **`09a654c`** (`09a654cfdb0683a69d58890b8376cd3324374a52`), `main` after
+#85, which carries every fix the earlier two runs accepted; tag `audit-2026-12-09`. Criterion 4's
+rule is that commit, or an ancestor whose diff to it under `src/` is empty: `git diff --stat 09a654c
+origin/main -- src/ scripts/forge/Deploy.s.sol scripts/forge/DeployApp.s.sol` prints nothing while
+this file is current, and `make audit-check` passes. The Solidity provenance block names the blind
+tree's own commit; [`audits/2026-12-09/BLIND.md`](audits/2026-12-09/BLIND.md) and `SCOPE.sha256`
+tie it to `09a654c` file by file. The front-end pass read the eight files of its scope at the same
+commit with `git show`. The earlier runs read `8dd1aaa` and `787c39c`.
