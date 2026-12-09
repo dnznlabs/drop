@@ -13,7 +13,8 @@ has all 31 rows.
 
 1. **The review was not clean, so by the milestone's rule this task does not retire on its own
    evidence.** The two issues the re-run found are fixed, and the code they touched has not been
-   reviewed again. A third run on this branch's head, or retiring on this one, is yours to rule.
+   reviewed again. Ruled 2026-12-09 after the merge: the Product Owner retired the task without
+   a third run.
 2. **F1's first fix was wrong.** `41c7007` relied on `_solvent`'s whole-balance read to refuse a
    short delivery; with a surplus in the drop it does not. Both legs found it. `e8deca2` measures
    the pull itself, which also needed a code check before the first `balanceOf` so a codeless token
