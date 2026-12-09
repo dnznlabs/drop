@@ -238,3 +238,119 @@ contract DropMutationTest is DropHarness {
         }
     }
 }
+
+/// @notice A token whose `transferFrom` delivers `pct`% of what it is asked, burns the drop's
+/// balance instead, or reverts, so `credit`'s own measurement has each shape to read.
+contract OddToken {
+    enum Mode {
+        Deliver,
+        Shrink,
+        Revert
+    }
+
+    Mode public mode;
+    uint256 public pct = 100;
+    mapping(address => uint256) public balanceOf;
+
+    function set(Mode mode_, uint256 pct_) external {
+        mode = mode_;
+        pct = pct_;
+    }
+
+    function mint(address to, uint256 amount) external {
+        balanceOf[to] += amount;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        if (mode == Mode.Revert) revert("no");
+        balanceOf[from] -= amount;
+        if (mode == Mode.Shrink) balanceOf[to] -= 1;
+        else balanceOf[to] += amount * pct / 100;
+        return true;
+    }
+}
+
+/// @notice What the close-out campaign at `09a654c` found the suite silent on, all in m03-t05's
+/// `credit`: each fails on the survivor its dev note names, and passes on `src/`.
+contract DropCreditMutationTest is DropHarness {
+    function _odd(OddToken t) private returns (Drop d) {
+        d = Drop(payable(factory.create("a drop", address(t), owner, 0, false, _salt())));
+        vm.prank(owner);
+        d.setOperator(operator, true);
+        t.mint(operator, 1000);
+    }
+
+    /// @notice A short credit names its shortfall.
+    /// @dev `:290` `amount - got` as `amount / got` or `amount % got`: at a 1% fee all three are 1,
+    /// so the existing tests cannot tell them apart; at 30% they are 70, 3 and 10.
+    function test_aShortCreditNamesItsShortfall() public {
+        OddToken t = new OddToken();
+        Drop d = _odd(t);
+        t.set(OddToken.Mode.Deliver, 30);
+
+        vm.prank(operator);
+        vm.expectRevert(abi.encodeWithSelector(Drop.Underfunded.selector, 70));
+        d.credit(alice, 100);
+    }
+
+    /// @notice A token that delivers more than asked is credited the amount asked, and the rest is
+    /// surplus.
+    /// @dev `:290` `got < amount` as `got != amount`, which refuses an over-delivery.
+    function test_anOverDeliveryIsCreditedTheAmountAsked() public {
+        OddToken t = new OddToken();
+        Drop d = _odd(t);
+        t.set(OddToken.Mode.Deliver, 150);
+
+        vm.prank(operator);
+        d.credit(alice, 100);
+
+        assertEq(d.allocationOf(alice).allocated, 100);
+        assertEq(t.balanceOf(address(d)), 150);
+    }
+
+    /// @notice A pull that leaves the drop holding less is a shortfall of the whole amount, not a
+    /// panic.
+    /// @dev `:289` `got < before ? 0 : got - before` with the condition `false`, which underflows.
+    function test_aPullThatShrinksTheBalanceIsRefused() public {
+        OddToken t = new OddToken();
+        Drop d = _odd(t);
+        t.mint(address(d), 10);
+        t.set(OddToken.Mode.Shrink, 0);
+
+        vm.prank(operator);
+        vm.expectRevert(abi.encodeWithSelector(Drop.Underfunded.selector, 100));
+        d.credit(alice, 100);
+    }
+
+    /// @notice A `transferFrom` that reverts is a failed pull, named.
+    /// @dev `:483` `if (!ok) return false` as `revert()`, a bare revert in place of `Underfunded`.
+    function test_aRevertingPullIsUnderfunded() public {
+        OddToken t = new OddToken();
+        Drop d = _odd(t);
+        t.set(OddToken.Mode.Revert, 0);
+
+        vm.prank(operator);
+        vm.expectRevert(abi.encodeWithSelector(Drop.Underfunded.selector, 100));
+        d.credit(alice, 100);
+    }
+
+    /// @notice A short ETH credit is refused for what it lacks, even where the drop's surplus would
+    /// cover it.
+    /// @dev `:277` `msg.value < amount` as `false`: `_solvent` then passes on the surplus.
+    function test_aShortEthCreditIsNotCoveredBySurplus() public {
+        Drop d = _ethDrop(10 ether, 0);
+        vm.prank(owner);
+        d.setOperator(operator, true);
+        vm.deal(operator, 1 ether);
+
+        vm.prank(operator);
+        vm.expectRevert(abi.encodeWithSelector(Drop.Underfunded.selector, 1 ether));
+        d.credit{value: 1 ether}(alice, 2 ether);
+    }
+}
