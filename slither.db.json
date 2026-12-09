@@ -5,22 +5,22 @@
         "type": "function",
         "name": "_push",
         "source_mapping": {
-          "start": 19653,
+          "start": 20078,
           "length": 366,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            456,
-            457,
-            458,
-            459,
-            460,
-            461,
-            462,
             463,
-            464
+            464,
+            465,
+            466,
+            467,
+            468,
+            469,
+            470,
+            471
           ],
           "starting_column": 5,
           "ending_column": 6
@@ -31,7 +31,7 @@
             "name": "Drop",
             "source_mapping": {
               "start": 725,
-              "length": 20717,
+              "length": 21142,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -519,7 +519,14 @@
                 491,
                 492,
                 493,
-                494
+                494,
+                495,
+                496,
+                497,
+                498,
+                499,
+                500,
+                501
               ],
               "starting_column": 1,
               "ending_column": 2
@@ -532,14 +539,14 @@
         "type": "node",
         "name": "(sent,None) = to.call{value: amount}()",
         "source_mapping": {
-          "start": 19799,
+          "start": 20224,
           "length": 41,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            459
+            466
           ],
           "starting_column": 13,
           "ending_column": 54
@@ -549,22 +556,22 @@
             "type": "function",
             "name": "_push",
             "source_mapping": {
-              "start": 19653,
+              "start": 20078,
               "length": 366,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
               "is_dependency": false,
               "lines": [
-                456,
-                457,
-                458,
-                459,
-                460,
-                461,
-                462,
                 463,
-                464
+                464,
+                465,
+                466,
+                467,
+                468,
+                469,
+                470,
+                471
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -575,7 +582,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -1063,7 +1070,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -1075,10 +1089,10 @@
         }
       }
     ],
-    "description": "Drop._push(address,uint256) (src/Drop.sol#456-464) sends eth to arbitrary user\n\tDangerous calls:\n\t- (sent,None) = to.call{value: amount}() (src/Drop.sol#459)\n",
-    "markdown": "[Drop._push(address,uint256)](src/Drop.sol#L456-L464) sends eth to arbitrary user\n\tDangerous calls:\n\t- [(sent,None) = to.call{value: amount}()](src/Drop.sol#L459)\n",
-    "first_markdown_element": "src/Drop.sol#L456-L464",
-    "id": "c61270d55dd94c71cce4282a68f1d83ed9c39b2b31e591cc986829fa30f74d8f",
+    "description": "Drop._push(address,uint256) (src/Drop.sol#463-471) sends eth to arbitrary user\n\tDangerous calls:\n\t- (sent,None) = to.call{value: amount}() (src/Drop.sol#466)\n",
+    "markdown": "[Drop._push(address,uint256)](src/Drop.sol#L463-L471) sends eth to arbitrary user\n\tDangerous calls:\n\t- [(sent,None) = to.call{value: amount}()](src/Drop.sol#L466)\n",
+    "first_markdown_element": "src/Drop.sol#L463-L471",
+    "id": "0965ad8cde1e14c5da26b808a51d5fb41fac928789da3d45090944285837c00f",
     "check": "arbitrary-send-eth",
     "impact": "High",
     "confidence": "Medium"
@@ -2198,7 +2212,7 @@
         "name": "credit",
         "source_mapping": {
           "start": 11232,
-          "length": 1548,
+          "length": 1973,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
@@ -2240,7 +2254,14 @@
             297,
             298,
             299,
-            300
+            300,
+            301,
+            302,
+            303,
+            304,
+            305,
+            306,
+            307
           ],
           "starting_column": 5,
           "ending_column": 6
@@ -2251,7 +2272,7 @@
             "name": "Drop",
             "source_mapping": {
               "start": 725,
-              "length": 20717,
+              "length": 21142,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -2739,7 +2760,14 @@
                 491,
                 492,
                 493,
-                494
+                494,
+                495,
+                496,
+                497,
+                498,
+                499,
+                500,
+                501
               ],
               "starting_column": 1,
               "ending_column": 2
@@ -2752,14 +2780,14 @@
         "type": "node",
         "name": "! _pull(asset,amount)",
         "source_mapping": {
-          "start": 12131,
+          "start": 12324,
           "length": 21,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            282
+            285
           ],
           "starting_column": 17,
           "ending_column": 38
@@ -2770,7 +2798,7 @@
             "name": "credit",
             "source_mapping": {
               "start": 11232,
-              "length": 1548,
+              "length": 1973,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -2812,7 +2840,14 @@
                 297,
                 298,
                 299,
-                300
+                300,
+                301,
+                302,
+                303,
+                304,
+                305,
+                306,
+                307
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -2823,7 +2858,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -3311,7 +3346,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -3329,15 +3371,15 @@
         "type": "node",
         "name": "(ok,data) = asset.call(abi.encodeWithSelector(TRANSFER_FROM,msg.sender,address(this),amount))",
         "source_mapping": {
-          "start": 20199,
+          "start": 20624,
           "length": 127,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            468,
-            469
+            475,
+            476
           ],
           "starting_column": 9,
           "ending_column": 97
@@ -3347,18 +3389,18 @@
             "type": "function",
             "name": "_pull",
             "source_mapping": {
-              "start": 20120,
+              "start": 20545,
               "length": 253,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
               "is_dependency": false,
               "lines": [
-                467,
-                468,
-                469,
-                470,
-                471
+                474,
+                475,
+                476,
+                477,
+                478
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -3369,7 +3411,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -3857,7 +3899,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -3875,14 +3924,14 @@
         "type": "node",
         "name": "! _pull(asset,amount)",
         "source_mapping": {
-          "start": 12131,
+          "start": 12324,
           "length": 21,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            282
+            285
           ],
           "starting_column": 17,
           "ending_column": 38
@@ -3893,7 +3942,7 @@
             "name": "credit",
             "source_mapping": {
               "start": 11232,
-              "length": 1548,
+              "length": 1973,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -3935,7 +3984,14 @@
                 297,
                 298,
                 299,
-                300
+                300,
+                301,
+                302,
+                303,
+                304,
+                305,
+                306,
+                307
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -3946,7 +4002,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -4434,7 +4490,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -4452,15 +4515,15 @@
         "type": "node",
         "name": "(ok,data) = asset.call(abi.encodeWithSelector(TRANSFER_FROM,msg.sender,address(this),amount))",
         "source_mapping": {
-          "start": 20199,
+          "start": 20624,
           "length": 127,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            468,
-            469
+            475,
+            476
           ],
           "starting_column": 9,
           "ending_column": 97
@@ -4470,18 +4533,18 @@
             "type": "function",
             "name": "_pull",
             "source_mapping": {
-              "start": 20120,
+              "start": 20545,
               "length": 253,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
               "is_dependency": false,
               "lines": [
-                467,
-                468,
-                469,
-                470,
-                471
+                474,
+                475,
+                476,
+                477,
+                478
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -4492,7 +4555,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -4980,7 +5043,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -4998,14 +5068,14 @@
         "type": "node",
         "name": "acc.allocated += a",
         "source_mapping": {
-          "start": 12661,
+          "start": 13086,
           "length": 18,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            296
+            303
           ],
           "starting_column": 9,
           "ending_column": 27
@@ -5016,7 +5086,7 @@
             "name": "credit",
             "source_mapping": {
               "start": 11232,
-              "length": 1548,
+              "length": 1973,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -5058,7 +5128,14 @@
                 297,
                 298,
                 299,
-                300
+                300,
+                301,
+                302,
+                303,
+                304,
+                305,
+                306,
+                307
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -5069,7 +5146,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -5557,7 +5634,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -5576,14 +5660,14 @@
         "type": "node",
         "name": "acc.revokedAt = 0",
         "source_mapping": {
-          "start": 12713,
+          "start": 13138,
           "length": 17,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            297
+            304
           ],
           "starting_column": 33,
           "ending_column": 50
@@ -5594,7 +5678,7 @@
             "name": "credit",
             "source_mapping": {
               "start": 11232,
-              "length": 1548,
+              "length": 1973,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -5636,7 +5720,14 @@
                 297,
                 298,
                 299,
-                300
+                300,
+                301,
+                302,
+                303,
+                304,
+                305,
+                306,
+                307
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -5647,7 +5738,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -6135,7 +6226,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -6154,14 +6252,14 @@
         "type": "node",
         "name": "_index[to] = _listed.length",
         "source_mapping": {
-          "start": 12568,
+          "start": 12993,
           "length": 27,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            292
+            299
           ],
           "starting_column": 13,
           "ending_column": 40
@@ -6172,7 +6270,7 @@
             "name": "credit",
             "source_mapping": {
               "start": 11232,
-              "length": 1548,
+              "length": 1973,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -6214,7 +6312,14 @@
                 297,
                 298,
                 299,
-                300
+                300,
+                301,
+                302,
+                303,
+                304,
+                305,
+                306,
+                307
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -6225,7 +6330,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -6713,7 +6818,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -6732,14 +6844,14 @@
         "type": "node",
         "name": "_listed.push(to)",
         "source_mapping": {
-          "start": 12538,
+          "start": 12963,
           "length": 16,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            291
+            298
           ],
           "starting_column": 13,
           "ending_column": 29
@@ -6750,7 +6862,7 @@
             "name": "credit",
             "source_mapping": {
               "start": 11232,
-              "length": 1548,
+              "length": 1973,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -6792,7 +6904,14 @@
                 297,
                 298,
                 299,
-                300
+                300,
+                301,
+                302,
+                303,
+                304,
+                305,
+                306,
+                307
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -6803,7 +6922,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -7291,7 +7410,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -7310,14 +7436,14 @@
         "type": "node",
         "name": "_solvent(uint256(unclaimed) + a)",
         "source_mapping": {
-          "start": 12460,
+          "start": 12885,
           "length": 32,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            288
+            295
           ],
           "starting_column": 9,
           "ending_column": 41
@@ -7328,7 +7454,7 @@
             "name": "credit",
             "source_mapping": {
               "start": 11232,
-              "length": 1548,
+              "length": 1973,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -7370,7 +7496,14 @@
                 297,
                 298,
                 299,
-                300
+                300,
+                301,
+                302,
+                303,
+                304,
+                305,
+                306,
+                307
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -7381,7 +7514,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -7869,7 +8002,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -7888,14 +8028,14 @@
         "type": "node",
         "name": "unclaimed = uint128(next)",
         "source_mapping": {
-          "start": 18711,
+          "start": 19136,
           "length": 25,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            437
+            444
           ],
           "starting_column": 9,
           "ending_column": 34
@@ -7905,21 +8045,21 @@
             "type": "function",
             "name": "_solvent",
             "source_mapping": {
-              "start": 18459,
+              "start": 18884,
               "length": 374,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
               "is_dependency": false,
               "lines": [
-                433,
-                434,
-                435,
-                436,
-                437,
-                438,
-                439,
-                440
+                440,
+                441,
+                442,
+                443,
+                444,
+                445,
+                446,
+                447
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -7930,7 +8070,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -8418,7 +8558,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -8434,10 +8581,10 @@
         }
       }
     ],
-    "description": "Reentrancy in Drop.credit(address,uint256) (src/Drop.sol#264-300):\n\tExternal calls:\n\t- ! _pull(asset,amount) (src/Drop.sol#282)\n\t\t- (ok,data) = asset.call(abi.encodeWithSelector(TRANSFER_FROM,msg.sender,address(this),amount)) (src/Drop.sol#468-469)\n\tState variables written after the call(s):\n\t- acc.allocated += a (src/Drop.sol#296)\n\t- acc.revokedAt = 0 (src/Drop.sol#297)\n\t- _index[to] = _listed.length (src/Drop.sol#292)\n\t- _listed.push(to) (src/Drop.sol#291)\n\t- _solvent(uint256(unclaimed) + a) (src/Drop.sol#288)\n\t\t- unclaimed = uint128(next) (src/Drop.sol#437)\n",
-    "markdown": "Reentrancy in [Drop.credit(address,uint256)](src/Drop.sol#L264-L300):\n\tExternal calls:\n\t- [! _pull(asset,amount)](src/Drop.sol#L282)\n\t\t- [(ok,data) = asset.call(abi.encodeWithSelector(TRANSFER_FROM,msg.sender,address(this),amount))](src/Drop.sol#L468-L469)\n\tState variables written after the call(s):\n\t- [acc.allocated += a](src/Drop.sol#L296)\n\t- [acc.revokedAt = 0](src/Drop.sol#L297)\n\t- [_index[to] = _listed.length](src/Drop.sol#L292)\n\t- [_listed.push(to)](src/Drop.sol#L291)\n\t- [_solvent(uint256(unclaimed) + a)](src/Drop.sol#L288)\n\t\t- [unclaimed = uint128(next)](src/Drop.sol#L437)\n",
-    "first_markdown_element": "src/Drop.sol#L264-L300",
-    "id": "c1f197126cdccd82347b188f6c88e5de6ae3765d8edd1bc850a28c3b0bca3cca",
+    "description": "Reentrancy in Drop.credit(address,uint256) (src/Drop.sol#264-307):\n\tExternal calls:\n\t- ! _pull(asset,amount) (src/Drop.sol#285)\n\t\t- (ok,data) = asset.call(abi.encodeWithSelector(TRANSFER_FROM,msg.sender,address(this),amount)) (src/Drop.sol#475-476)\n\tState variables written after the call(s):\n\t- acc.allocated += a (src/Drop.sol#303)\n\t- acc.revokedAt = 0 (src/Drop.sol#304)\n\t- _index[to] = _listed.length (src/Drop.sol#299)\n\t- _listed.push(to) (src/Drop.sol#298)\n\t- _solvent(uint256(unclaimed) + a) (src/Drop.sol#295)\n\t\t- unclaimed = uint128(next) (src/Drop.sol#444)\n",
+    "markdown": "Reentrancy in [Drop.credit(address,uint256)](src/Drop.sol#L264-L307):\n\tExternal calls:\n\t- [! _pull(asset,amount)](src/Drop.sol#L285)\n\t\t- [(ok,data) = asset.call(abi.encodeWithSelector(TRANSFER_FROM,msg.sender,address(this),amount))](src/Drop.sol#L475-L476)\n\tState variables written after the call(s):\n\t- [acc.allocated += a](src/Drop.sol#L303)\n\t- [acc.revokedAt = 0](src/Drop.sol#L304)\n\t- [_index[to] = _listed.length](src/Drop.sol#L299)\n\t- [_listed.push(to)](src/Drop.sol#L298)\n\t- [_solvent(uint256(unclaimed) + a)](src/Drop.sol#L295)\n\t\t- [unclaimed = uint128(next)](src/Drop.sol#L444)\n",
+    "first_markdown_element": "src/Drop.sol#L264-L307",
+    "id": "a38cf2575061967758c14314caa17067ee9faed6f30f356c6f72cb6da514ccc7",
     "check": "reentrancy-benign",
     "impact": "Low",
     "confidence": "Medium"
@@ -8448,20 +8595,13 @@
         "type": "function",
         "name": "create",
         "source_mapping": {
-          "start": 24150,
+          "start": 24575,
           "length": 1671,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            533,
-            534,
-            535,
-            536,
-            537,
-            538,
-            539,
             540,
             541,
             542,
@@ -8485,7 +8625,14 @@
             560,
             561,
             562,
-            563
+            563,
+            564,
+            565,
+            566,
+            567,
+            568,
+            569,
+            570
           ],
           "starting_column": 5,
           "ending_column": 6
@@ -8495,20 +8642,13 @@
             "type": "contract",
             "name": "DropFactory",
             "source_mapping": {
-              "start": 21952,
+              "start": 22377,
               "length": 4797,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
               "is_dependency": false,
               "lines": [
-                503,
-                504,
-                505,
-                506,
-                507,
-                508,
-                509,
                 510,
                 511,
                 512,
@@ -8584,7 +8724,14 @@
                 582,
                 583,
                 584,
-                585
+                585,
+                586,
+                587,
+                588,
+                589,
+                590,
+                591,
+                592
               ],
               "starting_column": 1,
               "ending_column": 2
@@ -8597,14 +8744,14 @@
         "type": "node",
         "name": "Drop(address(drop)).init{value: msg.value}(token_,owner_,name_,deadline_,strict_)",
         "source_mapping": {
-          "start": 25685,
+          "start": 26110,
           "length": 85,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            561
+            568
           ],
           "starting_column": 9,
           "ending_column": 94
@@ -8614,20 +8761,13 @@
             "type": "function",
             "name": "create",
             "source_mapping": {
-              "start": 24150,
+              "start": 24575,
               "length": 1671,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
               "is_dependency": false,
               "lines": [
-                533,
-                534,
-                535,
-                536,
-                537,
-                538,
-                539,
                 540,
                 541,
                 542,
@@ -8651,7 +8791,14 @@
                 560,
                 561,
                 562,
-                563
+                563,
+                564,
+                565,
+                566,
+                567,
+                568,
+                569,
+                570
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -8661,20 +8808,13 @@
                 "type": "contract",
                 "name": "DropFactory",
                 "source_mapping": {
-                  "start": 21952,
+                  "start": 22377,
                   "length": 4797,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
                   "is_dependency": false,
                   "lines": [
-                    503,
-                    504,
-                    505,
-                    506,
-                    507,
-                    508,
-                    509,
                     510,
                     511,
                     512,
@@ -8750,7 +8890,14 @@
                     582,
                     583,
                     584,
-                    585
+                    585,
+                    586,
+                    587,
+                    588,
+                    589,
+                    590,
+                    591,
+                    592
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -8768,14 +8915,14 @@
         "type": "node",
         "name": "Created(drop,owner_,token_)",
         "source_mapping": {
-          "start": 25780,
+          "start": 26205,
           "length": 34,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            562
+            569
           ],
           "starting_column": 9,
           "ending_column": 43
@@ -8785,20 +8932,13 @@
             "type": "function",
             "name": "create",
             "source_mapping": {
-              "start": 24150,
+              "start": 24575,
               "length": 1671,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
               "is_dependency": false,
               "lines": [
-                533,
-                534,
-                535,
-                536,
-                537,
-                538,
-                539,
                 540,
                 541,
                 542,
@@ -8822,7 +8962,14 @@
                 560,
                 561,
                 562,
-                563
+                563,
+                564,
+                565,
+                566,
+                567,
+                568,
+                569,
+                570
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -8832,20 +8979,13 @@
                 "type": "contract",
                 "name": "DropFactory",
                 "source_mapping": {
-                  "start": 21952,
+                  "start": 22377,
                   "length": 4797,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
                   "is_dependency": false,
                   "lines": [
-                    503,
-                    504,
-                    505,
-                    506,
-                    507,
-                    508,
-                    509,
                     510,
                     511,
                     512,
@@ -8921,7 +9061,14 @@
                     582,
                     583,
                     584,
-                    585
+                    585,
+                    586,
+                    587,
+                    588,
+                    589,
+                    590,
+                    591,
+                    592
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -8936,10 +9083,10 @@
         }
       }
     ],
-    "description": "Reentrancy in DropFactory.create(string,address,address,uint32,bool,bytes32) (src/Drop.sol#533-563):\n\tExternal calls:\n\t- Drop(address(drop)).init{value: msg.value}(token_,owner_,name_,deadline_,strict_) (src/Drop.sol#561)\n\tEvent emitted after the call(s):\n\t- Created(drop,owner_,token_) (src/Drop.sol#562)\n",
-    "markdown": "Reentrancy in [DropFactory.create(string,address,address,uint32,bool,bytes32)](src/Drop.sol#L533-L563):\n\tExternal calls:\n\t- [Drop(address(drop)).init{value: msg.value}(token_,owner_,name_,deadline_,strict_)](src/Drop.sol#L561)\n\tEvent emitted after the call(s):\n\t- [Created(drop,owner_,token_)](src/Drop.sol#L562)\n",
-    "first_markdown_element": "src/Drop.sol#L533-L563",
-    "id": "ca6d1c1b1a3c64c2b703ea05f61fee53e16a11d1f52a666bc68a65227e1afe27",
+    "description": "Reentrancy in DropFactory.create(string,address,address,uint32,bool,bytes32) (src/Drop.sol#540-570):\n\tExternal calls:\n\t- Drop(address(drop)).init{value: msg.value}(token_,owner_,name_,deadline_,strict_) (src/Drop.sol#568)\n\tEvent emitted after the call(s):\n\t- Created(drop,owner_,token_) (src/Drop.sol#569)\n",
+    "markdown": "Reentrancy in [DropFactory.create(string,address,address,uint32,bool,bytes32)](src/Drop.sol#L540-L570):\n\tExternal calls:\n\t- [Drop(address(drop)).init{value: msg.value}(token_,owner_,name_,deadline_,strict_)](src/Drop.sol#L568)\n\tEvent emitted after the call(s):\n\t- [Created(drop,owner_,token_)](src/Drop.sol#L569)\n",
+    "first_markdown_element": "src/Drop.sol#L540-L570",
+    "id": "f91f604314403e1b00371f6bd88ab2b8771da6dc3b5ee4c235164e56543dbef1",
     "check": "reentrancy-events",
     "impact": "Low",
     "confidence": "Medium"
@@ -8950,20 +9097,13 @@
         "type": "function",
         "name": "sweep",
         "source_mapping": {
-          "start": 13643,
+          "start": 14068,
           "length": 628,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            319,
-            320,
-            321,
-            322,
-            323,
-            324,
-            325,
             326,
             327,
             328,
@@ -8972,7 +9112,14 @@
             331,
             332,
             333,
-            334
+            334,
+            335,
+            336,
+            337,
+            338,
+            339,
+            340,
+            341
           ],
           "starting_column": 5,
           "ending_column": 6
@@ -8983,7 +9130,7 @@
             "name": "Drop",
             "source_mapping": {
               "start": 725,
-              "length": 20717,
+              "length": 21142,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -9471,7 +9618,14 @@
                 491,
                 492,
                 493,
-                494
+                494,
+                495,
+                496,
+                497,
+                498,
+                499,
+                500,
+                501
               ],
               "starting_column": 1,
               "ending_column": 2
@@ -9484,14 +9638,14 @@
         "type": "node",
         "name": "by != 0 && block.timestamp > by",
         "source_mapping": {
-          "start": 14077,
+          "start": 14502,
           "length": 31,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            329
+            336
           ],
           "starting_column": 13,
           "ending_column": 44
@@ -9501,20 +9655,13 @@
             "type": "function",
             "name": "sweep",
             "source_mapping": {
-              "start": 13643,
+              "start": 14068,
               "length": 628,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
               "is_dependency": false,
               "lines": [
-                319,
-                320,
-                321,
-                322,
-                323,
-                324,
-                325,
                 326,
                 327,
                 328,
@@ -9523,7 +9670,14 @@
                 331,
                 332,
                 333,
-                334
+                334,
+                335,
+                336,
+                337,
+                338,
+                339,
+                340,
+                341
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -9534,7 +9688,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -10022,7 +10176,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -10034,10 +10195,10 @@
         }
       }
     ],
-    "description": "Drop.sweep(address,uint256) (src/Drop.sol#319-334) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- by != 0 && block.timestamp > by (src/Drop.sol#329)\n",
-    "markdown": "[Drop.sweep(address,uint256)](src/Drop.sol#L319-L334) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- [by != 0 && block.timestamp > by](src/Drop.sol#L329)\n",
-    "first_markdown_element": "src/Drop.sol#L319-L334",
-    "id": "f101d9f974cbb3210fb22a499b8e5aa1f84518470ae7c35e3cd7d680ded5bf2c",
+    "description": "Drop.sweep(address,uint256) (src/Drop.sol#326-341) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- by != 0 && block.timestamp > by (src/Drop.sol#336)\n",
+    "markdown": "[Drop.sweep(address,uint256)](src/Drop.sol#L326-L341) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- [by != 0 && block.timestamp > by](src/Drop.sol#L336)\n",
+    "first_markdown_element": "src/Drop.sol#L326-L341",
+    "id": "527991c96c1731943ad4222d7b4a521dc38f2e66abbd7037c6de250c69b37121",
     "check": "timestamp",
     "impact": "Low",
     "confidence": "Medium"
@@ -10048,17 +10209,17 @@
         "type": "function",
         "name": "_live",
         "source_mapping": {
-          "start": 17714,
+          "start": 18139,
           "length": 163,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            418,
-            419,
-            420,
-            421
+            425,
+            426,
+            427,
+            428
           ],
           "starting_column": 5,
           "ending_column": 6
@@ -10069,7 +10230,7 @@
             "name": "Drop",
             "source_mapping": {
               "start": 725,
-              "length": 20717,
+              "length": 21142,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
@@ -10557,7 +10718,14 @@
                 491,
                 492,
                 493,
-                494
+                494,
+                495,
+                496,
+                497,
+                498,
+                499,
+                500,
+                501
               ],
               "starting_column": 1,
               "ending_column": 2
@@ -10570,14 +10738,14 @@
         "type": "node",
         "name": "strict && block.timestamp > deadline",
         "source_mapping": {
-          "start": 17816,
+          "start": 18241,
           "length": 36,
           "filename_relative": "src/Drop.sol",
           "filename_absolute": "/repo/src/Drop.sol",
           "filename_short": "src/Drop.sol",
           "is_dependency": false,
           "lines": [
-            420
+            427
           ],
           "starting_column": 13,
           "ending_column": 49
@@ -10587,17 +10755,17 @@
             "type": "function",
             "name": "_live",
             "source_mapping": {
-              "start": 17714,
+              "start": 18139,
               "length": 163,
               "filename_relative": "src/Drop.sol",
               "filename_absolute": "/repo/src/Drop.sol",
               "filename_short": "src/Drop.sol",
               "is_dependency": false,
               "lines": [
-                418,
-                419,
-                420,
-                421
+                425,
+                426,
+                427,
+                428
               ],
               "starting_column": 5,
               "ending_column": 6
@@ -10608,7 +10776,7 @@
                 "name": "Drop",
                 "source_mapping": {
                   "start": 725,
-                  "length": 20717,
+                  "length": 21142,
                   "filename_relative": "src/Drop.sol",
                   "filename_absolute": "/repo/src/Drop.sol",
                   "filename_short": "src/Drop.sol",
@@ -11096,7 +11264,14 @@
                     491,
                     492,
                     493,
-                    494
+                    494,
+                    495,
+                    496,
+                    497,
+                    498,
+                    499,
+                    500,
+                    501
                   ],
                   "starting_column": 1,
                   "ending_column": 2
@@ -11108,10 +11283,10 @@
         }
       }
     ],
-    "description": "Drop._live() (src/Drop.sol#418-421) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- strict && block.timestamp > deadline (src/Drop.sol#420)\n",
-    "markdown": "[Drop._live()](src/Drop.sol#L418-L421) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- [strict && block.timestamp > deadline](src/Drop.sol#L420)\n",
-    "first_markdown_element": "src/Drop.sol#L418-L421",
-    "id": "5329c4a77db11ac7cb48fa46ab2a24b1b04c4c6f56e1a9d668916988bde07a99",
+    "description": "Drop._live() (src/Drop.sol#425-428) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- strict && block.timestamp > deadline (src/Drop.sol#427)\n",
+    "markdown": "[Drop._live()](src/Drop.sol#L425-L428) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- [strict && block.timestamp > deadline](src/Drop.sol#L427)\n",
+    "first_markdown_element": "src/Drop.sol#L425-L428",
+    "id": "5443782f64b7d42f495ccd332e0ed2c3c83d9e0043393cecb7076e3ce08c44f9",
     "check": "timestamp",
     "impact": "Low",
     "confidence": "Medium"

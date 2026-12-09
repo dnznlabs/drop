@@ -279,12 +279,19 @@ contract Drop {
         } else {
             if (msg.value != 0) revert BadEntry();
             // Decision 22: a contract operator approves the drop once at setup.
+            // A token with no code has no balance to read, and moves nothing (F5).
+            if (asset.code.length == 0) revert Underfunded(amount);
+            uint256 before = _balance();
             if (!_pull(asset, amount)) revert Underfunded(amount);
+            // Measure this call's delivery: a fee token delivers less than `amount`, and a check of
+            // the whole balance alone would let the drop's surplus make up the difference (F1).
+            uint256 got = _balance();
+            got = got < before ? 0 : got - before;
+            if (got < amount) revert Underfunded(amount - got);
         }
 
-        // Read the balance rather than trust that the funds arrived: a drop swept past its deadline
-        // already owes more than it holds, and a credit into it would pay older rows first; a token
-        // that takes a fee delivers less than `amount`.
+        // A drop swept past its deadline already owes more than it holds, and a credit into it
+        // would pay older rows first (F2).
         _solvent(uint256(unclaimed) + a);
 
         if (_index[to] == 0) {

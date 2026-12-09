@@ -74,6 +74,22 @@ contract DropReviewTest is DropHarness {
         d.credit(alice, 100);
     }
 
+    /// F1, re-run: a surplus already in the drop does not make up a fee token's short delivery.
+    function test_aSurplusDoesNotCoverAShortCredit() public {
+        FeeToken token = new FeeToken();
+        Drop d = _tokenDrop(address(token), 0, 0);
+        vm.prank(owner);
+        d.setOperator(operator, true);
+        token.mint(address(d), 10);
+        token.mint(operator, 100);
+        vm.prank(operator);
+        token.approve(address(d), 100);
+
+        vm.prank(operator);
+        vm.expectRevert(abi.encodeWithSelector(Drop.Underfunded.selector, 1));
+        d.credit(alice, 100);
+    }
+
     /// F5, the pull: a token address with no code answers `(true, "")`, which is not a transfer.
     function test_aCodelessTokenCannotBeCredited() public {
         address nothing = makeAddr("no code");
