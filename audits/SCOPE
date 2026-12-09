@@ -1,0 +1,21 @@
+# The files `make audit` reviews: one repo-relative path per line. `#` lines and blank lines are
+# ignored. Decision 36 (docs/ROADMAP.md § Decisions) names these four.
+#
+# Name every file explicitly; the skill's own discovery skips src/lib/ (audits/README.md § Scope).
+# In scope: everything with authority, value, packing or deploy arguments, deploy scripts included.
+#
+# Excluded, each with its reason, so the next reader does not have to re-derive it:
+#   scripts/forge/Chunks.s.sol   owner-run upload tooling, never shipped (decision 36, citing rake
+#                                decision 29); what it writes is pointed at by App's owner only
+#   scripts/forge/Seed.s.sol     dev-chain seeding, never run against a public chain (decision 36)
+#   test/                        not shipped
+#   lib/forge-std, lib/solady    dependencies we did not write, pinned by tag
+#   app/                         not Solidity; the page is the front-end pass's, in SCOPE.frontend,
+#                                which carries the web-security prompt
+#   tools/, mk/                  build tooling with no authority on chain; app/build.mjs imports
+#                                nothing from tools/
+
+src/Drop.sol
+src/App.sol
+scripts/forge/Deploy.s.sol
+scripts/forge/DeployApp.s.sol
