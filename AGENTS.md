@@ -207,7 +207,12 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
 - `app/build.mjs` inlines `/*@inline file@*/`, substitutes every `__NAME__` token, strips the
   `/*DEV*/` fences unless `--dev`, minifies, and writes `app/dist/` (gitignored). It refuses to emit a
   bundle with an unresolved token, comments included. A deployed contract's token is its name,
-  uppercased, between double underscores.
+  uppercased, between double underscores. Every token has a shape in its `SHAPES`, and a value that is
+  not that shape, or a token with none, is refused (m03-t05); so is a name two broadcast logs create.
+  `__DROP__`, the implementation, is in no log: the build computes it from `DROPFACTORY` and
+  `out/Drop.sol/Drop.json`, so the bundle is built after `forge build` of the deployed source, and a
+  wrong one makes the page refuse the factory at boot. The page holds every drop's code to a clone of
+  it and computes `predict()` itself.
 - `make dapp` is the dev build `make serve` hosts on :3000; `?rpc=<url>&from=<address>` sends without
   a wallet. Reads still go to `PUBLIC_RPC[chain]` (`127.0.0.1:8545` for 31337, `:8546` for 31338),
   so a second dev chain runs on 8546 as 31338, not on an arbitrary port. `?cap=`, `?prune=`, `?win=`
@@ -246,7 +251,8 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   #403): every read of this document's chain — state, code, headers, the head, the preflight, the
   receipt, names, the first history read — goes through `pageRead()`, this chain's `PUBLIC_RPC`
   entry. The wallet is asked for its accounts, its chain, `eth_sendTransaction`, `load older`, the
-  `mine` scan, and the receipt once at the deadline; nothing else. A wallet on another chain costs
+  `mine` scan, and the receipt once at the deadline; nothing else. `load older` and `mine` ask its
+  `eth_chainId` first: on another chain the press reads the page's endpoint and `mine` is refused. A wallet on another chain costs
   the writes only, and `chainBar()` says so without blocking the page. Several announced wallets
   make Connect a menu (`wallet` remembers the pick; Disconnect sets `off`).
 - **Activity is the last 24 hours first**, for everyone: `head()`, then `readFloor` (a day of
@@ -260,7 +266,8 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   icon beside it re-runs `route()`, which clears `HEAD` and the day floor. `ROUTE` retires the
   previous entry's reads, since a refresh does not change the hash.
 - **The paste editor refuses what `add` would**, through `Model.parseRows`, in the contract's order,
-  before any call. A batch longer than its verb's cap (`S.cap.add`, `.set`, `.revoke`:
+  before any call, and a mixed-case address whose EIP-55 checksum fails, and a third field on a line.
+  A batch sends only while the text is the one it was parsed from (`fresh()`). A batch longer than its verb's cap (`S.cap.add`, `.set`, `.revoke`:
   `Model.batchCap(gasLimit, verb)`, 214 / 459 / 469 on anvil) is sent as `Model.chunk` transactions in
   sequence, stopping at the first that fails. Each cap is the verb's measured cost per entry
   (`docs/REFERENCE.md` § Gas) against half the block, never more than EIP-7825's 16,777,216 gas, and
@@ -293,7 +300,7 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   `snapshot(0, 0)` and, given `data-for` or an account the wallet already exposes, `allocationOf`;
   a token drop adds `decimals()` and `symbol()`. Nothing else — no block, no logs, and neither
   write-side method, which criterion 3 greps the source for, comments included. Through `data-rpc`
-  when given, else `window.ethereum` only after `eth_chainId` matches `data-chain`. "Now" is the
+  when given, else `window.ethereum`, either only after `eth_chainId` matches `data-chain`. "Now" is the
   wall clock, so on a dev chain whose clock `make deploy` has moved ahead, a strict drop past its
   chain deadline still reads claimable until the wall clock catches up. Two forms (decision 32):
   the default is the landing's featured block, tall bar and four ticks; `data-variant="compact"` is
