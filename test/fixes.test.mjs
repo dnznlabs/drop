@@ -287,3 +287,20 @@ test('R-22: a third field on a line, a thousands separator most often, is refuse
   assert.equal(Model.parseRows(`${A1} 1000,`, 18, new Set(), 10n ** 30n).ok, true, 'a trailing separator is not a field');
   assert.equal(Model.parseRevoke(`${A1} anything`, () => ({ allocated: 1n, claimed: 0n, revokedAt: 0n })).ok, true, "revoke ignores what follows, as its help says");
 });
+
+test("FE-1: a log topic that is not an address throws, and wctl's attributes escape", () => {
+  // Arrange
+  const { topicAddr, wctl } = new Function('Eth', `${ESC}
+    ${block('const topicAddr = t => {', '\n};\n')}
+    const WRITES = new Map(), Wallet = {}; let VIEW = 'owner';
+    ${block('function wctl(key, label, w) {')}
+    return { topicAddr, wctl };`)(Eth);
+  const evil = '0x' + '0'.repeat(24) + '"><img src=x onerror=alert(1)>';
+  // Act
+  const b = wctl('opoff-" onfocus="x', 'remove " onfocus="x', { icon: '<svg></svg>' });
+  // Assert
+  assert.throws(() => topicAddr(evil), /malformed log topic/);
+  assert.throws(() => topicAddr('0x' + '1'.repeat(24) + A1.slice(2)), /malformed log topic/);
+  assert.equal(topicAddr('0x' + '0'.repeat(24) + A1.slice(2).toLowerCase()), A1);
+  assert.ok(!b.includes('" onfocus'), b);
+});

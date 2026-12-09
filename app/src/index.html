@@ -334,7 +334,7 @@ const OWNS = () => VIEW === 'owner' || VIEW === 'vault';
 function wctl(key, label, w) {
   WRITES.set(key, w);
   if (VIEW === 'vault') return `<button class="btn sec sm" data-cd="${key}"${w.locked ? ' disabled' : ''}>copy calldata for your vault</button>`;
-  if (w.icon) return `<button class="del" data-send="${key}" aria-label="${label}" title="${label}"${w.locked ? ' disabled' : ''}>${w.icon}</button>`;
+  if (w.icon) return `<button class="del" data-send="${esc(key)}" aria-label="${esc(label)}" title="${esc(label)}"${w.locked ? ' disabled' : ''}>${w.icon}</button>`;
   return w.hold ? `<button class="btn sec sm hold" data-send="${key}"${w.locked ? ' disabled' : ''}><span>${label}</span></button>`
     : `<button class="btn${w.sec ? ' sec' : ''} sm" data-send="${key}"${w.locked ? ' disabled' : ''}>${label}</button>`;
 }
@@ -996,7 +996,12 @@ const EVENTS = [
   ['OwnershipTransferred(address,address)', 'ownership'],
 ];
 const KIND = new Map(EVENTS.map(([sig, kind]) => [topic(sig), kind]));
-const topicAddr = t => Eth.checksum('0x' + String(t).slice(26));
+/* A topic is 32 bytes; an address topic is twelve zero bytes and the address. Anything else came
+   from an endpoint that is lying, and its text must never reach markup (FE-1), so it throws. */
+const topicAddr = t => {
+  if (!/^0x0{24}[0-9a-fA-F]{40}$/.test(String(t))) throw new Error('the endpoint returned a malformed log topic');
+  return Eth.checksum('0x' + String(t).slice(26));
+};
 const CREATED = 'Created(address,address,address)';
 
 /* Ported from dnznlabs/rake `app/src/index.html` at a5ab262, 615–964: the head and its stamp, the
