@@ -42,8 +42,8 @@ are fixed: § Re-run — disposition.
 **Close-out:** the same method on the final `main`, `09a654c` (tag `audit-2026-12-09`), after the
 re-run's fixes: 15 contract findings, **all Low**, none both new and confirmed; 19 front-end findings,
 **1 Critical (R-26, the gateway), 4 Medium, 14 Low**, and 8 nits. Nothing is fixed after it: four
-front-end defects that move no funds are carried to M04 as #86, and every other row is an earlier
-finding or held for the reason given: § Close-out — disposition.
+front-end defects that move no funds are carried to M04 as #86, R-26 as #88, and every other row
+is an earlier finding or held for the reason given: § Close-out — disposition.
 **Full reports:** [`audits/2026-12-09/AUDIT.md`](audits/2026-12-09/AUDIT.md) and
 [`audits/2026-12-09/frontend/AUDIT.md`](audits/2026-12-09/frontend/AUDIT.md)
 
@@ -157,7 +157,8 @@ earlier finding under a new number, or a new one held for the reason given.
 **34 findings in the close-out's two reports, 34 rows**, in their order, and one for the nits;
 `CO-` is the contract report's entry, `CF-` the front end's section 2.n. None is fixed after the
 run, so `09a654c` is the reviewed commit. Four front-end rows are accepted and carried to M04 as
-[#86](https://github.com/dnznlabs/drop/issues/86); none moves funds.
+[#86](https://github.com/dnznlabs/drop/issues/86), none moving funds, and CF-1 (R-26) as
+[#88](https://github.com/dnznlabs/drop/issues/88).
 
 | ID | Severity | Change | Mitigation |
 |:--|:--|:--|:--|
@@ -176,7 +177,7 @@ run, so `09a654c` is the reviewed commit. Four front-end rows are accepted and c
 | CO-13 | Low | `none needed` | C-7, as above |
 | CO-14 | Low | `none needed` | C-13, as above |
 | CO-15 | Low | `none needed` | `transferOwnership(owner)` clears a pending transfer by its NatSpec, the event is `OwnershipTransferStarted(owner, owner)`, and `pendingOwner()` reads zero |
-| CF-1 | Critical (conditional) | `none needed` | R-26, as above |
+| CF-1 | Critical (conditional) | `accepted → M04` | R-26, as above; nothing authenticates what a gateway serves until M04 does. #88 |
 | CF-2 | Medium | `rejected` | R-01's widget half and FE-8, as above; the docs route mounts the address its own URL names, under a caption that names it |
 | CF-3 | Low | `none needed` | Needs a lying page endpoint and a visitor who seeds a stranger's drop; R-26 and FE-12, as above |
 | CF-4 | Low | `none needed` | Needs control of the build inputs; FE-5 and FE-13, as above |
@@ -597,8 +598,8 @@ they rewrote; the duplicate is idempotent inside an `&&`, and the rows quote the
 `tools/mutate.sh` at `09a654c`, in its own worktree, through `devbox run --`: 6 h 46 min for the
 first invocation and 18 min for `DropFactory` alone, on the 10-core host. `git status src` was clean
 after both. The eight survivors the first campaign could not have had, all in `credit` and `_moved`
-as m03-t05 left them; the six tests are `DropCreditMutationTest` in `test/DropMutation.t.sol`, each
-proved by putting its mutant over `src/Drop.sol` and running it:
+as m03-t05 left them; six mutants, five tests, `DropCreditMutationTest` in
+`test/DropMutation.t.sol`, each proved by putting its mutant over `src/Drop.sol` and running it:
 
 | mutator | file:line | mutation (as the log prints it) | test or reason |
 |:--|:--|:--|:--|

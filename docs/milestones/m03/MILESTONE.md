@@ -144,8 +144,9 @@ review, the campaign and the rehearsal all read it, and nothing after it touches
    `SECURITY.md` § Mutation; the six that needed one have a test (`DropCreditMutationTest`).
 4. **Holds.** `make audit` blind at `09a654c`, bubblewrap 0.13.1, both legs non-empty:
    [`audits/2026-12-09/AUDIT.md`](../../../audits/2026-12-09/AUDIT.md), 15 findings, all Low; the
-   front-end pass beside it, 19. Every one has a row in `SECURITY.md` § Close-out — disposition; four
-   front-end defects that move no funds are carried as #86 → M04. Tag `audit-2026-12-09`;
+   front-end pass beside it, 1 Critical (R-26, the gateway), 4 Medium, 14 Low and 8 nits. Every one
+   has a row in `SECURITY.md` § Close-out — disposition; four front-end defects that move no funds
+   are carried as #86 → M04, and R-26 with `FE-15`'s CSP as #88 → M04. Tag `audit-2026-12-09`;
    `make audit-check` passes; `make security-tests` exits 0; `README.md`'s cell names the review.
 5. **Holds.** `make slither` exits 0 at `09a654c`; § Static analysis cites that commit's lines.
 6. **Holds.** `FACTORY_SALT` re-mined against `09a654c`'s init code (`APP_HASH` did not move), and
@@ -153,9 +154,10 @@ review, the campaign and the rehearsal all read it, and nothing after it touches
    `implementation()` `0x0B63F038…C35F5a1`, `App` `0x00a39330…c88e66af` and `predict(DNZN_SALT)`
    `0xbFc7060a…E7209E3`, each predicted offline and equal on both; `RUNBOOK.md` § Rehearsed on anvil.
    The addresses in criterion 6's *Rehearsed* line above are m03-t06's, before m03-t05's last fix.
-7. **Holds.** Unchanged since m03-t06; each grep still hits.
+7. **Holds.** The clauses it greps, in `RUNBOOK.md` §§ Not in this runbook, 1 and 2, are unchanged
+   since m03-t06; each grep still hits.
 8. **Holds.** `gh issue list --label carried --label m03 --state open` prints nothing. M02's
-   criterion 10: after `make deploy`, `make chain-doc` printed `inflated sha256` equal to
+   criterion 10: after `make deploy` at `09a654c`, `make chain-doc` printed `inflated sha256` equal to
    `sha256sum app/dist/index.html`, 194,353 raw, 60,845 payload, 81,805 `html()` bytes, three
    chunks. Criterion 11: no `Warning (` or `warning[`, `forge fmt --check` silent, `forge lint` 0,
    `forge snapshot --check` exits 0, `git status --porcelain` empty, and
@@ -266,6 +268,7 @@ twelve days and three two-leg runs; expect one run here and a second only if t04
 | [#14](https://github.com/dnznlabs/drop/issues/14) solc ICE on `DropTest` | m03-t02 splits the suite; its PR closes it. |
 | [#66](https://github.com/dnznlabs/drop/issues/66) the caps per public chain | M04's, already labelled. Named here so criterion 2 is not read as closing it. |
 | [#86](https://github.com/dnznlabs/drop/issues/86) four front-end defects from the close-out review | M04's, before a page is uploaded to a public chain. None moves funds (`SECURITY.md` § Close-out — disposition). |
+| [#88](https://github.com/dnznlabs/drop/issues/88) authenticating what the gateway serves (R-26, CF-1) and `FE-15`'s CSP | M04's gateway work, before the dapp is read through a 5219 gateway. |
 
 ## One-way doors
 
