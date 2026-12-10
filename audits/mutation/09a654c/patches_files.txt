@@ -1,0 +1,924 @@
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -102,7 +102,7 @@
+             headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+             return (200, html(), headers);
+         }
+-        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
++        if (resource.length <= 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
+             headers = new KeyValue[](1);
+             headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+             return (200, widget(), headers);
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -102,7 +102,7 @@
+             headers[0] = KeyValue("Content-Type", "text/html; charset=utf-8");
+             return (200, html(), headers);
+         }
+-        if (resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length != 0) {
++        if (resource.length == 1 && _eq(resource[0], "widget.js") && resource.length == 1 && _eq(resource[0], "widget.js") && widgetChunks.length > 0) {
+             headers = new KeyValue[](1);
+             headers[0] = KeyValue("Content-Type", "application/javascript; charset=utf-8");
+             return (200, widget(), headers);
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -115,7 +115,7 @@
+     /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+     function setChunks(address[] calldata ptrs, bool gzipped_) external onlyOwner {
+         if (locked) revert Locked();
+-        if (ptrs.length == 0) revert EmptyDocument();
++        if (ptrs.length <= 0) revert EmptyDocument();
+         delete chunks;
+         for (uint256 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -117,7 +117,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete chunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint256 i; i != ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             chunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -130,7 +130,7 @@
+     /// @dev The pointers arrive from calldata, so each is checked to be a chunk.
+     function setWidgetChunks(address[] calldata ptrs) external onlyOwner {
+         if (locked) revert Locked();
+-        if (ptrs.length == 0) revert EmptyDocument();
++        if (ptrs.length <= 0) revert EmptyDocument();
+         delete widgetChunks;
+         for (uint256 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -132,7 +132,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete widgetChunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint256 i; i != ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             widgetChunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -156,7 +156,7 @@
+     ///      change afterwards, which is exactly the promise `lock()` exists to make.
+     function lock() external onlyOwner {
+         uint256 n = chunks.length;
+-        if (n == 0) revert EmptyDocument();
++        if (n <= 0) revert EmptyDocument();
+         for (uint256 i; i < n; ++i) {
+             _requireChunk(chunks[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -157,7 +157,7 @@
+     function lock() external onlyOwner {
+         uint256 n = chunks.length;
+         if (n == 0) revert EmptyDocument();
+-        for (uint256 i; i < n; ++i) {
++        for (uint256 i; i != n; ++i) {
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -161,7 +161,7 @@
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+-        for (uint256 i; i < w; ++i) {
++        for (uint256 i; i != w; ++i) {
+             _requireChunk(widgetChunks[i]);
+         }
+         locked = true;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -178,7 +178,7 @@
+ 
+     function _raw(address[] storage list) internal view returns (bytes memory out) {
+         uint256 n = list.length;
+-        for (uint256 i; i < n; ++i) {
++        for (uint256 i; i != n; ++i) {
+             out = bytes.concat(out, SSTORE2.read(list[i]));
+         }
+     }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -194,7 +194,7 @@
+             extcodecopy(ptr, 0x00, 0x00, 0x01)
+             first := mload(0x00)
+         }
+-        if (n == 0) revert CodelessChunk(ptr);
++        if (n <= 0) revert CodelessChunk(ptr);
+         if (first[0] != 0x00) revert ForeignChunk(ptr);
+         if (n == 1) revert EmptyChunk(ptr);
+     }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -195,7 +195,7 @@
+             first := mload(0x00)
+         }
+         if (n == 0) revert CodelessChunk(ptr);
+-        if (first[0] != 0x00) revert ForeignChunk(ptr);
++        if (first[0] > 0x00) revert ForeignChunk(ptr);
+         if (n == 1) revert EmptyChunk(ptr);
+     }
+ 
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -196,7 +196,7 @@
+         }
+         if (n == 0) revert CodelessChunk(ptr);
+         if (first[0] != 0x00) revert ForeignChunk(ptr);
+-        if (n == 1) revert EmptyChunk(ptr);
++        if (n <= 1) revert EmptyChunk(ptr);
+     }
+ 
+     function _eq(string memory a, string memory b) private pure returns (bool) {
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -117,7 +117,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete chunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint128 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             chunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -117,7 +117,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete chunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint128 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             chunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -132,7 +132,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete widgetChunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint128 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             widgetChunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -132,7 +132,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete widgetChunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint128 i; i < ptrs.length; ++i) {
+             _requireChunk(ptrs[i]);
+             widgetChunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -157,7 +157,7 @@
+     function lock() external onlyOwner {
+         uint256 n = chunks.length;
+         if (n == 0) revert EmptyDocument();
+-        for (uint256 i; i < n; ++i) {
++        for (uint128 i; i < n; ++i) {
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -157,7 +157,7 @@
+     function lock() external onlyOwner {
+         uint256 n = chunks.length;
+         if (n == 0) revert EmptyDocument();
+-        for (uint256 i; i < n; ++i) {
++        for (uint128 i; i < n; ++i) {
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -161,7 +161,7 @@
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+-        for (uint256 i; i < w; ++i) {
++        for (uint128 i; i < w; ++i) {
+             _requireChunk(widgetChunks[i]);
+         }
+         locked = true;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -161,7 +161,7 @@
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+-        for (uint256 i; i < w; ++i) {
++        for (uint128 i; i < w; ++i) {
+             _requireChunk(widgetChunks[i]);
+         }
+         locked = true;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -178,7 +178,7 @@
+ 
+     function _raw(address[] storage list) internal view returns (bytes memory out) {
+         uint256 n = list.length;
+-        for (uint256 i; i < n; ++i) {
++        for (uint128 i; i < n; ++i) {
+             out = bytes.concat(out, SSTORE2.read(list[i]));
+         }
+     }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -178,7 +178,7 @@
+ 
+     function _raw(address[] storage list) internal view returns (bytes memory out) {
+         uint256 n = list.length;
+-        for (uint256 i; i < n; ++i) {
++        for (uint128 i; i < n; ++i) {
+             out = bytes.concat(out, SSTORE2.read(list[i]));
+         }
+     }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -186,7 +186,7 @@
+     /// @dev Reverts unless `ptr` is a readable SSTORE2 chunk: code whose first byte is 0x00, with at
+     ///      least one byte after it.
+     function _requireChunk(address ptr) private view {
+-        uint256 n;
++        uint128 n;
+         bytes32 first;
+         /// @solidity memory-safe-assembly
+         assembly {
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -117,7 +117,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete chunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint256 i; i < ptrs.length; i++) {
+             _requireChunk(ptrs[i]);
+             chunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -132,7 +132,7 @@
+         if (locked) revert Locked();
+         if (ptrs.length == 0) revert EmptyDocument();
+         delete widgetChunks;
+-        for (uint256 i; i < ptrs.length; ++i) {
++        for (uint256 i; i < ptrs.length; i++) {
+             _requireChunk(ptrs[i]);
+             widgetChunks.push(ptrs[i]);
+         }
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -157,7 +157,7 @@
+     function lock() external onlyOwner {
+         uint256 n = chunks.length;
+         if (n == 0) revert EmptyDocument();
+-        for (uint256 i; i < n; ++i) {
++        for (uint256 i; i < n; i++) {
+             _requireChunk(chunks[i]);
+         }
+         uint256 w = widgetChunks.length;
+
+--- ./src/App.sol
++++ ./src/App.sol
+@@ -178,7 +178,7 @@
+ 
+     function _raw(address[] storage list) internal view returns (bytes memory out) {
+         uint256 n = list.length;
+-        for (uint256 i; i < n; ++i) {
++        for (uint256 i; i < n; i++) {
+             out = bytes.concat(out, SSTORE2.read(list[i]));
+         }
+     }
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -480,7 +480,7 @@
+     /// @dev An empty answer is success only from a token that has code: a call to an address with
+     /// none also answers `(true, "")`, and would book a transfer that never happened.
+     function _moved(bool ok, bytes memory data, address asset) private view returns (bool) {
+-        if (!ok) return false;
++        if (!ok) revert();
+         if (data.length == 0) return asset.code.length != 0;
+         return data.length >= 32 && abi.decode(data, (uint256)) == 1;
+     }
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -287,7 +287,7 @@
+             // the whole balance alone would let the drop's surplus make up the difference (F1).
+             uint256 got = _balance();
+             got = got < before ? 0 : got - before;
+-            if (got < amount) revert Underfunded(amount - got);
++            if (got < amount) revert Underfunded(amount / got);
+         }
+ 
+         // A drop swept past its deadline already owes more than it holds, and a credit into it
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -287,7 +287,7 @@
+             // the whole balance alone would let the drop's surplus make up the difference (F1).
+             uint256 got = _balance();
+             got = got < before ? 0 : got - before;
+-            if (got < amount) revert Underfunded(amount - got);
++            if (got < amount) revert Underfunded(amount % got);
+         }
+ 
+         // A drop swept past its deadline already owes more than it holds, and a credit into it
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -216,7 +216,7 @@
+ 
+             next = next - (acc.allocated - claimed) + (a - claimed);
+             acc.allocated = a;
+-            if (acc.revokedAt != 0) acc.revokedAt = 0;
++            if (true) acc.revokedAt = 0;
+             emit Set(row, a);
+         }
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -274,7 +274,7 @@
+ 
+         address asset = token;
+         if (asset == address(0)) {
+-            if (msg.value < amount) revert Underfunded(amount - msg.value);
++            if (false) revert Underfunded(amount - msg.value);
+             if (msg.value > amount) revert BadEntry();
+         } else {
+             if (msg.value != 0) revert BadEntry();
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -286,7 +286,7 @@
+             // Measure this call's delivery: a fee token delivers less than `amount`, and a check of
+             // the whole balance alone would let the drop's surplus make up the difference (F1).
+             uint256 got = _balance();
+-            got = got < before ? 0 : got - before;
++            got = false ? 0 : got - before;
+             if (got < amount) revert Underfunded(amount - got);
+         }
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -301,7 +301,7 @@
+ 
+         Account storage acc = _accounts[to];
+         acc.allocated += a;
+-        if (acc.revokedAt != 0) acc.revokedAt = 0;
++        if (true) acc.revokedAt = 0;
+ 
+         emit Credited(msg.sender, to, a);
+     }
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -154,7 +154,7 @@
+         // ETH into a token drop has no way out.
+         if (token_ != address(0) && msg.value != 0) revert BadEntry();
+         // A strict deadline that never comes is a contradiction, not a drop.
+-        if (strict_ && deadline_ == 0) revert BadEntry();
++        if (strict_ && strict_ && deadline_ <= 0) revert BadEntry();
+ 
+         token = token_;
+         owner = owner_;
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -163,7 +163,7 @@
+         strict = strict_;
+         initialized = true;
+ 
+-        if (msg.value != 0) emit Seeded(msg.sender, msg.value);
++        if (msg.value > 0) emit Seeded(msg.sender, msg.value);
+     }
+ 
+     /// @dev Must run under a 2,300-gas `transfer` stipend, so it does nothing but the guards and the
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -179,7 +179,7 @@
+         if (to.length != amount.length) revert BadEntry();
+ 
+         uint256 sum;
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint256 i; i != to.length; ++i) {
+             address row = to[i];
+             uint128 a = _amount(amount[i]);
+             if (row == address(0)) revert BadEntry();
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -184,7 +184,7 @@
+             uint128 a = _amount(amount[i]);
+             if (row == address(0)) revert BadEntry();
+             // A revoked row is still listed; `set` is the path that re-opens it.
+-            if (_index[row] != 0) revert AlreadyListed();
++            if (_index[row] > 0) revert AlreadyListed();
+ 
+             _listed.push(row);
+             _index[row] = _listed.length;
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -204,7 +204,7 @@
+         if (to.length != amount.length) revert BadEntry();
+ 
+         uint256 next = unclaimed;
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint256 i; i != to.length; ++i) {
+             address row = to[i];
+             uint128 a = _amount(amount[i]);
+             if (_index[row] == 0) revert NotListed();
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -207,7 +207,7 @@
+         for (uint256 i; i < to.length; ++i) {
+             address row = to[i];
+             uint128 a = _amount(amount[i]);
+-            if (_index[row] == 0) revert NotListed();
++            if (_index[row] <= 0) revert NotListed();
+ 
+             Account storage acc = _accounts[row];
+             uint128 claimed = acc.claimed;
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -216,7 +216,7 @@
+ 
+             next = next - (acc.allocated - claimed) + (a - claimed);
+             acc.allocated = a;
+-            if (acc.revokedAt != 0) acc.revokedAt = 0;
++            if (acc.revokedAt > 0) acc.revokedAt = 0;
+             emit Set(row, a);
+         }
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -216,7 +216,7 @@
+ 
+             next = next - (acc.allocated - claimed) + (a - claimed);
+             acc.allocated = a;
+-            if (acc.revokedAt != 0) acc.revokedAt = 0;
++            if (acc.revokedAt >= 0) acc.revokedAt = 0;
+             emit Set(row, a);
+         }
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -226,7 +226,7 @@
+     /// @notice Take back what is unclaimed on each row. The claimed amount is never touched.
+     function revoke(address[] calldata to) external onlyOwner notFrozen {
+         uint128 sum; // Each due is part of `unclaimed`, so the sum fits its width.
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint256 i; i != to.length; ++i) {
+             address row = to[i];
+             if (_index[row] == 0) revert NotListed();
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -228,7 +228,7 @@
+         uint128 sum; // Each due is part of `unclaimed`, so the sum fits its width.
+         for (uint256 i; i < to.length; ++i) {
+             address row = to[i];
+-            if (_index[row] == 0) revert NotListed();
++            if (_index[row] <= 0) revert NotListed();
+ 
+             Account storage acc = _accounts[row];
+             uint128 due = acc.allocated - acc.claimed;
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -233,7 +233,7 @@
+             Account storage acc = _accounts[row];
+             uint128 due = acc.allocated - acc.claimed;
+             // A claimed-out or already revoked row: nothing is unclaimed for this address.
+-            if (due == 0) revert NothingToClaim();
++            if (due <= 0) revert NothingToClaim();
+ 
+             acc.allocated = acc.claimed;
+             // Only revocation writes this slot, and a wrapped 2106 timestamp is still a marker.
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -275,7 +275,7 @@
+         address asset = token;
+         if (asset == address(0)) {
+             if (msg.value < amount) revert Underfunded(amount - msg.value);
+-            if (msg.value > amount) revert BadEntry();
++            if (msg.value != amount) revert BadEntry();
+         } else {
+             if (msg.value != 0) revert BadEntry();
+             // Decision 22: a contract operator approves the drop once at setup.
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -277,7 +277,7 @@
+             if (msg.value < amount) revert Underfunded(amount - msg.value);
+             if (msg.value > amount) revert BadEntry();
+         } else {
+-            if (msg.value != 0) revert BadEntry();
++            if (msg.value > 0) revert BadEntry();
+             // Decision 22: a contract operator approves the drop once at setup.
+             // A token with no code has no balance to read, and moves nothing (F5).
+             if (asset.code.length == 0) revert Underfunded(amount);
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -280,7 +280,7 @@
+             if (msg.value != 0) revert BadEntry();
+             // Decision 22: a contract operator approves the drop once at setup.
+             // A token with no code has no balance to read, and moves nothing (F5).
+-            if (asset.code.length == 0) revert Underfunded(amount);
++            if (asset.code.length <= 0) revert Underfunded(amount);
+             uint256 before = _balance();
+             if (!_pull(asset, amount)) revert Underfunded(amount);
+             // Measure this call's delivery: a fee token delivers less than `amount`, and a check of
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -287,7 +287,7 @@
+             // the whole balance alone would let the drop's surplus make up the difference (F1).
+             uint256 got = _balance();
+             got = got < before ? 0 : got - before;
+-            if (got < amount) revert Underfunded(amount - got);
++            if (got != amount) revert Underfunded(amount - got);
+         }
+ 
+         // A drop swept past its deadline already owes more than it holds, and a credit into it
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -294,7 +294,7 @@
+         // would pay older rows first (F2).
+         _solvent(uint256(unclaimed) + a);
+ 
+-        if (_index[to] == 0) {
++        if (_index[to] <= 0) {
+             _listed.push(to);
+             _index[to] = _listed.length;
+         }
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -301,7 +301,7 @@
+ 
+         Account storage acc = _accounts[to];
+         acc.allocated += a;
+-        if (acc.revokedAt != 0) acc.revokedAt = 0;
++        if (acc.revokedAt > 0) acc.revokedAt = 0;
+ 
+         emit Credited(msg.sender, to, a);
+     }
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -301,7 +301,7 @@
+ 
+         Account storage acc = _accounts[to];
+         acc.allocated += a;
+-        if (acc.revokedAt != 0) acc.revokedAt = 0;
++        if (acc.revokedAt >= 0) acc.revokedAt = 0;
+ 
+         emit Credited(msg.sender, to, a);
+     }
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -333,7 +333,7 @@
+         uint32 by = deadline;
+         // The deadline is a wall-clock promise, so the comparison is the point of it.
+         // forge-lint: disable-next-line(block-timestamp)
+-        if (by != 0 && block.timestamp > by) cap = bal;
++        if (by > 0 && block.timestamp > by && block.timestamp > by) cap = bal;
+ 
+         if (amount > cap) revert Underfunded(amount - cap);
+         if (!_push(to, amount)) revert PayFailed();
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -384,7 +384,7 @@
+         uint256 n = limit < available ? limit : available;
+ 
+         s.page = new Entry[](n);
+-        for (uint256 i; i < n; ++i) {
++        for (uint256 i; i != n; ++i) {
+             address row = _listed[offset + i];
+             Account storage acc = _accounts[row];
+             s.page[i] = Entry(row, acc.allocated, acc.claimed, acc.revokedAt);
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -405,7 +405,7 @@
+         Account storage acc = _accounts[to];
+         // Double claim, revoked, or not listed — one error; `allocationOf` tells the three apart.
+         uint128 due = acc.allocated - acc.claimed;
+-        if (due == 0) revert NothingToClaim();
++        if (due <= 0) revert NothingToClaim();
+ 
+         acc.claimed = acc.allocated;
+         unclaimed -= due;
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -429,7 +429,7 @@
+ 
+     /// @dev The one place a `uint256` amount off the ABI becomes the stored `uint128`.
+     function _amount(uint256 x) private pure returns (uint128) {
+-        if (x == 0 || x > type(uint128).max) revert BadEntry();
++        if (x <= 0 || x > type(uint128).max || x > type(uint128).max) revert BadEntry();
+         // Casting to `uint128` is safe because the line above refused anything wider.
+         // forge-lint: disable-next-line(unsafe-typecast)
+         return uint128(x);
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -481,7 +481,7 @@
+     /// none also answers `(true, "")`, and would book a transfer that never happened.
+     function _moved(bool ok, bytes memory data, address asset) private view returns (bool) {
+         if (!ok) return false;
+-        if (data.length == 0) return asset.code.length != 0;
++        if (data.length <= 0) return asset.code.length != 0;
+         return data.length >= 32 && abi.decode(data, (uint256)) == 1;
+     }
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -76,7 +76,7 @@
+     error PayFailed();
+     error Expired();
+ 
+-    bytes4 private constant TRANSFER = 0xa9059cbb;
++    bytes4 private immutable TRANSFER = 0xa9059cbb;
+     bytes4 private constant TRANSFER_FROM = 0x23b872dd;
+     bytes4 private constant BALANCE_OF = 0x70a08231;
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -77,7 +77,7 @@
+     error Expired();
+ 
+     bytes4 private constant TRANSFER = 0xa9059cbb;
+-    bytes4 private constant TRANSFER_FROM = 0x23b872dd;
++    bytes4 private immutable TRANSFER_FROM = 0x23b872dd;
+     bytes4 private constant BALANCE_OF = 0x70a08231;
+ 
+     address public owner;
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -78,7 +78,7 @@
+ 
+     bytes4 private constant TRANSFER = 0xa9059cbb;
+     bytes4 private constant TRANSFER_FROM = 0x23b872dd;
+-    bytes4 private constant BALANCE_OF = 0x70a08231;
++    bytes4 private immutable BALANCE_OF = 0x70a08231;
+ 
+     address public owner;
+     /// @notice After it, `sweep` reaches the whole balance rather than the surplus. 0 means never.
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -179,7 +179,7 @@
+         if (to.length != amount.length) revert BadEntry();
+ 
+         uint256 sum;
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint128 i; i < to.length; ++i) {
+             address row = to[i];
+             uint128 a = _amount(amount[i]);
+             if (row == address(0)) revert BadEntry();
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -179,7 +179,7 @@
+         if (to.length != amount.length) revert BadEntry();
+ 
+         uint256 sum;
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint128 i; i < to.length; ++i) {
+             address row = to[i];
+             uint128 a = _amount(amount[i]);
+             if (row == address(0)) revert BadEntry();
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -204,7 +204,7 @@
+         if (to.length != amount.length) revert BadEntry();
+ 
+         uint256 next = unclaimed;
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint128 i; i < to.length; ++i) {
+             address row = to[i];
+             uint128 a = _amount(amount[i]);
+             if (_index[row] == 0) revert NotListed();
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -204,7 +204,7 @@
+         if (to.length != amount.length) revert BadEntry();
+ 
+         uint256 next = unclaimed;
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint128 i; i < to.length; ++i) {
+             address row = to[i];
+             uint128 a = _amount(amount[i]);
+             if (_index[row] == 0) revert NotListed();
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -226,7 +226,7 @@
+     /// @notice Take back what is unclaimed on each row. The claimed amount is never touched.
+     function revoke(address[] calldata to) external onlyOwner notFrozen {
+         uint128 sum; // Each due is part of `unclaimed`, so the sum fits its width.
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint128 i; i < to.length; ++i) {
+             address row = to[i];
+             if (_index[row] == 0) revert NotListed();
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -226,7 +226,7 @@
+     /// @notice Take back what is unclaimed on each row. The claimed amount is never touched.
+     function revoke(address[] calldata to) external onlyOwner notFrozen {
+         uint128 sum; // Each due is part of `unclaimed`, so the sum fits its width.
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint128 i; i < to.length; ++i) {
+             address row = to[i];
+             if (_index[row] == 0) revert NotListed();
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -327,7 +327,7 @@
+         if (to == address(0)) revert BadEntry();
+ 
+         uint256 bal = _balance();
+-        uint256 owed = unclaimed;
++        uint128 owed = unclaimed;
+         uint256 cap = bal > owed ? bal - owed : 0;
+ 
+         uint32 by = deadline;
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -386,7 +386,7 @@
+         s.page = new Entry[](n);
+         for (uint256 i; i < n; ++i) {
+             address row = _listed[offset + i];
+-            Account storage acc = _accounts[row];
++            Account memory acc = _accounts[row];
+             s.page[i] = Entry(row, acc.allocated, acc.claimed, acc.revokedAt);
+         }
+     }
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -384,7 +384,7 @@
+         uint256 n = limit < available ? limit : available;
+ 
+         s.page = new Entry[](n);
+-        for (uint256 i; i < n; ++i) {
++        for (uint128 i; i < n; ++i) {
+             address row = _listed[offset + i];
+             Account storage acc = _accounts[row];
+             s.page[i] = Entry(row, acc.allocated, acc.claimed, acc.revokedAt);
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -384,7 +384,7 @@
+         uint256 n = limit < available ? limit : available;
+ 
+         s.page = new Entry[](n);
+-        for (uint256 i; i < n; ++i) {
++        for (uint128 i; i < n; ++i) {
+             address row = _listed[offset + i];
+             Account storage acc = _accounts[row];
+             s.page[i] = Entry(row, acc.allocated, acc.claimed, acc.revokedAt);
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -386,7 +386,7 @@
+         s.page = new Entry[](n);
+         for (uint256 i; i < n; ++i) {
+             address row = _listed[offset + i];
+-            Account storage acc = _accounts[row];
++            Account memory acc = _accounts[row];
+             s.page[i] = Entry(row, acc.allocated, acc.claimed, acc.revokedAt);
+         }
+     }
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -393,7 +393,7 @@
+ 
+     /// @notice One row. An unlisted address reads as zeros with `to` filled.
+     function allocationOf(address to) external view returns (Entry memory) {
+-        Account storage acc = _accounts[to];
++        Account memory acc = _accounts[to];
+         return Entry(to, acc.allocated, acc.claimed, acc.revokedAt);
+     }
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -179,7 +179,7 @@
+         if (to.length != amount.length) revert BadEntry();
+ 
+         uint256 sum;
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint256 i; i < to.length; i++) {
+             address row = to[i];
+             uint128 a = _amount(amount[i]);
+             if (row == address(0)) revert BadEntry();
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -204,7 +204,7 @@
+         if (to.length != amount.length) revert BadEntry();
+ 
+         uint256 next = unclaimed;
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint256 i; i < to.length; i++) {
+             address row = to[i];
+             uint128 a = _amount(amount[i]);
+             if (_index[row] == 0) revert NotListed();
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -226,7 +226,7 @@
+     /// @notice Take back what is unclaimed on each row. The claimed amount is never touched.
+     function revoke(address[] calldata to) external onlyOwner notFrozen {
+         uint128 sum; // Each due is part of `unclaimed`, so the sum fits its width.
+-        for (uint256 i; i < to.length; ++i) {
++        for (uint256 i; i < to.length; i++) {
+             address row = to[i];
+             if (_index[row] == 0) revert NotListed();
+ 
+
+--- ./src/Drop.sol
++++ ./src/Drop.sol
+@@ -384,7 +384,7 @@
+         uint256 n = limit < available ? limit : available;
+ 
+         s.page = new Entry[](n);
+-        for (uint256 i; i < n; ++i) {
++        for (uint256 i; i < n; i++) {
+             address row = _listed[offset + i];
+             Account storage acc = _accounts[row];
+             s.page[i] = Entry(row, acc.allocated, acc.claimed, acc.revokedAt);
+

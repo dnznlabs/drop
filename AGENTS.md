@@ -153,7 +153,7 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   silently skips the second contract in a file. Its logs land in `audits/mutation/<sha>/`, and every
   survivor gets a row in `SECURITY.md` § Mutation, either a test that kills it or the reason it is
   equivalent. It edits `src/` in place for hours, so run it in its own worktree and check
-  `git status src` afterwards. `test/DropMutation.t.sol` holds the tests the m03-t03 campaign added.
+  `git status src` afterwards. `test/DropMutation.t.sol` holds the tests the m03-t03 and close-out campaigns added.
 - The placeholder page under `app/` reads the factory's `implementation()` until M02 replaces it.
 - `forge script` prints `Warning: Detected artifacts built from source files that no longer exist`
   when `out/` holds artifacts for a deleted source. It is neither solc's `Warning (` nor lint's

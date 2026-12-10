@@ -48,7 +48,8 @@ the first:
 
 | date | run | chains | commit | record |
 |:--|:--|:--|:--|:--|
-| 2026-12-08 | A and B, rehearsal | anvil 31337, anvil 31338 | `f1669ed` | § Rehearsed on anvil |
+| 2026-12-08 | A and B, rehearsal | anvil 31337, anvil 31338 | `f1669ed` | [m03-t06's handoff](docs/milestones/m03/tasks/m03-t06/HANDOFF.md), before m03-t05 moved `src/` |
+| 2026-12-09 | A and B, rehearsal | anvil 31337, anvil 31338 | `3da56e0` | § Rehearsed on anvil |
 
 ## 0 — variables
 
@@ -74,13 +75,13 @@ export PROXY=0x4e59b44847b379578588920cA78FbF26c0B4956C    # decision 12
 export OWNER=0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790    # the Ops vault: App's owner from its constructor (39, 41), and the owner passed to create (13)
 export CREATOR=0x68e0741D8d693e14BF56914567eADdC130b186eE  # the org-wide DNZN Creator key (11, 13)
 export APP_VERSION=v1.0                                    # decision 30
-export FACTORY_SALT=0x82ad3084eb2450e455309e3c4253d39b9f576edab5968eef39af65d29ecf88c4  # decision 38, mined against FACTORY_HASH
+export FACTORY_SALT=0x24c127ee51df35c7734f45f0ff76fb2fdcd2a5741716dcc1cb45d4297c5b5b5c  # decision 38, mined against FACTORY_HASH
 export APP_SALT=0x9a3ddf728d43938dabc6fdf1c0b36d5c5bd2bf539966970bfff2926ac0ad5085      # decision 38, mined against APP_HASH
-export FACTORY_HASH=0x6b0181dfa04b698d0610c11d66e79154e15f2dc4f3380021f7d99da0ed562fcd  # read at 1616c22
-export APP_HASH=0xb25f7263c1d4a6b780ecf711decb8d1f06357b37e8a2d93ae0ed0ac16bf068dc      # read at 1616c22, OWNER and v1.0 appended
+export FACTORY_HASH=0x2eb9fd5fa9c5c1e412fcf3ec405c08b2bb78f0ed065c57ecb91f0707320b2b78  # read at 09a654c
+export APP_HASH=0xb25f7263c1d4a6b780ecf711decb8d1f06357b37e8a2d93ae0ed0ac16bf068dc      # read at 09a654c, OWNER and v1.0 appended
 export DNZN_SALT=${CREATOR}000000000000000000000001        # decision 40
-export DNZN=0x0103fFA7A38304Ba42CA15343D7B5652e22E1f24     # DNZN's first drop, predict($DNZN_SALT): step 1 recomputes it
-export WRITER_GAS=18723447 CREATOR_GAS=117743             # § Rehearsed on anvil's totals, for step 1's gate
+export DNZN=0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3     # DNZN's first drop, predict($DNZN_SALT): step 1 recomputes it
+export WRITER_GAS=19068685 CREATOR_GAS=117743             # § Rehearsed on anvil's totals, for step 1's gate
 stop() { echo "STOP: $*" >&2; return 1; }
 same() { [ "$(printf %s "$1" | tr A-F a-f)" = "$(printf %s "$2" | tr A-F a-f)" ]; }
 export LOGS=$(mktemp -d)                                   # this run's tee'd output
@@ -88,7 +89,7 @@ export LOGS=$(mktemp -d)                                   # this run's tee'd ou
 
 **A salt is tied to one bytecode, and `APP_SALT` to one owner and one version as well.** Each was mined
 with `cast create2 --deployer $PROXY --starts-with 00d7` (or `00a3`) against the hash beside it, read
-at `1616c22` from a tree whose `lib/` was populated, after `forge build --force`. Any later byte under
+at `09a654c` from a tree whose `lib/` was populated, after `forge build --force`. Any later byte under
 `src/` or any change to `foundry.toml`'s compiler settings is a new hash, step 1 refuses, and the salts
 are mined again; because `OWNER` and `APP_VERSION` are ABI-appended to `App`'s init code, `APP_SALT`
 holds for the Ops vault and `v1.0` only. An empty `lib/` changes the factory's hash on identical
@@ -434,11 +435,13 @@ Filled by M04: one row per Run B, with its commit, its two pointer lists and the
 ## Rehearsed on anvil
 
 **Every `sh` block of this file, in order, on two fresh anvils** — `--chain-id 31337` on port 8555 and
-`--chain-id 31338` on port 8556 — at commit **`f1669ed`**, from a clean worktree after `make setup`,
-forge `1.7.1-dev`, on 2026-12-08. The blocks were extracted from this file and run as written; the
+`--chain-id 31338` on port 8556 — at commit **`3da56e0`** (`main` `09a654c` with § 0 re-mined), from a clean worktree after `make setup`,
+forge `1.7.1-dev`, on 2026-12-09, M03's close-out. The blocks were extracted from this file and run as written; the
 only lines not taken from it are the four substitutions below, and the record is that run's output.
-Two earlier walks stopped at a `STOP` and the file was fixed and walked again from the top; the
-handoff says what each got wrong.
+m03-t06 walked it first at `f1669ed`, after two walks that stopped at a `STOP`; its handoff says
+what each got wrong. This walk is against the final `src/`, after m03-t05 changed `credit`, which
+moved `FACTORY_HASH` and so `FACTORY_SALT`, the factory, the implementation and DNZN's address.
+`APP_HASH` did not move, and `APP_SALT` and `App` stand.
 
 **With the real § 0**, not zero salts: the mined `FACTORY_SALT` and `APP_SALT`, the Ops vault as
 `OWNER`, and the real `DNZN_SALT`. So the addresses below are the ones M04 will broadcast, provided the
@@ -462,22 +465,22 @@ bytes do not change. The substitutions, all for keys and code this rehearsal doe
 **The prediction, printed by step 1f before any transaction**, identical on both chains:
 
 ```text
-FACTORY   0x00D7C420f2FC139C70F21C6BDa2122114CBBcbF8
-IMPL      0x26392381d8ba95F8089A53d4538858c72E4A6ed7
+FACTORY   0x00d767F0555d73105703afc65F3AC15eDfC570C0
+IMPL      0x0B63F03853535bF026407B74EC62B580CC35F5a1
 APP       0x00a39330a4bc65aB9C86267daA595af4c88e66af
-PREDICTED 0x0103fFA7A38304Ba42CA15343D7B5652e22E1f24
+PREDICTED 0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3
 ```
 
 **And what landed.** Each row's command printed the same address on both chains:
 
 | | command | 31337 | 31338 |
 |:--|:--|:--|:--|
-| `DropFactory` predicted | step 1f | `0x00D7C420…CBBcbF8` | `0x00D7C420…CBBcbF8` |
-| `DropFactory` landed | `Deploy.s.sol`'s `DropFactory` log line | `0x00D7C420…CBBcbF8` | `0x00D7C420…CBBcbF8` |
-| `implementation()` | `cast call $FACTORY 'implementation()(address)'` | `0x26392381…E4A6ed7` | `0x26392381…E4A6ed7` |
+| `DropFactory` predicted | step 1f | `0x00d767F0…fC570C0` | `0x00d767F0…fC570C0` |
+| `DropFactory` landed | `Deploy.s.sol`'s `DropFactory` log line | `0x00d767F0…fC570C0` | `0x00d767F0…fC570C0` |
+| `implementation()` | `cast call $FACTORY 'implementation()(address)'` | `0x0B63F038…C35F5a1` | `0x0B63F038…C35F5a1` |
 | `App` predicted | step 1f | `0x00a39330…c88e66af` | `0x00a39330…c88e66af` |
 | `App` landed | `DeployApp.s.sol`'s `App` log line | `0x00a39330…c88e66af` | `0x00a39330…c88e66af` |
-| `predict($DNZN_SALT)` | `cast call $FACTORY 'predict(bytes32)(address)' $DNZN_SALT` | `0x0103fFA7…e22E1f24` | `0x0103fFA7…e22E1f24` |
+| `predict($DNZN_SALT)` | `cast call $FACTORY 'predict(bytes32)(address)' $DNZN_SALT` | `0xbFc7060a…E7209E3` | `0xbFc7060a…E7209E3` |
 | equal to § 0's `DNZN` | step 1f's `same $PREDICTED $DNZN`, and step 6's | yes | yes |
 | DNZN's drop created there | step 6's `create`, then `owner()` and `version()` | `$OWNER`, `"v1.0"` | `$OWNER`, `"v1.0"` |
 
@@ -486,7 +489,7 @@ Both broadcast logs record the factory and `App` as `transactionType` `CREATE2` 
 `"v1.0"` and `locked()` `false` on both. Step 1d returned `0x…2a` and the factory's 1,142-byte runtime
 on both.
 
-**The documents.** `make dapp-nodev` built a 190,110-byte page (59,372 gzipped) and a 9,770-byte
+**The documents.** `make dapp-nodev` built a 194,351-byte page (60,837 gzipped) and a 9,953-byte
 widget for each chain. `make chunks-write` wrote three page chunks and one widget chunk from
 `0xf39F…2266` — four contract creations by that account, `to` empty — at the same four pointers on
 both chains, `0x9fE46736…3c7fa6e0`, `0xCf7Ed3Ac…34fB0Fc9`, `0xDc64a140…62f0cF6C9` and
@@ -495,31 +498,34 @@ calldata; **one transaction from the vault's address to itself** ran it on each 
 
 | | 31337 | 31338 |
 |:--|:--|:--|
-| `batch` transaction | `0xd049cb7c…310024c8` | `0x7b565a9a…66cc30d7` |
+| `batch` transaction | `0x089f9426…84e5659b` | `0xe5d209d2…584409d06` |
 | `upload-verify` | serves this page and this widget | serves this page and this widget |
-| `html()` inflated sha256 | `38597407…d63ffcbf` | `dd9ab4ef…ffecdee1a` |
-| `sha256sum app/dist/index.html` | `38597407…d63ffcbf` | `dd9ab4ef…ffecdee1a` |
-| `widget()` sha256 | `41fd49cc…fd31e840` | `41fd49cc…fd31e840` |
-| `sha256sum app/dist/widget.js` | `41fd49cc…fd31e840` | `41fd49cc…fd31e840` |
+| `html()` inflated sha256 | `b52d1b5c…41f5e31b` | `21f4e8e2…3723e0d3` |
+| `sha256sum app/dist/index.html` | `b52d1b5c…41f5e31b` | `21f4e8e2…3723e0d3` |
+| `widget()` sha256 | `12e73dc0…0d9b742` | `12e73dc0…0d9b742` |
+| `sha256sum app/dist/widget.js` | `12e73dc0…0d9b742` | `12e73dc0…0d9b742` |
 
 The page differs between the chains and the widget does not: the build writes the chain ID into the
 page.
 
-**Gas**, read from each receipt with `cast receipt`, the same on both chains:
+**Gas**, read from each receipt with `cast receipt`. Two page chunks differ by 12 gas between the
+chains, since the page carries the chain ID:
 
-| step | payer | gas |
-|:--|:--|--:|
-| 2, the factory | `WRITER` | 1,989,137 |
-| 3, `App` | `WRITER` | 1,568,671 |
-| 4a, page chunk 0 | `WRITER` | 5,243,337 |
-| 4a, page chunk 1 | `WRITER` | 5,243,433 |
-| 4a, page chunk 2 | `WRITER` | 2,512,467 |
-| 4a, widget chunk | `WRITER` | 2,166,330 |
-| **`WRITER` total** | | **18,723,375** |
-| 4c, the `batch` alone | the vault's executor | 209,345 |
-| 6, `create` | `CREATOR` | 117,743 |
+| step | payer | 31337 | 31338 |
+|:--|:--|--:|--:|
+| 2, the factory | `WRITER` | 1,977,951 | 1,977,951 |
+| 3, `App` | `WRITER` | 1,568,671 | 1,568,671 |
+| 4a, page chunk 0 | `WRITER` | 5,243,373 | 5,243,385 |
+| 4a, page chunk 1 | `WRITER` | 5,243,553 | 5,243,553 |
+| 4a, page chunk 2 | `WRITER` | 2,829,199 | 2,829,211 |
+| 4a, widget chunk | `WRITER` | 2,205,914 | 2,205,914 |
+| **`WRITER` total** | | **19,068,661** | **19,068,685** |
+| 4c, the `batch` alone | the vault's executor | 209,345 | 209,345 |
+| 6, `create` | `CREATOR` | 117,743 | 117,743 |
 
-§ 0's `WRITER_GAS` is 18,723,447, from the walk before this one at `cc0b43c`: a bundle built at
-another commit names another commit in its footer, and the gzip moves by a few bytes. The `batch`
+§ 0's `WRITER_GAS` is the larger total, 19,068,685, written after this walk, which ran with
+m03-t06's 18,723,447: the figure only sizes step 1's balance gate, and an anvil account clears either.
+A bundle built at another commit names another commit in its footer, so the gzip and the chunk gas
+move by a few bytes. The `batch`
 figure is the self-call alone; the real `executeQueued` adds the vault's own checks, which only a
 testnet execution measures.
