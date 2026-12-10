@@ -76,8 +76,10 @@ and 7 fail today, 1 and 8 are open, and 5 is a regression gate. Re-run rather th
    review commit or an ancestor whose diff to it under `src/` is empty.
 4. **A two-model review has read the final code and `SECURITY.md` dispositions all of it.**
    `make audit` is complete in the method's own sense (shared `forge-audit`, decision 16):
-   `audits/<date>/AUDIT.md` exists, its provenance block names the review commit, both leg
-   directories are non-empty, and **the block's `sandbox` line names a bubblewrap version, not
+   `audits/<date>/AUDIT.md` exists, `SCOPE.sha256`'s `# reviewed commit` names the review commit
+   and `BLIND.md` ties the blind tree to it file by file (amended 2026-12-09 on #87, ruled by
+   Denizen: a blind run's provenance block names its throwaway tree's commit, which is in no clone),
+   both leg directories are non-empty, and **the block's `sandbox` line names a bubblewrap version, not
    `none`**: a run with `SANDBOX=0` leaves the checkout and its known answer readable to the legs,
    and does not count. `audits/SCOPE` is D1's, every exclusion reasoned. The front-end pass
    is run by hand over D1's second list and its findings are dispositioned beside the contracts'.
@@ -142,7 +144,8 @@ review, the campaign and the rehearsal all read it, and nothing after it touches
 3. **Holds.** The invariant suite passes in that run. The close-out campaign ran on the reviewed
    commit: `audits/mutation/09a654c/`, 922 of 999 caught, 77 survivors, each with a row in
    `SECURITY.md` § Mutation; the six that needed one have a test (`DropCreditMutationTest`).
-4. **Holds.** `make audit` blind at `09a654c`, bubblewrap 0.13.1, both legs non-empty:
+4. **Holds.** `make audit` blind at `09a654c`, bubblewrap 0.13.1, both legs non-empty, `09a654c`
+   in `SCOPE.sha256`'s `# reviewed commit` and tied file by file in `BLIND.md`:
    [`audits/2026-12-09/AUDIT.md`](../../../audits/2026-12-09/AUDIT.md), 15 findings, all Low; the
    front-end pass beside it, 1 Critical (R-26, the gateway), 4 Medium, 14 Low and 8 nits. Every one
    has a row in `SECURITY.md` § Close-out — disposition; four front-end defects that move no funds
