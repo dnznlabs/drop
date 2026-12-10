@@ -1,0 +1,280 @@
+# M04 — Testnets
+
+Status: **planned 2026-12-10**, nothing started · solo loop, so there are no task plans: the unit of
+work is a criterion, and § Phases names each one's review class
+
+`RUNBOOK.md` executed for real on Sepolia (11155111) and Base Sepolia (84532), so that
+`DropFactory`, its implementation, `App` and DNZN's first drop sit at the addresses M03 predicted on
+two public chains; the page served from `App` through a gateway; and the Product Owner accepting it
+from wallets, including an ERC-20 drop claimed by a wallet that is not his and the Ops vault claiming
+through a proposal. It comes now because M03 made `src/` final and mined the salts against it. It
+comes before M05 because every surprise met here is folded into the runbook before it runs where a
+surprise costs money and, for an address, is permanent.
+
+**Three things are fixed before anything is sent, and they are Phase 1.** The runbook as merged
+is set to fail on gas at its first create on Sepolia, as `rake`'s did (criterion 3). The page would
+be uploaded with four known defects and a batch cap above the per-transaction ceiling that M05's
+chains appear to enforce (criterion 2). And the gateway the page
+already names as its home, `drop.dnzn.dev`, does not exist (D1). Each is cheaper before the first
+transaction than after: a page fix after the upload is another signing round on each chain.
+
+Nothing under `src/` moves in this milestone. A `src/` byte is a new factory address and a new
+mining run (decisions 14 and 38), which is M03 reopened.
+
+## Acceptance criteria
+
+Every command runs from the repo root through `devbox run --`, with `RPC` and `CHAIN_ID` set per
+chain as `RUNBOOK.md` § 0 does. "Both chains" means Sepolia and Base Sepolia, every time.
+
+Measured 2026-12-10 against `main` at `03f556f`, Sepolia at block 12,310,836 through
+`ethereum-sepolia-rpc.publicnode.com` and Base Sepolia at block 70,042,149 through
+`sepolia.base.org`. On both: the keyless proxy's code hashes to § 1's keccak; `cast code` at
+`0x00d767F0555d73105703afc65F3AC15eDfC570C0` (factory), `0x0B63F03853535bF026407B74EC62B580CC35F5a1`
+(implementation), `0x00a39330a4bc65aB9C86267daA595af4c88e66af` (`App`) and
+`0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` (DNZN's drop) prints `0x`; step 1d's opcode probe
+returns `0x…2a`; the Ops vault holds 45 bytes and answers `threshold()` 2, `ownerCount()` 4 and
+`delay()` 900, with `nonce()` 22 on Sepolia and 24 on Base Sepolia. After `make setup` and
+`forge build --force` on that commit, `FACTORY_HASH` and `APP_HASH` equal § 0's, so the mined salts
+still hold. `git diff --stat 09a654c 03f556f -- src foundry.toml scripts app` is empty.
+`drop.dnzn.dev` does not resolve. `gh issue list --label carried --label m04 --state open` prints
+#66, #86 and #88. So criteria 2 to 11 fail today and 1 is open. Re-run rather than quote.
+
+1. **Nothing is open before the first send.** D1 to D5 of § Needs from the Product Owner are
+   recorded in `ROADMAP.md` § Decisions, numbered on from 42, each with its date.
+   `gh issue list --label decision --state open` prints nothing. Each door in § One-way doors
+   carries its dated go line before the transaction it covers appears in `RUNBOOK.md` § Record.
+2. **The page that ships is fixed before it is uploaded.**
+   - *#86.* CF-6, CF-10, CF-16 and CF-19 are each fixed with a node test that fails without the
+     fix, and `SECURITY.md` § Close-out — disposition is updated in the same PR.
+   - *#66, the half no testnet can show.* `test/model.test.mjs` asserts a property, not a figure:
+     for every verb and every block gas limit, the gas limit the page declares for a cap-sized
+     batch is at most 16,777,216. The test names the margin it assumes and where the page applies
+     it. Today `Model.batchCap` answers 239 `add` rows at any limit from 33,554,432 up (measured at
+     120,000,000 and 199,804,689, the two testnets' limits), which #66 puts at 16,887,316 declared
+     on its own measured ratio, before a wallet's margin. This is pinned in a test because **Sepolia
+     does not enforce that ceiling**: its block 12,310,850 holds transactions declaring 50,000,000
+     and 65,131,516 gas. In 81 sampled blocks each, the highest declared limit on Ethereum was
+     16,666,666 and on Base 15,000,000, which is consistent with the ceiling there and is not proof
+     of it.
+   - *The freeze.* From the commit the first upload is built from until criterion 9's signoff,
+     `git diff --stat <upload commit> origin/main -- app/` is empty, or a Run B is recorded in
+     `RUNBOOK.md` § Uploads with its reason.
+3. **The runbook is right before it runs.** Each of these is a change to `RUNBOOK.md`, reviewed
+   before any broadcast, and the two-anvil rehearsal of M03 criterion 6 is re-run on the amended
+   file at the commit that will be deployed, with the four addresses unchanged.
+   - *Gas comes from the chain's node.* Steps 2, 3 and 4a send through `forge script` with no gas
+     flag (`grep -c -- ' -g ' RUNBOOK.md` → 0), and forge sizes a create from its own simulation.
+     The node's estimates, 2026-12-10, each create sent through the proxy:
+
+     | create | anvil, § Rehearsed | Sepolia | Base Sepolia |
+     |:--|--:|--:|--:|
+     | the factory | 1,977,951 | 14,165,927 | 2,011,683 |
+     | `App` | 1,568,671 | 11,062,789 | 1,595,907 |
+     | a 24,000-byte chunk | 5,243,553 | 37,621,209 | 5,286,166 |
+
+     The chunk row is a probe of random bytes at `MAX_CHUNK`'s default, not the real chunk. Sepolia
+     asks about seven times the simulation, which is how `rake`'s first Sepolia create failed.
+     Step 1 reads `cast estimate` per create on the chain being deployed, each send carries a limit
+     derived from that reading, and step 1h's gate uses the same readings instead of `WRITER_GAS`.
+   - *Both verifiers.* Step 5 names Etherscan alone (`grep -ci sourcify RUNBOOK.md` → 0). It gains
+     Sourcify, a read-back from each verifier's own API with the expected answer beside it, and
+     `cast upload-signature` for the clones, which no verifier reports as verified.
+   - *The vault is read before it is asked.* Step 1 reads `getOwners()`, `threshold()`, `delay()`
+     and the vault's internal `nonce()` from the chain (`grep -c 'getOwners' RUNBOOK.md` → 0).
+   - *Step 4c stands alone.* It reads "as `rake`'s `RUNBOOK.md` § 4b and 4c"; the proposal, the
+     digest check and `executeQueued` are written here in full.
+   - *Step 6 proves who sent it.* Before the send, the salt's top 20 bytes equal `$CREATOR`; after
+     it, `cast tx <hash> from` equals `$CREATOR` (`grep -c 'cast tx' RUNBOOK.md` → 0). `rake`'s
+     first testnet `create` went out from the wrong account and was recorded as the Creator key's.
+   - *Step 6 has testnet values.* § 0 says the drop's name, asset, deadline and `strict` are
+     decided in M05; the testnets take D4's.
+4. **The four addresses carry code on both chains, and they are M03's.** On both chains:
+   `cast code` at the factory is 1,142 bytes; `implementation()` answers
+   `0x0B63F03853535bF026407B74EC62B580CC35F5a1`; `cast code` at `App` equals
+   `forge inspect App deployedBytecode`; `App` answers `owner()` the Ops vault, `version()` `v1.0`
+   and `locked()` `false`; `predict($DNZN_SALT)` answers `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3`
+   with 45 bytes of code there, `owner()` the Ops vault and `version()` `v1.0`. Every transaction
+   hash and `gasUsed` in § Record is read with `cast receipt`, and the commit § Record names builds
+   to § 0's two hashes.
+5. **Verified on both verifiers.** For `DropFactory`, `Drop` and `App` on both chains, Etherscan's
+   `getsourcecode` names the contract and Sourcify answers `exact_match`: six of each, with the
+   twelve reads in § Record.
+6. **The document on chain is the build, and the gateway serves it.** Per chain, `make chain-doc`
+   prints `inflated sha256` equal to `sha256sum app/dist/index.html` and `widget sha256` equal to
+   `sha256sum app/dist/widget.js`, after `make dapp-nodev` at the upload commit. The gateway is
+   D1's: its deploy run is green against the file hashes its workflow pins, and a browser opened on
+   each chain's URL shows the featured drop with the figures `snapshot(0, 0)` returns to `cast call`
+   at the same block. A `curl` of the URL is not the check, since it sees the gateway's shell.
+   What w3link answers for each chain is recorded and is not required: it answers 400 for Sepolia
+   today, measured on `rake`'s `App`.
+7. **#88 is closed by a statement someone can check.** `SECURITY.md` § Threat model says what a
+   visitor is promised about the bytes they run, as D2 rules it; the same sentence is in `README.md`
+   and `#/docs` wherever the page's URL is given; `RUNBOOK.md` § Uploads carries each upload's
+   `html()` and `widget()` sha256 per chain, with the command a visitor runs to compare. FE-15's
+   CSP is in the same PR or has its reason there. R-26's row no longer reads `accepted → M04`.
+8. **The caps hold against the public endpoints, and #66 closes.** For each chain, in
+   `docs/REFERENCE.md` § Gas: the block gas limit; `cast estimate` from the owner of a funded drop
+   for one cap-sized `add`, `set` and `revoke` through the page's `PUBLIC_RPC`, the rows `set` and
+   `revoke` need having been added first; and `snapshot(0, 50)` on that drop through the same
+   endpoint, with the largest `limit` it answers. The estimate is the measurement: no cap-sized
+   batch need be sent. Either the caps and `PAGE` hold or the constants change, re-pinned in
+   `test/model.test.mjs` and `test/docs.test.mjs` with `#/docs` re-stated.
+9. **Accepted from wallets, and signed off in writing.** Through D1's URL, never `localhost` and
+   never `?rpc=`.
+   - *Scripted first.* A committed driver opens the served page on both chains without a wallet and
+     asserts the rows a script can vouch for: the featured drop's figures, the roster, `#/docs`,
+     both widget forms, and the same rows with `eth_getLogs` refused. It exits non-zero on the first
+     miss and has one row that must fail. It passes before the wallet session starts.
+   - *An ERC-20 drop, claimed by a stranger.* On Sepolia, from the page: a drop of D4's token
+     created by his EOA, a row added for a wallet that is neither the owner, the Creator key nor a
+     vault owner, and that wallet's `claim()` sent from the page. Afterwards `allocationOf` reads
+     claimed equal to allocated and the wallet's token balance rose by that amount.
+   - *The Ops vault claims through a proposal.* On Sepolia, the vault is a row of an ETH drop; one
+     proposal to the drop with value 0 and data `cast sig 'claim()'` is signed, queued and executed.
+     Afterwards `allocationOf(<vault>)` reads claimed equal to allocated and the vault's balance
+     rose by the entry. This is the first real `executeQueued` in this project: M03 rehearsed the
+     `batch` by impersonation and nothing else of the vault's.
+   - *Every write control once.* On Sepolia: `create`, `add` through the paste editor, `set`,
+     `revoke`, `setOperator` and a `credit` from that operator, `claimFor`, `freeze`, and `sweep` on a drop whose
+     deadline has passed. On Base Sepolia: `create`, `add`, `claim`. DNZN's drop, whose owner is the
+     vault, shows calldata with its target beside it (CF-16).
+   - *What only a device can vouch for.* One run from a desktop browser wallet and one from a phone
+     wallet over `https:`, and a name resolved on Sepolia (decision 17), with the wallet and
+     browser versions recorded and rows not run counted apart.
+   - Every transaction hash is under § Phases, Phase 4, and the signoff is a dated line there. The
+     milestone is not done while it is absent.
+10. **The runbook is amended by what happened.** Every deviation met on a public chain is a change
+    to `RUNBOOK.md` in the same PR as its record. § Record holds one table per chain, § Uploads one
+    row per upload, and § Which run is this one line per walk. After the last amendment the
+    architect follows the file cold on two anvils and names any command that needed another
+    document; the answer is none.
+11. **Carried out and clean.** `gh issue list --label carried --label m04 --state open` prints
+    nothing: each of #66, #86 and #88 is closed by the PR that meets its criterion, and anything
+    new is closed or relabelled `m05` with a one-line reason. `README.md` § Release Info names the
+    testnet addresses and both verifiers' links. `forge test`, the node tests, `make slither` and
+    `make security-tests` pass on the final `main`, `git diff --stat 09a654c -- src/` is empty, and
+    CI is green on the merge commit.
+
+## Out of scope
+
+- **Any mainnet**, and DNZN's real drop: its asset, deadline, `strict` and table are **M05**'s.
+  The testnet drop at the same address takes D4's values and binds nothing there.
+- **Any byte under `src/`.** A finding that needs one reopens M03 and is a ruling, not a criterion
+  here.
+- **`App.lock()`, a renounce, any owner change** on `App` or on DNZN's drop. `RUNBOOK.md` § Not in
+  this runbook holds.
+- **The repository going public.** Criterion 5 publishes the three contracts' source and nothing
+  else (D5). The page's footer links its build commit on GitHub (decision 30), and that link
+  answers 404 to anyone outside the organisation until the repository is public: accepted on the
+  testnets, an **M05** go/no-go input.
+- **A mirror at dnzn.dev and IPFS**, the paid review, MegaETH and Robinhood Chain: **M05**.
+- **The widget on a host we do not serve.** `rake` proved the embed path and the gateway serves a
+  static copy; one row of criterion 9's driver reads it, and a third-party host is M05's if wanted.
+- **A native `web3://` client.** Recorded if tried, not required.
+- **Runner's reward sink** and the Merkle path: `ROADMAP.md` § Order and § Not on the roadmap.
+
+## Needs from the Product Owner
+
+Asked in session, as M03's were. D1, D2 and D4 carry a default that stands when the criterion
+needing it starts. **D3 and D5 have none**: each is a door, and it waits.
+
+| # | Question | Options, with cost | Recommendation and default |
+|:--|:---------|:-------------------|:---------------------------|
+| **D1** | Which gateway does criterion 6 name? | (a) `drop.dnzn.dev` through `gw44`, deployed from this repository by the workflow `rake` calls: costs a DNS record, the Pages settings and one workflow file, and is the address `app/src/model.js` already compiles in as `GATEWAY_HOME`. (b) w3link alone: costs nothing and fails on Sepolia today, where it answers 400. (c) a throwaway test hostname: works, and leaves the page's own chain links pointing at a host that does not exist. | **(a).** Default (a); blocks criterion 6. The organisation's plan reads `team` and this repository's `has_pages` reads `false`; that a private repository can publish Pages on that plan is GitHub's plan table, not tested here |
+| **D2** | What does M04 promise a visitor about the bytes a gateway serves (#88)? | (a) the boundary `rake` decision 53 drew, stated here in Drop's own words: the gateway a visitor chose is who they trust; `drop.dnzn.dev` is static files that inject nothing, built by a pinned workflow; each upload's sha256 is published so anyone can compare; a native client or a self-run gateway is the authenticated path. Costs three paragraphs and a table. (b) the same plus a CSP carried in the document itself (FE-15): narrows what an injected script can reach where the gateway leaves the bytes alone, and costs a build change and a re-test of every inline script. (c) stop publishing hosted gateway URLs: most visitors then cannot open the page. | **(b) if the CSP fits without restructuring the bundle, otherwise (a) with the reason recorded.** Default (a); blocks criterion 7 and the first publication of the URL |
+| **D3** | Are the address family and its owner final? Asked again, as M03's D3 and D4 require. | The prefixes `0x00d7…` and `0x00a3…` (decision 38), the Ops vault as `App`'s owner and `v1.0` (39, 41), and `…0001` for DNZN's drop (40). Free to change until the factory's first broadcast: a re-mine and a rehearsal. Afterwards a change is a second address family on every chain. | **Keep all four.** **No default**: the first broadcast waits for the word |
+| **D4** | What does step 6 create on the testnets, and which token does the ERC-20 drop hold? | *The drop:* (a) `DNZN // TESTNET DROP`, ETH, no deadline, not strict: reads as a test on an explorer and lets the vault-owner controls be exercised. (b) the anvil rehearsal's placeholder: a nonsense name at DNZN's address on two public chains. *The token:* (a) a 6-decimal faucet token already on Sepolia, its address read from the issuer on the day: exercises a real token's decimals and return values. (b) the repository's own mock, deployed by the writer key: no dependency, and only as real as we made it. | **Drop (a), token (a).** Default drop (a), token (b); blocks step 6 and criterion 9 |
+| **D5** | May the three contracts' source be published to Etherscan and Sourcify while the repository is private? | (a) yes, on the testnets: the source is public from then on, permanently, under the licence in its header. (b) not until the repository is public: criterion 5 and M04's close wait for M05's going-public work. | **(a).** The bytecode is public from the first broadcast either way, and wallets decode calls through Sourcify. **No default** |
+
+**Keys and funds.** Gas is the node's estimate, read 2026-12-10; the base fee read the same day was
+661,226 wei on Sepolia and 5,000,000 wei on Base Sepolia. Each figure is re-read at step 1's gate.
+
+| key | signs | Sepolia | Base Sepolia |
+|:--|:--|:--|:--|
+| the writer, his to name | steps 2, 3 and 4a, and D4's mock if chosen | about 136.4M gas: 25.2M for the two creates, measured, and 111.2M for four chunks, **an estimate** scaled from the 6,000, 12,000 and 24,000-byte probes to M03's 60,837-byte page and 9,953-byte widget. 0.2 ETH covers it with a quarter over up to a 1.1 gwei base fee | about 19.3M gas on the same basis, plus the L1 data fee, **not measured**. 0.02 ETH |
+| the Creator key | step 6's `create`, 117,743 gas on anvil | holds 0.00998 ETH, nonce 1 | holds 0.00999 ETH, nonce 1 |
+| his EOA and the stranger's wallet | criterion 9 | a little testnet ETH and D4's token | a little testnet ETH |
+
+**The stop rule:** `GAS_CEILING` is set before step 1 on each chain, and a base fee above it defers
+the send rather than widening the budget.
+
+Also his:
+
+- **The Creator key's backup, confirmed before step 6 runs anywhere**, recorded as the fact, the
+  date and the channel. Where `rake` already holds that record for the same key, its date is cited.
+- **An Etherscan API key** in the environment for step 5, never committed.
+- **The DNS record and the Pages settings** for D1, both admin-only.
+- **Signing rounds.** Two signatures and a 900-second wait each: one `batch` per chain for the
+  upload, one more per chain for any Run B, and criterion 9's vault claim on Sepolia. Three at the
+  least.
+- **The wallet session and the signoff line** of criterion 9.
+
+## Phases
+
+In order, and each must finish before the next starts. The class is the solo loop's review class:
+**A** merges on CI green with the criterion's output on the PR, **B** halts for the architect's
+review, **C** needs that review and a go line under § One-way doors.
+
+### Phase 1 — Before anything is sent
+
+Leaves a page, a runbook and a gateway configuration that are each final, and every ruling recorded.
+
+| Unit | Criterion | Class |
+|:-----|:----------|:------|
+| D1 to D5 ruled and recorded | 1 | B, a change to scope |
+| #86's four fixes and #66's property test | 2 | A |
+| The threat-model statement and FE-15 | 7 | B, it changes what a document claims |
+| The runbook's six amendments and the re-rehearsal | 3 | B |
+| `gw44`'s configuration and workflow, run with `verify-only` | 6 | B, a workflow file is reviewed against a run |
+
+### Phase 2 — The runbook, for real
+
+Sepolia end to end, its record committed, then Base Sepolia. Sepolia goes first because it is where
+the gas surprise is.
+
+| Unit | Criterion | Class |
+|:-----|:----------|:------|
+| Run A steps 1 to 4 on Sepolia, then on Base Sepolia | 4, 10 | C |
+| Step 5 on both chains | 5 | C |
+| Step 6 on both chains, from the Creator key | 4 | C |
+
+### Phase 3 — Served
+
+| Unit | Criterion | Class |
+|:-----|:----------|:------|
+| The gateway deployed and read from a browser on both chains | 6 | C, it changes what a live domain serves |
+| The caps and the page size against the public endpoints | 8 | A |
+
+### Phase 4 — Accepted from a wallet
+
+| Unit | Criterion | Class |
+|:-----|:----------|:------|
+| The driver, passing on the served page | 9 | A |
+| The wallet session, its hashes and the signoff | 9 | his |
+
+### Phase 5 — Close-out
+
+Criteria 1 to 11 re-run on the final `main` and recorded here; `ROADMAP.md`'s row dated; what the
+runbook changed listed for M05.
+
+**Estimate, labelled as one:** `rake`'s M04 took twelve days and sixteen tasks, most of them page
+work that Drop inherited already built. Expect Phase 1 to be the bulk of this one and Phases 2 to 4
+to fit in two or three sittings, unless a testnet finding reopens the page.
+
+## One-way doors
+
+In the order they close. Each needs a go line here, dated, before its first transaction.
+
+1. **The factory's first broadcast, on Sepolia.** It fixes the address family on every chain: the
+   keyless proxy, `FACTORY_SALT` and every byte of the init code. What precedes it is M03's review
+   of `09a654c` (tag `audit-2026-12-09`); afterwards a finding in `src/` is a disclosure or a new
+   factory, never a fix. *Go:* —
+2. **`App`'s first broadcast.** Its address holds the Ops vault and `v1.0` inside its init code
+   (decisions 39 and 41). *Go:* with door 1.
+3. **Publishing the source** to Etherscan and Sourcify (D5). It cannot be withdrawn. *Go:* —
+4. **Step 6 on each chain.** The Creator key places `0xbFc7060a…E7209E3` once per chain, with D4's
+   asset fixed at `create`; that address on that chain is never anything else. *Go:* —
+5. **The gateway's first deploy.** Reversible in itself, and listed because it is the first time a
+   name of ours serves the page to anyone who has the link. *Go:* —
+
+`App.lock()` is not approached.
