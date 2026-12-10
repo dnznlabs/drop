@@ -161,8 +161,8 @@ review, the campaign and the rehearsal all read it, and nothing after it touches
    since m03-t06; each grep still hits.
 8. **Holds.** `gh issue list --label carried --label m03 --state open` prints nothing. M02's
    criterion 10: after `make deploy` at `09a654c`, `make chain-doc` printed `inflated sha256` equal to
-   `sha256sum app/dist/index.html`, 194,353 raw, 60,845 payload, 81,805 `html()` bytes, three
-   chunks. Criterion 11: no `Warning (` or `warning[`, `forge fmt --check` silent, `forge lint` 0,
+   `sha256sum app/dist/index.html`, three chunks; the byte counts follow the deployment the build
+   read, not the commit, and are left out. Criterion 11: no `Warning (` or `warning[`, `forge fmt --check` silent, `forge lint` 0,
    `forge snapshot --check` exits 0, `git status --porcelain` empty, and
    `git diff --stat 09a654c -- src/Drop.sol` empty. CI on the merge commit is read when it lands.
 
