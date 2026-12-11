@@ -394,7 +394,7 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
 44. **The gateway is `drop.dnzn.dev`, through `gw44`.** M04's D1, ruled by Denizen on 2026-12-10,
     in session: option (a). It is deployed from this repository by the workflow `rake` calls, and
     is the address `app/src/model.js` already compiles in as `GATEWAY_HOME`. The DNS record and the
-    Pages settings are his to set. Rejected: w3link alone, which answers 400 for Sepolia, and a
+    Pages settings were set the same day. Rejected: w3link alone, which answers 400 for Sepolia, and a
     throwaway hostname, which leaves the page's own chain links pointing at a host that does not
     exist.
 45. **A visitor is promised the stated boundary, and the document carries a CSP.** M04's D2
