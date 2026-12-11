@@ -56,6 +56,8 @@ the first:
 | 2026-12-11 | A | Base Sepolia | `2989446` | § Record, Base Sepolia |
 | 2026-12-11 | B | Sepolia | `b146e8e` | § Record, Run B on Sepolia |
 | 2026-12-11 | B | Base Sepolia | `b146e8e` | § Record, Run B on Base Sepolia |
+| 2026-12-11 | B | Sepolia | `15f1569` | § Record, Run B for #106 on Sepolia |
+| 2026-12-11 | B | Base Sepolia | `15f1569` | § Record, Run B for #106 on Base Sepolia |
 
 ## 0 — variables
 
@@ -227,9 +229,11 @@ git rev-parse HEAD
 deployed from this checkout leaves its logs there, untracked here and committed with that chain's
 record, and the next chain runs from the same checkout; `app/commit.mjs` allows them for the same
 reason. It allows **untracked** logs only: a chain whose logs are already on `main` has its tracked
-`write-latest.json` rewritten by step 4a, and the next chain's build then refuses the tree. Once that
-chain's record is committed, put the file back with `git checkout -- broadcast/` before the next chain
-(Run B on Base Sepolia, 2026-12-11). The chain-ID check is not ceremony: `../shared/.envrc.local`
+`write-latest.json` rewritten by step 4a's writes, and every later build from the checkout then
+refuses the tree, starting with that same chain's 4b, since `make upload-calldata` builds the page
+again. So straight after 4a's writes, copy that chain's `broadcast/Chunks.s.sol/$CHAIN_ID/` out for
+its record, then put the tracked file back with `git checkout -- broadcast/` before 4b (Run B on
+Base Sepolia and Run B for #106, 2026-12-11). The chain-ID check is not ceremony: `../shared/.envrc.local`
 can export `ETH_RPC_URL`, which `cast` takes as its default, and an empty `cast code` against the wrong
 chain reads exactly like a passing gate.
 
@@ -784,6 +788,48 @@ so it was restored in the checkout with `git checkout --` and 4a ran again; noth
 | 4c execute | `XH` `0xbbb62ea955361d87551017d0b787a26734f1488364b81857dbead96281c23a2b`, block 70,490,938, sent by `WRITER` with this file's block: `EQ` 103,645, limit sent 134,738 (`EQ` × 1.3), `gasUsed` 90,208. `queued(DIGEST)` reads 0 |
 | 4d | `upload-verify`: `App` serves this page and this widget. `chain-doc`: `inflated sha256` `a41dc02cc119afcbd8627da5b84e8778387cd6a051f84d28ee5bd6271646c760` and `widget sha256` `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`, each equal to the build's; the inflated page's footer reads `b146e8e` |
 
+### Run B for #106 on Sepolia (11155111)
+
+Run B from a detached checkout of `15f1569`, #106's merge commit, through
+`ethereum-sepolia-rpc.publicnode.com`, `WRITER` `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d`,
+`GAS_CEILING` 500,000,000 wei. It uploads #106 (#108). `git diff --stat b146e8e 15f1569 -- src/` is
+empty. Its first 4b stopped at `make dapp-nodev` on the tracked `write-latest.json` its own 4a had
+rewritten; the file was copied out for this record, restored with `git checkout -- broadcast/`, and
+4b ran again (step 1's 1a note, corrected in this record). Nothing had been proposed.
+
+| step | record |
+|:--|:--|
+| 1a | commit `15f156978fde35faf85ddcb97434b07b2647ba33`, node v24.12.0, forge 1.7.1-dev; 2026-12-11T22:12Z |
+| 1f | the same four addresses as Run A's |
+| 4a | `make dapp-nodev`: page 198,780 bytes, 62,372 gzipped, `app/dist/index.html` sha256 `bfc32188b5eff6b98382f3968623f980eabf5cfa7bad03c3e72bafe51cb0ddec`; widget 10,017 bytes, sha256 `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`; footer `15f1569`. Chunks `E`/`B`: 37,621,185 / 5,243,360 (7.18), 37,621,439 / 5,243,612 (7.17), 22,613,809 / 3,161,198 (7.15), widget 15,825,952 / 2,219,755 (7.13); multiplier 1436 |
+| 4a writes | blocks 12,318,345 to 12,318,349: `0xe2e7d77ddbe0981a542e05e31e466fe61ad450d39276bab789de23dbb74359ff` `gasUsed` 37,323,797, limit 75,294,663; `0xdf0258eb4451df4d2d3e385976119cdfa2b67af26ee8afe820c58516742c4a97` 37,324,049, 75,298,282; `0x69b739a4f225b5d8ba987286c68246a81728c0fa8c8c758b9cab97bf375c0dda` 22,434,589, 45,394,817; `0x858f8baee0cf05b14bbe5d80fb07f75a6c4b33f907c0d9b01662b2197001f20c` 15,700,180, 31,875,696 |
+| 4a pointers | `POINTERS` `0xd6875A01614dD5e6A07481FB43700Bc94E33a34c,0xa7C6238Aa5C88f48881898D89ae5D05c4bAFF66b,0xd1aeD30c9B1CdF62E7bF4232f77a532083D700AA`; `WIDGET_POINTERS` `0x62ABFA5F2cA626DDEc815ddf88bA99CCfE4F68d1` |
+| 4b | `make upload-calldata`: the chunks read back as this build's, byte for byte, and both setters accepted in a simulation from the vault |
+| 4c propose | `VNONCE` 24, `DIGEST` `0xb4f57b0ec46334210ec70fa3f3060f8a4cb83e713c02ce3ea59a1826bc086319`, `BATCH` `cast keccak` `0xec05859fd90d16a7fadb98393b906f9982f105a5883469a5c35a5ced3385b0fa`; proposed through the multisig app's API by owner `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d` after its own 4b, which carries that owner's signature, one of the two `threshold()` needs (proposal `87ff5ef8-83db-46d7-b1e8-0b69a20f1486`) |
+| 4c submit | signed by a second owner and submitted from the multisig app: `QH` `0x6beb25a45e861f3d04299130cd936ba1b2376cc66018635f084217831a8697c0`, block 12,318,529, from `0x357836fFcB45307FA7ff2A574F505753c961902B` through the app's contract `0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3`, `gasUsed` 345,915. `queued(DIGEST)` read `ETA` 1797030456 and `nonce()` 25, so what was queued is this digest's call |
+| 4c execute | `XH` `0x5ed75a799b7e8a78b51b885057582cf2d295118b78aafba49a8a74a2fd204252`, block 12,318,604, sent by `WRITER` with this file's block: `EQ` 153,669, limit sent 199,769 (`EQ` × 1.3), `gasUsed` 118,237. `queued(DIGEST)` reads 0 |
+| 4d | `upload-verify`: `App` serves this page and this widget. `chain-doc`: `inflated sha256` `bfc32188b5eff6b98382f3968623f980eabf5cfa7bad03c3e72bafe51cb0ddec` and `widget sha256` `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`, each equal to the build's; the inflated page's footer reads `15f1569` |
+| from the page | through `drop.dnzn.dev/`, footer `15f1569`, a two-row `add` of Ξ0.0001 each on the owner's drop `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9`: `0x196f2731bfa8d33fe040d1ffbc13a5399e11eb9f4e1555df26fb0a626f314cfb`, block 12,318,616, declared 802,340 (the endpoint's estimate plus a tenth), `gasUsed` 715,704 |
+
+### Run B for #106 on Base Sepolia (84532)
+
+Run B from the same checkout of `15f1569`, through `base-sepolia-rpc.publicnode.com`, the same
+`WRITER`, `GAS_CEILING` 100,000,000 wei, with the tracked file restored after 4a's writes as the
+corrected 1a note says.
+
+| step | record |
+|:--|:--|
+| 1a | commit `15f156978fde35faf85ddcb97434b07b2647ba33`, node v24.12.0, forge 1.7.1-dev; 2026-12-11T22:14Z |
+| 1f | the same four addresses as Run A's |
+| 4a | `make dapp-nodev`: page 198,778 bytes, 62,369 gzipped, `app/dist/index.html` sha256 `e7e6d9c156b4ea09ab5b10c26ab95c8c695a8d38bd0a0c4d3acda2c534f8c101`; widget 10,017 bytes, sha256 `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`; footer `15f1569`. Chunks `E`/`B`: 5,286,118 / 5,243,336 (1.01), 5,286,263 / 5,243,480 (1.01), 3,186,705 / 3,160,454 (1.01), widget 2,238,540 / 2,219,755 (1.01); multiplier 202 |
+| 4a writes | blocks 70,527,201 to 70,527,207: `0xfdf8160d4c9b3edc78c31e965ef655ef3f793927cc1a67e3d02492899b3284c6` `gasUsed` 5,243,337, limit 10,591,540; `0x0d7ca02eb49a9aae1c60daeb4729f0a09a566f56ba9b3eb375bc52e931161097` 5,243,481, 10,591,831; `0x3cb1e556dd5581dd5d04f5229483f5f484a7252dc379c02850474065fb00e886` 3,160,455, 6,384,119; `0xa6f61513fddb249e047549a7f8efe103abecf1640c948f46ddb3b7ac9ea46be3` 2,219,756, 4,483,907 |
+| 4a pointers | `POINTERS` `0xAEa22A67e7232f7cAb5F71c20e45d08b3F88C4Eb,0xfC6afEBbAa959Bc4c02baE8e9038f81182C9C835,0xC35078ECab850FC2E14fe8935A177A4B39c277ba`; `WIDGET_POINTERS` `0x24Bb503702227B614ac4d36369FE6eA0661C9a86` |
+| 4b | `make upload-calldata`: the chunks read back as this build's, byte for byte, and both setters accepted in a simulation from the vault |
+| 4c propose | `VNONCE` 26, `DIGEST` `0x99de6ef61aa8eb592ad95cd09dfca0b8bcf52ff9582881083a30c22ff52d2462`, `BATCH` `cast keccak` `0x3664747c09267ad526a58f6850538f62c75da15ef5054f0c40e1382a426954f1`; proposed through the multisig app's API by owner `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d` after its own 4b, which carries that owner's signature, one of the two `threshold()` needs (proposal `5f21c248-ffec-4b7f-9aa5-1aba1d3ea536`) |
+| 4c submit | signed by a second owner and submitted from the multisig app: `QH` `0x149e2b12b13968247eeb6de805e4c554db3f8f8641a3a312052bab60b1aa2020`, block 70,538,289, from `0xB42F812A44c22cc6b861478900401ee759EbEAD6` through the app's contract `0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3`, `gasUsed` 270,610. `queued(DIGEST)` read `ETA` 1797030426 and `nonce()` 27, so what was queued is this digest's call |
+| 4c execute | `XH` `0x8957ed382ac430940a230fbf537da89476773141ac13fd751ece34a3bb3ffc6f`, block 70,542,900, sent by `WRITER` with this file's block: `EQ` 103,645, limit sent 134,738 (`EQ` × 1.3), `gasUsed` 90,208. `queued(DIGEST)` reads 0 |
+| 4d | `upload-verify`: `App` serves this page and this widget. `chain-doc`: `inflated sha256` `e7e6d9c156b4ea09ab5b10c26ab95c8c695a8d38bd0a0c4d3acda2c534f8c101` and `widget sha256` `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`, each equal to the build's; the inflated page's footer reads `15f1569` |
+
 ## Uploads
 
 Filled by M04: one row per upload, Run A's step 4 included, per chain, with its commit, its two
@@ -813,6 +859,8 @@ path, so it is the check a gateway cannot answer for.
 | Base Sepolia (84532) | `2989446` | `f528ca07179b877b8a64049ac2427d11b3e2a905d1b4321dae5bd3cce759b884` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` | `0x1023B0c3191F19a92a937f5A37A935E53efbc502,0xf0543Be66EcDA90F698e7Fb8290aEB25F6D4DE5C,0x8b1b7645DdcA929aff7Bc8fe79666EdE9CB1f4F0` / `0x79A56143500Cf756Add1C85270282C190642818F` | `0x74ef8c433c637676bc8cc4cdfb0cd466fa4f9cf7d35c29a9c85e223f3182a8be` |
 | Sepolia (11155111) | `b146e8e`, Run B for #98, #101 and #103 | `293cce164bdf6907a101fa0d0464aa15b7f47f22d7faafe40cd9d052f28a1844` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` | `0x188F7Fc7847BCeD091A7f78CA3c6F0988Ed1317e,0xCa0240314c91cBfCA301432FF56F45a360e2e4B0,0x90f3241b738394Fbf515C87A0FE77b687c4a8782` / `0x012f9ed662c118e4062A0DFeb3CB390E27F7bF17` | `0xab46a1e1cbd23abdffe379055c9cf781324cd76b3d8a0d8dc9e48e43c5fb1a2c` |
 | Base Sepolia (84532) | `b146e8e`, Run B for #98, #101 and #103 | `a41dc02cc119afcbd8627da5b84e8778387cd6a051f84d28ee5bd6271646c760` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` | `0x57442fc4312a59832Ddc7bfd4c257FF32e0FaA95,0x3503aD5A42F25d7bc8b86be2C5243F46bd635Fd8,0xf75E5816402B60e813c2f9B881e8Bc3B4c16a237` / `0x64bC1B49473067A376B6cB2f7432Dd28222b5a10` | `0xbbb62ea955361d87551017d0b787a26734f1488364b81857dbead96281c23a2b` |
+| Sepolia (11155111) | `15f1569`, Run B for #106 | `bfc32188b5eff6b98382f3968623f980eabf5cfa7bad03c3e72bafe51cb0ddec` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` | `0xd6875A01614dD5e6A07481FB43700Bc94E33a34c,0xa7C6238Aa5C88f48881898D89ae5D05c4bAFF66b,0xd1aeD30c9B1CdF62E7bF4232f77a532083D700AA` / `0x62ABFA5F2cA626DDEc815ddf88bA99CCfE4F68d1` | `0x5ed75a799b7e8a78b51b885057582cf2d295118b78aafba49a8a74a2fd204252` |
+| Base Sepolia (84532) | `15f1569`, Run B for #106 | `e7e6d9c156b4ea09ab5b10c26ab95c8c695a8d38bd0a0c4d3acda2c534f8c101` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` | `0xAEa22A67e7232f7cAb5F71c20e45d08b3F88C4Eb,0xfC6afEBbAa959Bc4c02baE8e9038f81182C9C835,0xC35078ECab850FC2E14fe8935A177A4B39c277ba` / `0x24Bb503702227B614ac4d36369FE6eA0661C9a86` | `0x8957ed382ac430940a230fbf537da89476773141ac13fd751ece34a3bb3ffc6f` |
 
 ## Rehearsed on anvil
 
