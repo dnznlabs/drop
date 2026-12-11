@@ -713,6 +713,9 @@ untracked files, so a second chain cannot run from the first chain's checkout as
 | 4c submit | `VNONCE` 24, `DIGEST` `0xa1aa3e722d6415e057fca5b1f35686058f091878882d80e6edd47431c13efad9`; proposed and signed by two owners in the multisig app, which submitted it directly to the vault: `QH` `0x15ae39f2e99a51e65bb75b911c43d88bee26a7b2acba2872315b795de712831f`, block 70,249,664, from owner `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d`, `gasUsed` 72,101; its queue event names `DIGEST`, and `nonce()` read 25 |
 | 4c execute | `XH` `0x74ef8c433c637676bc8cc4cdfb0cd466fa4f9cf7d35c29a9c85e223f3182a8be`, block 70,254,361, sent by owner `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d` from the multisig app: `gasUsed` 217,132 at a limit of 231,130, 6% over, where this file sends the estimate plus 30%. `queued(DIGEST)` reads 0 |
 | 4d | `upload-verify`: `App` serves this page and this widget. `chain-doc`: `inflated sha256` `f528ca07179b877b8a64049ac2427d11b3e2a905d1b4321dae5bd3cce759b884` and `widget sha256` `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`, each equal to the build's |
+| 5 Etherscan | submitted and `Pass - Verified` by this run, all three, on Basescan: [DropFactory](https://sepolia.basescan.org/address/0x00d767f0555d73105703afc65f3ac15edfc570c0#code), [Drop](https://sepolia.basescan.org/address/0x0b63f03853535bf026407b74ec62b580cc35f5a1#code), [App](https://sepolia.basescan.org/address/0x00a39330a4bc65ab9c86267daa595af4c88e66af#code); `getsourcecode` names `DropFactory`, `Drop` and `App` |
+| 5 Sourcify | `Drop` submitted by this run; `DropFactory` and `App` answered `is already verified`, verified before this run's submission reached them and not by it; `match` `exact_match` for each of the three |
+| 5 OpenChain | 2026-12-11: 0 `Imported:`, 86 `Duplicated:` |
 
 ## Uploads
 
