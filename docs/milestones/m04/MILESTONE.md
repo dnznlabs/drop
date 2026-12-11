@@ -211,6 +211,7 @@ Also his:
 
 - **The Creator key's backup, confirmed before step 6 runs anywhere**, recorded as the fact, the
   date and the channel. Where `rake` already holds that record for the same key, its date is cited.
+  *Confirmed:* a paper backup, three copies, each in a safe; Denizen, 2026-12-10, in session.
 - **An Etherscan API key** in the environment for step 5, never committed.
 - **The DNS record and the Pages settings** for D1, both admin-only.
 - **Signing rounds.** Two signatures and a 900-second wait each: one `batch` per chain for the
@@ -280,9 +281,10 @@ In the order they close. Each needs a go line here, dated, before its first tran
    factory, never a fix. *Go:* Denizen, 2026-12-10.
 2. **`App`'s first broadcast.** Its address holds the Ops vault and `v1.0` inside its init code
    (decisions 39 and 41). *Go:* with door 1.
-3. **Publishing the source** to Etherscan and Sourcify (D5). It cannot be withdrawn. *Go:* —
+3. **Publishing the source** to Etherscan and Sourcify (D5). It cannot be withdrawn. *Go:* Denizen, 2026-12-10.
 4. **Step 6 on each chain.** The Creator key places `0xbFc7060a…E7209E3` once per chain, with D4's
-   asset fixed at `create`; that address on that chain is never anything else. *Go:* —
+   asset fixed at `create`; that address on that chain is never anything else. *Go:* Denizen,
+   2026-12-10.
 5. **The gateway's first deploy.** Reversible in itself, and listed because it is the first time a
    name of ours serves the page to anyone who has the link. *Go:* —
 
