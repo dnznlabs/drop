@@ -705,6 +705,7 @@ untracked files, so a second chain cannot run from the first chain's checkout as
 | 1h gate | `WRITER_GAS` 24,751,870; `WRITER` 0.02 ETH, `CREATOR` 0.019997217637999654 ETH |
 | 1i | the same four owners; `threshold()` 2 of 4, `delay()` 900, `nonce()` 24 |
 | 2 | hash `0x9fddef40a7e47a06d619cd75420a209a7e1084af43e5fadd21bf6d7685b114c8`, block 70,245,484, from `WRITER`; `gasUsed` 1,977,951, limit sent 4,035,018 (2.01 × `E`); `FACTORY` with code, `implementation()` `IMPL`, `IMPL` with code |
+| 3 | hash `0xc4e36282567425c7613885ec1a7bec7b82ba4cdceb05040b3a91b450eb45c9d8`, block 70,246,669, from `WRITER`; `gasUsed` 1,568,671, limit sent 3,200,087 (2.01 × `E`); `APP`'s code equal to `forge inspect App deployedBytecode`; `owner()` the Ops vault, `version()` `"v1.0"`, `locked()` `false` |
 
 ## Uploads
 
