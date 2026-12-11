@@ -48,8 +48,10 @@ still hold. `git diff --stat 09a654c 03f556f -- src foundry.toml scripts app` is
      fix, and `SECURITY.md` § Close-out — disposition is updated in the same PR.
    - *#66, the half no testnet can show.* `test/model.test.mjs` asserts a property, not a figure:
      for every verb and every block gas limit, the gas limit the page declares for a cap-sized
-     batch is at most 16,777,216. The test names the margin it assumes and where the page applies
-     it. Today `Model.batchCap` answers 239 `add` rows at any limit from 33,554,432 up (measured at
+     batch is at most 16,777,216. The page declares none today: `app/src/wallet.js`'s `send` passes
+     no `gas`, so the wallet sets the limit and no test can bound it. The fix is one of #66's two,
+     chosen in the PR: the page sends `gas` on a batch, or the cap's ceiling becomes a stated
+     fraction of 16,777,216. The test pins whichever it is and names the margin it assumes. Today `Model.batchCap` answers 239 `add` rows at any limit from 33,554,432 up (measured at
      120,000,000 and 199,804,689, the two testnets' limits), which #66 puts at 16,887,316 declared
      on its own measured ratio, before a wallet's margin. This is pinned in a test because **Sepolia
      does not enforce that ceiling**: its block 12,310,850 holds transactions declaring 50,000,000
@@ -76,6 +78,11 @@ still hold. `git diff --stat 09a654c 03f556f -- src foundry.toml scripts app` is
      asks about seven times the simulation, which is how `rake`'s first Sepolia create failed.
      Step 1 reads `cast estimate` per create on the chain being deployed, each send carries a limit
      derived from that reading, and step 1h's gate uses the same readings instead of `WRITER_GAS`.
+     `CREATOR_GAS` has no reading until the factory exists, so step 6 re-reads it with
+     `cast estimate` after step 2 and gates on that. What makes Sepolia price a create this way is
+     not established here. Step 1 records it, and Phase 5's list for M05 says whether any M05 chain
+     both prices creation so and enforces 16,777,216: there a 24,000-byte chunk at 37,621,209
+     cannot be sent, and the factory at 14,165,927 fits only without step 1h's quarter.
    - *Both verifiers.* Step 5 names Etherscan alone (`grep -ci sourcify RUNBOOK.md` → 0). It gains
      Sourcify, a read-back from each verifier's own API with the expected answer beside it, and
      `cast upload-signature` for the clones, which no verifier reports as verified.
@@ -111,7 +118,8 @@ still hold. `git diff --stat 09a654c 03f556f -- src foundry.toml scripts app` is
    visitor is promised about the bytes they run, as D2 rules it; the same sentence is in `README.md`
    and `#/docs` wherever the page's URL is given; `RUNBOOK.md` § Uploads carries each upload's
    `html()` and `widget()` sha256 per chain, with the command a visitor runs to compare. FE-15's
-   CSP is in the same PR or has its reason there. R-26's row no longer reads `accepted → M04`.
+   CSP is in the same PR or has its reason there. CF-1's row, which is R-26's
+   in the close-out, no longer reads `accepted → M04`.
 8. **The caps hold against the public endpoints, and #66 closes.** For each chain, in
    `docs/REFERENCE.md` § Gas: the block gas limit; `cast estimate` from the owner of a funded drop
    for one cap-sized `add`, `set` and `revoke` through the page's `PUBLIC_RPC`, the rows `set` and
@@ -180,7 +188,7 @@ needing it starts. **D3 and D5 have none**: each is a door, and it waits.
 
 | # | Question | Options, with cost | Recommendation and default |
 |:--|:---------|:-------------------|:---------------------------|
-| **D1** | Which gateway does criterion 6 name? | (a) `drop.dnzn.dev` through `gw44`, deployed from this repository by the workflow `rake` calls: costs a DNS record, the Pages settings and one workflow file, and is the address `app/src/model.js` already compiles in as `GATEWAY_HOME`. (b) w3link alone: costs nothing and fails on Sepolia today, where it answers 400. (c) a throwaway test hostname: works, and leaves the page's own chain links pointing at a host that does not exist. | **(a).** Default (a); blocks criterion 6. The organisation's plan reads `team` and this repository's `has_pages` reads `false`; that a private repository can publish Pages on that plan is GitHub's plan table, not tested here |
+| **D1** | Which gateway does criterion 6 name? | (a) `drop.dnzn.dev` through `gw44`, deployed from this repository by the workflow `rake` calls: costs a DNS record, the Pages settings and one workflow file, and is the address `app/src/model.js` already compiles in as `GATEWAY_HOME`. (b) w3link alone: costs nothing and fails on Sepolia today, where it answers 400. (c) a throwaway test hostname: works, and leaves the page's own chain links pointing at a host that does not exist. | **(a).** Default (a), which stands only once he has set the DNS record and the Pages settings; blocks criterion 6. The organisation's plan reads `team` and this repository's `has_pages` reads `false`; that a private repository can publish Pages on that plan is GitHub's plan table, not tested here |
 | **D2** | What does M04 promise a visitor about the bytes a gateway serves (#88)? | (a) the boundary `rake` decision 53 drew, stated here in Drop's own words: the gateway a visitor chose is who they trust; `drop.dnzn.dev` is static files that inject nothing, built by a pinned workflow; each upload's sha256 is published so anyone can compare; a native client or a self-run gateway is the authenticated path. Costs three paragraphs and a table. (b) the same plus a CSP carried in the document itself (FE-15): narrows what an injected script can reach where the gateway leaves the bytes alone, and costs a build change and a re-test of every inline script. (c) stop publishing hosted gateway URLs: most visitors then cannot open the page. | **(b) if the CSP fits without restructuring the bundle, otherwise (a) with the reason recorded.** Default (a); blocks criterion 7 and the first publication of the URL |
 | **D3** | Are the address family and its owner final? Asked again, as M03's D3 and D4 require. | The prefixes `0x00d7…` and `0x00a3…` (decision 38), the Ops vault as `App`'s owner and `v1.0` (39, 41), and `…0001` for DNZN's drop (40). Free to change until the factory's first broadcast: a re-mine and a rehearsal. Afterwards a change is a second address family on every chain. | **Keep all four.** **No default**: the first broadcast waits for the word |
 | **D4** | What does step 6 create on the testnets, and which token does the ERC-20 drop hold? | *The drop:* (a) `DNZN // TESTNET DROP`, ETH, no deadline, not strict: reads as a test on an explorer and lets the vault-owner controls be exercised. (b) the anvil rehearsal's placeholder: a nonsense name at DNZN's address on two public chains. *The token:* (a) a 6-decimal faucet token already on Sepolia, its address read from the issuer on the day: exercises a real token's decimals and return values. (b) the repository's own mock, deployed by the writer key: no dependency, and only as real as we made it. | **Drop (a), token (a).** Default drop (a), token (b); blocks step 6 and criterion 9 |
