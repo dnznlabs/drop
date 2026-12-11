@@ -106,7 +106,7 @@ accepted row in `1ee3e9a`, each with its node test; the browser steps are still 
 | R-23 | Low | `rejected` | The wallet signs from the account it shows; a send from another account is the wallet's to show, and the preflight's `from` is the page's account |
 | R-24 | Low | `rejected` | Decided (AGENTS.md § The dapp): an idle dev chain is behind the wall clock and a moved one ahead, and the contract judges by `block.timestamp`; on a public chain the two agree within a block |
 | R-25 | Low (unverified) | `none needed` | `_amount` refuses anything wider than `uint128` with `BadEntry`, and the preflight shows it as a sentence (`test_badEntry`) |
-| R-26 | Info | `none needed` | A limit of the hosting model, stated in § Threat model: a gateway that alters the bytes can serve any document. Authenticating what a gateway serves is M04's gateway work |
+| R-26 | Info | `none needed` | A limit of the hosting model: a gateway that alters the bytes can serve any document. What a visitor is promised instead is § Threat model § What a visitor is promised (decision 45) |
 
 ---
 
@@ -145,7 +145,7 @@ earlier finding under a new number, or a new one held for the reason given.
 | FE-12 | Low | `none needed` | Needs a lying endpoint; it misinforms the operators line and moves nothing, since a removal is a transaction the owner sends and the chain refuses or applies |
 | FE-13 | Low | `none needed` | A mismatched build fails closed at boot (R-04); `RUNBOOK.md`'s upload is checked against each signer's own build |
 | FE-14 | Low | `rejected` | The wallet's confirmation names the network it will send on |
-| FE-15 | Low | `none needed` | Needs another bug to matter; the document is served by a gateway (R-26), and a CSP is M04's gateway work |
+| FE-15 | Low | `none needed` | Needs another bug to matter; the document is served by a gateway (R-26). M04 added the CSP anyway (decision 45): § Threat model § The page's Content-Security-Policy |
 | FE-16 | Low | `rejected` | R-14, as above |
 | FE-17 | Low | `none needed` | `SUPPORT` is a fixed address with Rake's code on each chain it is set for, and a send through it goes through `tx()`'s preflight |
 | FE-18 | Info | `none needed` | Nits. Item 6 is not a disagreement: 69,043 is `add`'s execution gas per entry and 69,643 adds calldata (`docs/REFERENCE.md` § Gas) |
@@ -178,7 +178,7 @@ first upload, each with a node test that fails without it; CF-1 (R-26) is carrie
 | CO-13 | Low | `none needed` | C-7, as above |
 | CO-14 | Low | `none needed` | C-13, as above |
 | CO-15 | Low | `none needed` | `transferOwnership(owner)` clears a pending transfer by its NatSpec, the event is `OwnershipTransferStarted(owner, owner)`, and `pendingOwner()` reads zero |
-| CF-1 | Critical (conditional) | `accepted → M04` | R-26, as above; nothing authenticates what a gateway serves until M04 does. #88 |
+| CF-1 | Critical (conditional) | `accepted` | R-26, as above. Decision 45 states the boundary, publishes each upload's sha256 and adds a CSP: § Threat model § What a visitor is promised. #88 |
 | CF-2 | Medium | `rejected` | R-01's widget half and FE-8, as above; the docs route mounts the address its own URL names, under a caption that names it |
 | CF-3 | Low | `none needed` | Needs a lying page endpoint and a visitor who seeds a stranger's drop; R-26 and FE-12, as above |
 | CF-4 | Low | `none needed` | Needs control of the build inputs; FE-5 and FE-13, as above |
@@ -216,12 +216,74 @@ the suite holds.
 | **the factory's caller** | create a drop at `predict(salt)` under a salt prefixed with its own address, naming any owner, token, deadline and `strict` | reach an address another sender owns; re-init a drop | to choose a well-behaved token: fee-on-transfer and rebasing tokens are unsupported and undetected (§ Known shapes) |
 | **the token** | anything its own code does, to the drop that holds it | affect a drop holding another asset | to move exactly the amount asked, and to answer `balanceOf` honestly |
 | **`App`'s owner** (the Ops vault, decision 41) | replace the served page and widget, and `setVersion`, until `lock()`; `lock()` | change a document after `lock()`; point at a pointer with no bytes | not to serve a hostile page. `lock()` is not called at launch (decision 14) |
-| **the page's reader** | load the page from `App` through a third party's gateway, and sign what it asks | — | nothing; but they trust the gateway's bytes, which a gateway can alter or inject into, and the chain's `PUBLIC_RPC` for every read (§ Front end — disposition) |
+| **the page's reader** | load the page from `App` through a gateway, and sign what it asks | — | nothing; but they trust the gateway they chose to deliver `App`'s bytes unaltered (§ What a visitor is promised), and the chain's `PUBLIC_RPC` for every read (§ Front end — disposition) |
 
-**The page has no server behind it.** It is served from `App` by gateways we do not run, so nobody
-at this project can change what a reader is shown except `App`'s owner, through the vault, by
+**The page has no server behind it.** It is served from `App` through gateways, `drop.dnzn.dev`
+among them, none of which holds a copy of the page, so nobody at this project can change what a reader is shown except `App`'s owner, through the vault, by
 pointing at a new document. That cuts both ways: a fix is a new upload and a vault proposal, never a
 hotfix, and an upload is final once `lock()` is called.
+
+### What a visitor is promised
+
+Decision 45, closing [#88](https://github.com/dnznlabs/drop/issues/88) (CF-1, R-26). The sentence,
+as `README.md` and `#/docs` carry it wherever they give the page's address:
+
+> The gateway you open this page through is the party you trust to deliver the bytes the contract
+> holds unaltered: `drop.dnzn.dev` is static files that read the contract in your browser and add
+> nothing, each upload's sha256 is published to compare against, and a native `web3://` client or a
+> gateway you run yourself takes no gateway's word, only that of the endpoint it reads the chain
+> through.
+
+What backs each part:
+
+- **The boundary is the gateway the visitor chose.** A gateway can alter the document or inject a
+  script ahead of it, and a script that runs first owns the page: it can rewrite the page's own
+  boot check (R-04) along with everything else. No byte in `app/` moves that, so it is stated
+  rather than fixed, as `rake` decision 53 states it for `rake`.
+- **`drop.dnzn.dev` is DNZN's deployment of [gw44](https://github.com/dnznlabs/gw44)** (decision
+  44): three static files on GitHub Pages, deployed from this repository by the workflow `rake`
+  calls, pinned (M04 criterion 6). Its service worker reads `html()` from the chain in the
+  visitor's browser and serves those bytes unchanged, with response headers of its own only
+  (`frame-ancestors 'self'`, `no-store`, `nosniff`); no server of ours sees or rewrites them.
+  Trusting it is trusting that workflow, GitHub Pages and the DNS record.
+- **Each upload's sha256 is published** in `RUNBOOK.md` § Uploads, per chain, for `html()` inflated
+  and for `widget()`, with the command that reproduces it from the chain. A visitor who runs it
+  compares what the chain holds with what was published, without the gateway.
+- **The paths with no gateway in them** are a native `web3://` client, which reads `App` itself, and
+  a gateway the visitor runs, `gw44` included. Both still take the word of the RPC endpoint they read
+  the chain through for what `html()` returns, as the reader row above says; `rake` decision 53
+  removes the gateway operator from the path and nothing more.
+- **The document carries a CSP** (below). It narrows what a script that was not built into the page
+  can do; it does not authenticate the page, since a gateway that rewrites the document can rewrite
+  the policy too.
+
+### The page's Content-Security-Policy
+
+FE-15, decision 45. `app/build.mjs` writes it into every bundle that ships, as a `<meta http-equiv>`
+first in `<head>`, because `html()` returns bytes and no headers; `app/csp.mjs` says what each
+directive is for and `test/csp.test.mjs` holds its shape. `default-src 'none'`; `script-src` is the
+sha256 of each built inline script and nothing else; `connect-src` is the `PUBLIC_RPC` origins the
+page fetches; `style-src 'unsafe-inline'`, since the solvency bar's widths are `style` attributes;
+`img-src data:`; `base-uri` and `form-action` `'none'`. A dev bundle carries none.
+
+**It takes effect through `App`'s bootstrap**, measured 2026-12-10 in Chromium 158.0.8127.88
+(headless, through `playwright-core`), which is what decision 45 required before it was claimed:
+
+- `tools/csp-probe.mjs` wraps a document in the bootstrap's exact bytes (`src/App.sol` `html()`),
+  with a policy that allows one of its two scripts by hash and one `connect-src` origin. Served
+  directly and through `document.write` (gw44's no-worker path), the allowed script ran, the other
+  was refused, a `fetch` to another origin was refused, and a script added after load was refused.
+- The shipped bundle, uploaded to an anvil with `make deploy` and loaded from the `html()` the chain
+  returned, through the same bootstrap: the landing with the featured drop, a drop's page, `#/create`
+  and `#/docs#widget` with both widget forms rendered with no page error and no refusal but the
+  browser's own `favicon.ico` request; a script added after load was refused.
+
+**What it does not do.** The bootstrap runs before the policy exists, and so does any script a
+gateway puts in the outer document; the policy then bounds what such a script can reach, not
+whether it runs. Firefox and Safari are not measured here: criterion 9's desktop and phone runs are
+the first readings there, and the policy fails closed only in the sense that a browser ignoring it
+runs the page as before. A wallet's provider is injected before the swap and talks to its extension,
+not through `connect-src`, so no wallet is affected by it, which criterion 9's wallet session confirms.
 
 ---
 
