@@ -285,7 +285,12 @@ async function tx(to, sig, args, opts) {
   }
   txSay(label, 'checking the call against the chain…');
   try { await pageRead().request({ method: 'eth_call', params: [params, 'latest'] }); }
-  catch (e) { const text = txError(e); txSay(label, text, 'bad'); return { ok: false, stage: 'preflight', text }; }
+  catch (e) {
+    let text = txError(e);
+    // Running out of gas leaves no revert bytes, so under a limit the page declared, say so.
+    if (o.gas && text === 'reverted') text = `reverted with no reason, at the ${Number(o.gas).toLocaleString('en-US')} gas declared — it may have run out`;
+    txSay(label, text, 'bad'); return { ok: false, stage: 'preflight', text };
+  }
   let hash;
   try { hash = await Wallet.send(params); }
   catch (e) { const text = txError(e); txSay(label, text, 'bad'); return { ok: false, stage: 'send', text }; }
@@ -334,6 +339,31 @@ async function copyCalldata(data, to, slot) {
   ta.focus(); ta.select();
 }
 
+/* One batch of `cols` from row `at`, sized to this chain (#66): `{ n, gas }` for the first `n` rows,
+   which declare `gas`, the endpoint's estimate plus a tenth; or `{ err }`. An endpoint refuses to
+   estimate a batch over what one transaction may carry, as an empty revert or as out of gas
+   (`Model.isOverGas`), so on either the size is found from the estimates for one and two rows. */
+async function sizeBatch(from, to, sig, cols, at, n) {
+  const est = k => pageRead().request({ method: 'eth_estimateGas', params: [{ from, to, data: Eth.enc(sig, cols.map(c => c.slice(at, at + k))) }] });
+  const max = cols[0].length - at;
+  for (let tries = 0; tries < 8; tries++) {
+    let e;
+    try { e = await est(n); }
+    catch (x) {
+      if (!Model.isOverGas(x)) return { err: txError(x) };
+      if (n === 1) return { err: `one entry needs more gas than one transaction may declare on ${esc(cname(CFG.chainId))}` };
+      try { const one = await est(1); n = Math.max(1, Math.min(n - 1, max, Model.fitFromTwo(one, max > 1 ? await est(2) : one, S.gasLimit))); }
+      catch (y) { return { err: txError(y) }; }
+      continue;
+    }
+    const fit = Model.fitBatch(n, e, S.gasLimit);
+    if (fit.gas) return { n, gas: fit.gas };
+    if (!fit.n) return { err: `one entry needs more gas than one transaction may declare on ${esc(cname(CFG.chainId))}` };
+    n = fit.n;
+  }
+  return { err: 'could not size the batch to this chain' };
+}
+
 /* Rake 898–961. `wctl` is an owner write: in the vault view it copies calldata instead of sending.
    `sctl` is anyone's. `data-cd`, not Rake's `data-copy`, because this page's `.cp` icons already use
    that attribute for an address. A `w` with `batches` sends one transaction per batch, in order,
@@ -371,13 +401,22 @@ function bindWrites(reload) {
       all().forEach(x => { x.disabled = true; });
       let ok = true;
       if (w.batches) {
-        for (let i = 0; i < r.args.length; i++) {
-          const n = r.args.length, label = n > 1 ? `${w.label} · batch ${i + 1} of ${n}` : w.label;
-          /* The page declares a batch's gas, never the wallet (#66): EIP-7825 refuses a declared
-             limit over 2²⁴, and only a limit the page chose is one `batchCap` can keep under it. */
-          const gas = Model.batchGas(r.args[i][0].length, w.sig.slice(0, w.sig.indexOf('(')));
-          const t = await tx(w.to, w.sig, r.args[i], { label, gas });
-          if (!t.ok) { ok = false; if (i) txSay(label, `${S.txLine.replace(/^<div[^>]*>|<\/div>$/g, '')} · batches 1–${i} landed`, 'bad'); break; }
+        /* The planned batches are a first split only (#66): each is estimated by this chain before it
+           is sent, declared at that plus a tenth, and split further when that is over half the block
+           or 2²⁴ (`Model.fitBatch`), since a chain can price an entry far above the model. */
+        const cols = r.args[0].map((_, j) => r.args.flatMap(x => x[j])), total = cols[0].length;
+        let at = 0, size = r.args[0][0].length, i = 0;
+        while (at < total) {
+          const fit = await sizeBatch(Wallet.acc(), w.to, w.sig, cols, at, Math.min(size, total - at));
+          const n = fit.n || 1;
+          if (fit.gas) size = Math.min(size, n);
+          const label = i > 0 || n < total ? `${w.label} · batch ${i + 1} of ${i + 1 + Math.ceil((total - at - n) / size)}` : w.label;
+          const args = cols.map(c => c.slice(at, at + n));
+          if (fit.gas && (await tx(w.to, w.sig, args, { label, gas: fit.gas })).ok) { at += n; i++; continue; }
+          if (!fit.gas) txSay(label, fit.err, 'bad');
+          ok = false;
+          if (i) txSay(label, `${S.txLine.replace(/^<div[^>]*>|<\/div>$/g, '')} · batches 1–${i} landed`, 'bad');
+          break;
         }
       } else ok = (await tx(w.to, w.sig, r.args, { value: r.value, label: w.label })).ok;
       if (ok || w.batches) reload(w, ok); else all().forEach(x => { x.disabled = false; });
@@ -385,12 +424,19 @@ function bindWrites(reload) {
     if (WRITES.get(b.dataset.send)?.hold) holdToFire(b, fire); else b.onclick = fire;
   });
   V.querySelectorAll('[data-cd]').forEach(b => {
-    b.onclick = () => {
+    b.onclick = async () => {
       const w = WRITES.get(b.dataset.cd);
       if (!w) return;
       const r = read(w);
       if (!r || !r.args) return;
-      copyCalldata(Eth.enc(w.sig, w.batches ? r.args[0] : r.args), w.to, document.getElementById('txs'));
+      const data = Eth.enc(w.sig, w.batches ? r.args[0] : r.args), slot = document.getElementById('txs');
+      if (!w.batches) { copyCalldata(data, w.to, slot); return; }
+      /* The vault sends this as one transaction, so it is sized from the vault (#66): a list over
+         what one transaction may declare is refused with the count that fits. A list the chain
+         refuses for another reason copies anyway, as before, since the vault may act first. */
+      const fit = await sizeBatch(S.drop.snap.owner, w.to, w.sig, r.args[0], 0, r.args[0][0].length);
+      if (fit.gas && fit.n < r.args[0][0].length) { slot.innerHTML = `<div class="status bad">${w.label} · one transaction on ${esc(cname(CFG.chainId))} carries at most about ${fit.n} lines here — paste fewer</div>`; return; }
+      copyCalldata(data, w.to, slot);
     };
   });
 }
@@ -704,7 +750,8 @@ async function load() {
   if (!code || code === '0x' || !same(impl, CFG.impl)) throw new Error(`${short(CFG.factory)} on ${cname(CFG.chainId)} is not this build's DropFactory`);
   S.featured = predictLocal(CFG.featuredSalt);
   /* One cap per verb: each has its own measured cost per entry (`docs/REFERENCE.md` § Gas). */
-  S.cap = Object.fromEntries(['add', 'set', 'revoke'].map(v => [v, Model.batchCap(BigInt(blk.gasLimit), v)]));
+  S.gasLimit = BigInt(blk.gasLimit);
+  S.cap = Object.fromEntries(['add', 'set', 'revoke'].map(v => [v, Model.batchCap(S.gasLimit, v)]));
   S.blockTime = parseInt(blk.timestamp, 16);
   S.loaded = true;
 }
@@ -1880,7 +1927,7 @@ function addHTML(d) {
   const short_ = st.need > s.surplus ? st.need - s.surplus : 0n;
   const vaultMany = VIEW === 'vault' && n > 1;
   const rows = st.rows.length ? `<div class="erows">${st.rows.map((r, i) => `<div class="prow${r.bad ? ' bad' : r.dup ? ' dup' : ''}"><span>${isAddr(r.addr) ? ext('address', r.addr, short(r.addr)) : esc(r.addr || '—')}${r.bad ? ` <span class="dim">· ${esc(r.bad)}</span>` : r.dup ? ' · listed twice in this paste' : r.exists ? ' <span class="dim">· already listed</span>' : ''}</span><span class="n">${r.amount > 0n ? esc(amt(d, r.amount)) : '—'}</span><button class="rm" data-rm="${i}" aria-label="remove line">×</button></div>`).join('')}</div>` : '';
-  const cap = clean.length ? `<div class="help">${clean.length} entr${clean.length === 1 ? 'y' : 'ies'} in ${n} batch${n === 1 ? '' : 'es'} of at most ${S.cap.add} — the cap is derived from the chain's block gas limit and M01's per-entry measurement, an estimate until measured against a public RPC (M04)</div>` : '';
+  const cap = clean.length ? `<div class="help">${clean.length} entr${clean.length === 1 ? 'y' : 'ies'} in ${n} batch${n === 1 ? '' : 'es'} of at most ${S.cap.add} — each is checked against this chain's gas estimate before it is sent, and split again if it would not fit</div>` : '';
   return field('recipients', `<textarea id="a-text" class="paste" rows="6" aria-label="recipients" placeholder="0x… ${d.snap.token === ZERO ? '0.005' : '120'}&#10;0x… ${d.snap.token === ZERO ? '0.01' : '80'}">${esc(ED.text)}</textarea>`, `Paste from a sheet. Amounts in ${esc(unitWord(d))}. ${NAME_GATE[0].toUpperCase() + NAME_GATE.slice(1)}.`)
     + rows
     + `<div class="solv"><div><div class="k">to allocate</div><b>${esc(amt(d, st.need))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b>${short_ ? ` <span class="status warn">· ${esc(amt(d, short_))} short</span>` : ''}</div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.need))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
@@ -1914,7 +1961,7 @@ function setHTML(d) {
   return paste('s-text', 'stext', 'rows to change', `0x… ${eg[0]}&#10;0x… ${eg[1]}`, `Paste from a sheet. Each amount, in ${esc(unitWord(d))}, is the entry's new total, counting what it has already claimed.`)
     + prows(st.rows, r => (r.was == null ? '' : `total now ${amt(d, r.was)}` + (r.claimed > 0n ? ` · ${amt(d, r.claimed)} claimed · ${amt(d, r.due)} claimable after` : '')), r => (r.amount > 0n ? esc(amt(d, r.amount)) : '—'))
     + `<div class="solv"><div><div class="k">net change</div><b>${st.net ? sign : ''}${esc(amt(d, abs))}</b></div><div><div class="k">surplus</div><b>${esc(amt(d, s.surplus))}</b></div><div><div class="k">after</div><b>${esc(amt(d, s.allocated + st.net))}</b> <span class="dim">allocated of ${esc(amt(d, s.funded))}</span></div></div>`
-    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap.set} — the cap is derived from the chain's block gas limit and the measured cost of one change, an estimate until measured against a public RPC (M04)</div>` : '')
+    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap.set} — each is checked against this chain's gas estimate before it is sent, and split again if it would not fit</div>` : '')
     + `<div class="acts">${wctl('set', `Set (${n} transaction${n === 1 ? '' : 's'})`, { to: d.addr, sig: 'set(address[],uint256[])', label: 'set', locked: !st.ok || many, batches: fresh('stext', order), done: ok => { if (ok) ED.stext = ''; } })}`
     + `<span class="status${st.ok && !many ? '' : ' ' + (many ? 'bad' : st.cls)}" id="a-why">${esc(many ? `a vault submits one transaction at a time — paste at most ${S.cap.set} lines` : st.why)}</span></div>`;
 }
@@ -1923,7 +1970,7 @@ function revokeHTML(d) {
   const n = Math.max(1, Model.chunk(st.rows, S.cap.revoke).length), many = VIEW === 'vault' && n > 1;
   return paste('r-text', 'rtext', 'entries to revoke', '0x…&#10;0x…', 'Paste from a sheet. Anything after the address is ignored.')
     + prows(st.rows, () => '', r => (r.amount > 0n ? esc(amt(d, r.amount)) : '—'))
-    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap.revoke} — the cap is derived from the chain's block gas limit and the measured cost of one revocation, an estimate until measured against a public RPC (M04)</div>` : '')
+    + (n > 1 ? `<div class="help">${st.rows.length} entries in ${n} batches of at most ${S.cap.revoke} — each is checked against this chain's gas estimate before it is sent, and split again if it would not fit</div>` : '')
     + `<div class="acts">${wctl('revoke', `Revoke (${n} transaction${n === 1 ? '' : 's'})`, {
       to: d.addr, sig: 'revoke(address[])', label: 'revoke', sec: true, locked: !st.ok || many,
       batches: fresh('rtext', () => Model.chunk(st.rows.map(r => r.addr), S.cap.revoke).map(c => [c])),
@@ -2389,8 +2436,8 @@ function docs() {
 
   <h2 id="s-list">Listing recipients</h2>
   <p><code>add</code> takes a list of addresses and a list of amounts and lists each address once. It is refused if any address is already listed, any amount is zero, or the drop cannot cover the total. An address has one entry, so a line pasted twice is refused, not added together. The paste editor on a drop's page applies the same checks, in the same order, before any transaction is sent.</p>
-  <p>Each new entry costs about 69,043 gas, so two hundred recipients cost about 13.9 million. A drop has no limit on recipients, but one transaction can list only so many. This page splits a longer list into several transactions, sent in sequence and stopping at the first that fails. Each holds <code class="brk">floor((min(gasLimit / 2, 15,252,014) − 66,000) / 69,643)</code> entries, which is 214 per transaction at a block gas limit of thirty million. The figure is an estimate until it is measured on each chain.</p>
-  <p>Changes and revocations are split the same way. A change is counted at about 32,516 gas, its costliest case, which is re-opening a revoked entry. A revocation costs about 31,832. That is 459 and 469 per transaction at thirty million. One transaction may declare at most 16,777,216 gas, and this page declares each batch's limit at the estimate plus a tenth, so above a block gas limit of 30,504,028 the sizes stop growing, at 218, 467 and 477.</p>
+  <p>Each new entry costs about 69,043 gas on a local test chain, so two hundred recipients cost about 13.9 million there. A public chain can charge several times more for new storage. A drop has no limit on recipients, but one transaction can list only so many. This page splits a longer list into several transactions, sent in sequence and stopping at the first that fails. Each holds <code class="brk">floor((min(gasLimit / 2, 15,252,014) − 66,000) / 69,643)</code> entries, which is 214 per transaction at a block gas limit of thirty million. That is only the first split: before each transaction is sent, the page asks the chain what it will cost, and splits it again if that does not fit.</p>
+  <p>Changes and revocations are split the same way. A change is counted at about 32,516 gas, its costliest case, which is re-opening a revoked entry. A revocation costs about 31,832. That is 459 and 469 per transaction at thirty million. One transaction may declare at most 16,777,216 gas, and this page declares each batch's limit at the chain's estimate plus a tenth, so above a block gas limit of 30,504,028 the sizes stop growing, at 218, 467 and 477.</p>
   <p>Cost is the practical bound: the owner pays for every recipient at listing. Drop suits lists of tens to a few thousand. A list of a million addresses is better served by a Merkle root, which this contract does not have.</p>
 
   <h2 id="s-claim">Claiming</h2>

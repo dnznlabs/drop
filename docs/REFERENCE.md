@@ -215,10 +215,14 @@ costlier, because one list may mix open and revoked rows.
 Half the block, because a batch that fills a whole block is one a builder can always find a reason
 to drop. 16,777,216 is [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825)'s cap on one
 transaction's gas (Final, in Fusaka), and it bounds the *declared* limit, not the gas used. So the
-dapp declares each batch's limit itself, `(66,000 + n × perEntry) × 1.1` rounded up
-(`Model.batchGas`), rather than leave it to the wallet, whose margin no test can bound (#66); and
-the ceiling is 16,777,216 / 1.1, 15,252,014, so that a cap-sized batch declares at most 16,777,216.
-It binds above a 30,504,028 block, where the caps are 218, 467 and 477. The 10% covers what anvil's
+dapp declares each batch's limit itself, rather than leave it to the wallet, whose margin no test
+can bound (#66). The caps above are only the first split, with a ceiling of 16,777,216 / 1.1,
+15,252,014, which binds above a 30,504,028 block, where they are 218, 467 and 477. Before each
+batch is sent the dapp asks the page's endpoint for `eth_estimateGas` and declares that × 1.1,
+rounded up; when that is over half the block or 16,777,216 it splits the batch again, scaled by how
+far over it came (`Model.fitBatch`). That is what lets the model be wrong per chain: on 2026-12-11
+Sepolia's endpoint estimated `add` at 589,150, 927,849 and 1,266,548 gas for one, two and three
+rows, about 338,700 an entry, nearly five times the model's. The 10% covers what anvil's
 `eth_estimateGas` measured over the model for a cap-sized batch, about 1%, and the fixed cost
 `add_1` shows the model undercounting by 674 gas. No byte bound is applied: under that ceiling the
 largest batch by bytes is 467 `set`s, about 30 KB, well inside go-ethereum's 128 KB `txMaxSize`

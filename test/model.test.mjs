@@ -41,13 +41,13 @@ const DEV = { token: A2, symbol: 'DEV', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
-  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'batchGas', 'chainHref', 'chunk', 'dateToDeadline', 'giveState', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rakeHref', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
+  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'fitBatch', 'fitFromTwo', 'giveState', 'isOverGas', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rakeHref', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
   /* The file declares no other callable: the inlined build has no module boundary, so a stray
      helper would land in index.html's scope under whatever name it was given. */
   const declared = source.split('\n').filter(line => line.includes('function ')).length;
   assert.equal(declared, exported.length);
-  /* The two type strings, `GATEWAYS` and `RAKE_CHAINS` are exports too, and the thirty are the whole surface. */
-  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'RAKE_CHAINS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'batchGas', 'chainHref', 'chunk', 'dateToDeadline', 'giveState', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rakeHref', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
+  /* The two type strings, `GATEWAYS` and `RAKE_CHAINS` are exports too, and the thirty-two are the whole surface. */
+  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'RAKE_CHAINS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'fitBatch', 'fitFromTwo', 'giveState', 'isOverGas', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rakeHref', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
 });
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {
@@ -173,32 +173,47 @@ test('batchCap: EIP-7825 less the margin caps the gas above a 30,504,028 block',
   assert.ok(Model.batchCap(60000000) < Math.floor((30000000 - 66000) / 69643));
 });
 
-/* #66's property, not a figure: the limit the page declares for a cap-sized batch, which is
-   `batchGas` (the page sends it; see test/batch-cap.test.mjs), is at most EIP-7825's 2²⁴ for every
-   verb at every block gas limit, and never above the block itself. The margin it assumes over the
-   model's cost is 10%; anvil's estimate ran about 1% over. Every limit from 100,000 to 40,000,000 in
-   steps of 977 (prime, so the steps fall on no boundary of their own), both sides of each boundary,
-   and the two testnets' limits as M04 measured them. */
-test("batchGas: a cap-sized batch declares at most 16,777,216 at every block gas limit", () => {
-  const TX = 16777216n;
-  const limits = [30000000, 30504026, 30504027, 30504028, 30504029, 33554432, 120000000, 199804689, 10 ** 12];
-  for (let g = 100000; g <= 40000000; g += 977) limits.push(g);
-  for (const v of ['add', 'set', 'revoke']) {
-    for (const g of limits) {
-      const n = Model.batchCap(g, v);
-      if (!n) continue;
-      const gas = Model.batchGas(n, v);
-      assert.ok(gas <= TX, `${v} × ${n} at a ${g} block declares ${gas}`);
-      assert.ok(gas <= BigInt(g), `${v} × ${n} declares ${gas}, above its ${g} block`);
-    }
-  }
+/* #66: what the page declares comes from the chain's estimate, never above half the block or 2²⁴.
+   Sepolia's figures are what its endpoint estimated for `add` on 2026-12-11 (1, 2 and 3 rows:
+   589,150, 927,849 and 1,266,548), at its 200,000,000 block. */
+test('fitBatch: the estimate plus 10%, rounded up, when it fits', () => {
+  // Arrange
+  const sepolia = 200000000n;
+  // Act and Assert
+  assert.deepEqual(Model.fitBatch(2, 927849, sepolia), { gas: 1020634n });
+  assert.deepEqual(Model.fitBatch(2, '0xe2869', sepolia), { gas: 1020634n }, 'a hex quantity, as an endpoint answers');
+  assert.deepEqual(Model.fitBatch(214, 15127764, 40000000), { gas: 16640541n });
+  assert.deepEqual(Model.fitBatch(214, 15127764, 30000000), { n: 192 }, 'over half a 30,000,000 block');
 });
 
-test('batchGas: the model cost plus 10%, rounded up, and an unknown verb throws', () => {
-  assert.equal(Model.batchGas(1, 'add'), 149208n);
-  assert.equal(Model.batchGas(214, 'add'), 16466563n);
-  assert.equal(Model.batchGas(0, 'revoke'), 72600n);
-  assert.throws(() => Model.batchGas(1, 'claim'), /no gas for claim/);
+test('fitBatch: over 2²⁴ or half the block, a smaller count that then fits', () => {
+  // Arrange: a Sepolia-priced add, 338,700 an entry over 250,450 fixed
+  const est = n => 250450 + 338700 * n;
+  for (const block of [200000000n, 30000000n, 2000000n]) {
+    let n = 214, fit;
+    // Act
+    for (let k = 0; k < 10; k++) { fit = Model.fitBatch(n, est(n), block); if (fit.gas || !fit.n) break; assert.ok(fit.n < n); n = fit.n; }
+    // Assert
+    const ceil = block / 2n < 16777216n ? block / 2n : 16777216n;
+    if (fit.gas) {
+      assert.ok(fit.gas <= ceil, `${fit.gas} over ${ceil}`);
+      assert.ok(BigInt(Math.ceil(est(n + 1) * 1.1)) > ceil || n === 214, `${n} at a ${block} block left room for one more`);
+    } else assert.equal(fit.n, 0);
+  }
+  assert.deepEqual(Model.fitBatch(1, 20000000, 200000000n), { n: 0 }, 'one entry that does not fit');
+  assert.deepEqual(Model.fitBatch(5, 16000000, 200000000n), { n: 4 }, 'just over still shrinks by one');
+});
+
+test('fitFromTwo: the count the slope of two estimates fits, then held by fitBatch', () => {
+  // Arrange: Sepolia's add, 2026-12-11
+  const one = 589150, two = 927849, block = 199999809n;
+  // Act
+  const n = Model.fitFromTwo(one, two, block);
+  // Assert
+  assert.equal(n, 44);
+  assert.ok(Model.fitBatch(n, one + (two - one) * (n - 1), block).gas, `${n} fits`);
+  assert.equal(Model.fitFromTwo(20000000, 40000000, block), 1, 'one entry past the cap still answers 1');
+  assert.equal(Model.fitFromTwo(500000, 500000, block), 1, 'no slope answers 1');
 });
 
 test('batchCap: no cap reaches geth\'s 128 KB transaction, so no byte bound is applied', () => {
@@ -422,4 +437,27 @@ test('storeKey scopes a chain-bound value and leaves a preference alone', () => 
   for (const name of ['theme', 'wallet', 'off']) assert.equal(Model.storeKey(name), name);
   assert.equal(Model.storeKey('theme', ''), 'theme');
   assert.equal(Model.storeKey('theme', null), 'theme');
+});
+
+/* #66: the answers that mean "too big, split", from the comment on `isOverGas`. */
+test('isOverGas: an empty revert or an out-of-gas error, never a refusal with bytes', () => {
+  // Arrange
+  const over = [
+    { message: 'execution reverted', data: '0x' },
+    { message: 'server returned an error response: error code 3: execution reverted' },
+    { message: 'execution reverted', data: { data: '0x' } },
+    { code: -32003, message: 'out of gas: gas required exceeds: 50000000' },
+    { code: -32003, message: 'out of gas: gas required exceeds: 16777216' },
+    { code: -32000, message: 'gas required exceeds allowance (50000100)' },
+  ];
+  const not = [
+    { message: 'execution reverted', data: '0x82b42900' },
+    { message: 'execution reverted', data: { data: '0x82b42900' } },
+    { message: 'insufficient funds for gas * price + value' },
+    { message: 'HTTP 429' },
+    null,
+  ];
+  // Act and Assert
+  for (const e of over) assert.equal(Model.isOverGas(e), true, JSON.stringify(e));
+  for (const e of not) assert.equal(Model.isOverGas(e), false, JSON.stringify(e));
 });
