@@ -294,7 +294,9 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   whitespace, and `test/docs.test.mjs` compares it with `src/Drop.sol` byte for byte; the same file
   pins the section list, the Disclaimer's facts, the funding sentence, that the article cites no decision or
   Runner, and that the contracts table
-  is built from `NETWORKS`. The sentences are the Product Owner's (decision 18): pin facts, not
+  is built from `NETWORKS`. Its addresses for a chain the document was not built for are `DEPLOYED`'s,
+  beside the chain lists and held to the broadcast logs by the same test file; `ENABLED` is its keys, so
+  a chain deployed to is added there once. The sentences are the Product Owner's (decision 18): pin facts, not
   wording. The page is three chunks since the docs landed.
 - **`app/src/widget.js` is the second document** (Rake's at `a5ab262`, Drop's reads): one IIFE
   that mounts every `[data-drop]` and exposes `window.DropWidget = {mount, refresh}`. It reads

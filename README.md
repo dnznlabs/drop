@@ -14,23 +14,55 @@ A drop is one address that holds one asset — ETH or a token — and a table of
 |:---|:---|:---|
 | `pre-mvp` | `1.0` | two-model agent review, 2026-12-09 ([SECURITY.md](SECURITY.md)) |
 
-This is pre-release software. No contract is drafted yet beyond the scaffold's placeholder; nothing is deployed beyond a local dev chain. Milestones and their status are in the [roadmap](docs/ROADMAP.md).
+This is pre-release software and the contracts are unaudited. They are deployed on Sepolia and Base Sepolia, and on no mainnet; see [Contracts](#contracts) for the addresses. The dapp is uploaded on both and served at [`drop.dnzn.dev`](https://drop.dnzn.dev/); see [Opening the page](#opening-the-page). Milestones and their status are in the [roadmap](docs/ROADMAP.md).
 
 **Alpha software is alpha, act accordingly.** See [Disclaimer](#disclaimer).
 
-### Opening the page
-
-The dapp is served by its own contract, `App`, and opened at [`drop.dnzn.dev`](https://drop.dnzn.dev/) once M04 has uploaded it; until then that address serves nothing. The gateway you open this page through is the party you trust to deliver the bytes the contract holds unaltered: `drop.dnzn.dev` is static files that read the contract in your browser and add nothing, each upload's sha256 is published to compare against, and a native `web3://` client or a gateway you run yourself takes no gateway's word, only that of the endpoint it reads the chain through. The hashes are in [RUNBOOK.md § Uploads](RUNBOOK.md#uploads), and [SECURITY.md § Threat model](SECURITY.md#what-a-visitor-is-promised) says what backs each part.
-
 ### Disclaimer
 
-Alpha software. The contracts will be reviewed before mainnet by the shared two-model method and Slither; they are never audited. No warranty. The contracts are immutable: a found bug is not patched, it is a new address. The alpha marks come off 90 days after the mainnet milestone closes with no `bug` issue filed and no accepted security finding ([decision 24](docs/ROADMAP.md#decisions)).
+Alpha software. The contracts are reviewed by the shared two-model method and Slither ([SECURITY.md](SECURITY.md)); they are not audited. No warranty. The contracts are immutable: a found bug is not patched, it is a new address. The alpha marks come off 90 days after the mainnet milestone closes with no `bug` issue filed and no accepted security finding ([decision 24](docs/ROADMAP.md#decisions)).
+
+## Contracts
+
+Every address below is the same on Sepolia and Base Sepolia. `DropFactory` and `App` are placed by a salted `CREATE2`, which binds the address to the init code, so an address repeats on a new chain only while the compiled bytes are unchanged.
+
+| CONTRACT | ADDRESS | ROLE |
+|:---|:---|:---|
+| `DropFactory` | [`0x00d767F0555d73105703afc65F3AC15eDfC570C0`](https://sepolia.etherscan.io/address/0x00d767F0555d73105703afc65F3AC15eDfC570C0) | Creates each drop. Permissionless and unowned: anyone may call `create`, and the caller names the owner |
+| `Drop` | [`0x0B63F03853535bF026407B74EC62B580CC35F5a1`](https://sepolia.etherscan.io/address/0x0B63F03853535bF026407B74EC62B580CC35F5a1) | The implementation every drop is a clone of, created by the factory's constructor |
+| `App` | [`0x00a39330a4bc65aB9C86267daA595af4c88e66af`](https://sepolia.etherscan.io/address/0x00a39330a4bc65aB9C86267daA595af4c88e66af) | Serves the dapp and the widget from the chain over [ERC-5219](https://eips.ethereum.org/EIPS/eip-5219) |
+| `App`'s owner | [`0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790`](https://sepolia.etherscan.io/address/0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790) | DNZN Ops, a multisig behind a time lock. Only it can change what `App` serves, and it owns nothing else here |
+
+A drop is not listed here: each one has its own address, created through the factory. The one the dapp features is DNZN's testnet drop, [`0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3`](https://sepolia.etherscan.io/address/0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3) on both chains.
+
+### Deployment Status
+
+| CHAIN | CHAIN ID | FACTORY | APP | DOCUMENT | SOURCE VERIFIED |
+|:---|:---|:---|:---|:---|:---|
+| Sepolia | `11155111` | live, 2026-12-11 | live, 2026-12-11 | uploaded; hashes in [RUNBOOK.md § Uploads](RUNBOOK.md#uploads) | explorer [factory](https://sepolia.etherscan.io/address/0x00d767F0555d73105703afc65F3AC15eDfC570C0#code) · [impl](https://sepolia.etherscan.io/address/0x0B63F03853535bF026407B74EC62B580CC35F5a1#code) · [app](https://sepolia.etherscan.io/address/0x00a39330a4bc65aB9C86267daA595af4c88e66af#code) · Sourcify [factory](https://repo.sourcify.dev/11155111/0x00d767F0555d73105703afc65F3AC15eDfC570C0) · [impl](https://repo.sourcify.dev/11155111/0x0B63F03853535bF026407B74EC62B580CC35F5a1) · [app](https://repo.sourcify.dev/11155111/0x00a39330a4bc65aB9C86267daA595af4c88e66af) |
+| Base Sepolia | `84532` | live, 2026-12-11 | live, 2026-12-11 | uploaded; hashes in [RUNBOOK.md § Uploads](RUNBOOK.md#uploads) | explorer [factory](https://sepolia.basescan.org/address/0x00d767F0555d73105703afc65F3AC15eDfC570C0#code) · [impl](https://sepolia.basescan.org/address/0x0B63F03853535bF026407B74EC62B580CC35F5a1#code) · [app](https://sepolia.basescan.org/address/0x00a39330a4bc65aB9C86267daA595af4c88e66af#code) · Sourcify [factory](https://repo.sourcify.dev/84532/0x00d767F0555d73105703afc65F3AC15eDfC570C0) · [impl](https://repo.sourcify.dev/84532/0x0B63F03853535bF026407B74EC62B580CC35F5a1) · [app](https://repo.sourcify.dev/84532/0x00a39330a4bc65aB9C86267daA595af4c88e66af) |
+| Ethereum, Base, Arbitrum One, OP Mainnet, MegaETH, Robinhood Chain | | not deployed | not deployed | | |
+
+`make addresses CHAIN_ID=<id>` prints the addresses from the broadcast logs. The record of each deploy is [RUNBOOK.md § Record](RUNBOOK.md#record). Source is `exact_match` on Sourcify for all three contracts on both chains. A drop is a clone, so its function and event signatures are registered on OpenChain instead.
+
+### Opening the page
+
+`App` holds the dapp as gzipped chunks and answers ERC-5219 requests, so it needs a client that speaks [`web3://`](https://eips.ethereum.org/EIPS/eip-4804), natively or through a gateway.
+
+| CHAIN | A `web3://` client | DNZN's gateway |
+|:---|:---|:---|
+| Sepolia (`11155111`) | `web3://0x00a39330a4bc65aB9C86267daA595af4c88e66af:11155111/` | [`drop.dnzn.dev/`](https://drop.dnzn.dev/), where the bare root lands |
+| Base Sepolia (`84532`) | `web3://0x00a39330a4bc65aB9C86267daA595af4c88e66af:84532/` | [`drop.dnzn.dev/84532/`](https://drop.dnzn.dev/84532/) |
+
+The widget is the same URL plus `/widget.js`. A gateway can alter the page it delivers, so you are trusting the one you use. `drop.dnzn.dev` is static files that read the contract in your browser, and each upload's sha256 is published to compare against. A `web3://` client, or a gateway you run yourself, trusts only the endpoint it reads the chain through. The hashes are in [RUNBOOK.md § Uploads](RUNBOOK.md#uploads), and [SECURITY.md § Threat model](SECURITY.md#what-a-visitor-is-promised) says what backs each part.
 
 ## Documentation
 
 | DOCUMENT | DESCRIPTION |
 |----------|-------------|
 | [Roadmap](docs/ROADMAP.md) | Milestones, decisions and status |
+| [Reference](docs/REFERENCE.md) | The contracts' functions, events, errors and structs |
+| [Security](SECURITY.md) | The threat model, the reviews and the disposition of every finding |
 | [Project overview](docs/brainstorming/PROJECT_OVERVIEW.md) | The spec the roadmap was planned from |
 | [Design brief](docs/brainstorming/DESIGN_HANDOFF.md) | The UI contract: constraints, pages, the claim panel, the roster |
 | [M01](docs/milestones/m01/MILESTONE.md) | The contract |
@@ -62,6 +94,12 @@ devbox run -- forge build                 # Build, with no warnings expected
 devbox run -- forge snapshot --check      # Gas snapshot, as CI runs it
 node --test test/*.test.mjs               # Dapp tests
 ```
+
+## Credits
+
+The design of these contracts derives from [multisig.software](https://multisig.software) by Src Co / z0r0z: the factory, the PUSH0 clones and the sender-bound salt, by way of [Rake](https://github.com/dnznlabs/rake). The low-level patterns follow [Solady](https://github.com/Vectorized/solady).
+
+Drop is a fully on-chain contract-hosted dapp, also after z0r0z's work: the dapp is served by the `html()` view of a contract, as [ERC-8244](https://eip.tools/eip/8244) proposes, and gateways reach the same contract through ERC-5219. There is no server behind it; the widget is served the same way.
 
 ## Development Team
 

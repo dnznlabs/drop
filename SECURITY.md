@@ -225,14 +225,13 @@ hotfix, and an upload is final once `lock()` is called.
 
 ### What a visitor is promised
 
-Decision 45, closing [#88](https://github.com/dnznlabs/drop/issues/88) (CF-1, R-26). The sentence,
+Decision 45, closing [#88](https://github.com/dnznlabs/drop/issues/88) (CF-1, R-26). The statement,
 as `README.md` and `#/docs` carry it wherever they give the page's address:
 
-> The gateway you open this page through is the party you trust to deliver the bytes the contract
-> holds unaltered: `drop.dnzn.dev` is static files that read the contract in your browser and add
-> nothing, each upload's sha256 is published to compare against, and a native `web3://` client or a
-> gateway you run yourself takes no gateway's word, only that of the endpoint it reads the chain
-> through.
+> A gateway can alter the page it delivers, so you are trusting the one you use. `drop.dnzn.dev` is
+> static files that read the contract in your browser, and each upload's sha256 is published to
+> compare against. A `web3://` client, or a gateway you run yourself, trusts only the endpoint it
+> reads the chain through.
 
 What backs each part:
 

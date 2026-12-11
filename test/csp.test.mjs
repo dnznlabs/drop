@@ -81,7 +81,7 @@ test("connect-src is this chain's endpoint and every public one liveCheck asks, 
   assert.ok(!anvil.includes('http://127.0.0.1:8546'), "another dev chain's endpoint is named");
 });
 
-/* Criterion 7: one sentence, stated in SECURITY.md § What a visitor is promised and repeated in
+/* Criterion 7: one statement, made in SECURITY.md § What a visitor is promised and repeated in
    README.md and #/docs where they give the page's address. Compared as text: markup, backticks and
    the docs' link around "the contract" are not the sentence. */
 test("the visitor's sentence is the same in SECURITY.md, README.md and #/docs", () => {
@@ -89,7 +89,7 @@ test("the visitor's sentence is the same in SECURITY.md, README.md and #/docs", 
   const read = p => readFileSync(join(root, p), 'utf8');
   const plain = s => s.replace(/\$\{ext\('address', CFG\.app, '([^']+)'\)\}/g, '$1').replace(/<[^>]+>|`|^> /gm, '').replace(/\s+/g, ' ');
   const sec = read('SECURITY.md'), quote = sec.slice(sec.indexOf('### What a visitor is promised'));
-  const m = plain(quote.slice(quote.indexOf('\n> '), quote.indexOf('\n\n', quote.indexOf('\n> ')))).match(/The gateway you open[^]*?reads the chain through\./);
+  const m = plain(quote.slice(quote.indexOf('\n> '), quote.indexOf('\n\n', quote.indexOf('\n> ')))).match(/A gateway can alter[^]*?reads the chain through\./);
   // Act / Assert
   assert.ok(m, 'SECURITY.md quotes no sentence under § What a visitor is promised');
   assert.ok(plain(read('README.md')).includes(m[0]), "README.md's sentence differs from SECURITY.md's");
