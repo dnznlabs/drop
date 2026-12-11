@@ -53,6 +53,7 @@ the first:
 | 2026-12-10 | A and B, rehearsal | anvil 31337, anvil 31338 | `8ad8a55` | § Rehearsed on anvil, M04's walk |
 | 2026-12-10 | A and B, rehearsal | anvil 31337, anvil 31338 | `2989446` | § Rehearsed on anvil, Run A's commit (#94) |
 | 2026-12-11 | A | Sepolia | `2989446` | § Record, Sepolia |
+| 2026-12-11 | A | Base Sepolia | `2989446` | § Record, Base Sepolia |
 
 ## 0 — variables
 
@@ -688,6 +689,21 @@ Run A from a checkout of `2989446`, through `ethereum-sepolia-rpc.publicnode.com
 | 5 Sourcify | submitted by this run, all three; `match` `exact_match` for each of `FACTORY`, `IMPL` and `APP` |
 | 5 OpenChain | 2026-12-11: 0 `Imported:`, 86 `Duplicated:`; every signature was already there |
 | 6 | `CREATE_GAS` 522,192 (anvil's was 119,473); `cast wallet address` of `dnzn-creator` equal to `CREATOR`; hash `0x23019491bcfb44a1b6f7723973b0ab9cb5e83de9ad2451fb268b5b8af33eda6a`, block 12,313,998; `cast tx`'s `from` `0x68e0741D8d693e14BF56914567eADdC130b186eE`; `gasUsed` 511,733, limit 1,044,384. `$DNZN` `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` holds 45 bytes, `owner()` the Ops vault, `version()` `"v1.0"`, snapshot `"DNZN // TESTNET DROP"`, ETH, no deadline, not strict, empty |
+
+### Base Sepolia (84532)
+
+Run A from the same checkout of `2989446`, through `base-sepolia-rpc.publicnode.com`, `WRITER`
+`0x9dD7fD36bdE18339eF619fAa30Bd372B1D5fdf1A`, `GAS_CEILING` 100,000,000 wei. Sepolia's broadcast logs,
+committed with its record, were moved out of the checkout first: 1a's clean-tree check refused them as
+untracked files, so a second chain cannot run from the first chain's checkout as this file stands.
+
+| step | record |
+|:--|:--|
+| 1a | commit `29894467ef393d7a018f3a5960bd6cb446e0f52e`, node v24.12.0, forge 1.7.1-dev; 2026-12-11T06:34Z |
+| 1f | the same four addresses as Sepolia's, M03's |
+| 1h | factory `E` 2,011,683, `B` 2,101,571, `E/B` 0.96; `App` `E` 1,595,907, `B` 1,666,711, `E/B` 0.96; chunk probe `E` 5,286,070; multipliers 192 and 192 |
+| 1h gate | `WRITER_GAS` 24,751,870; `WRITER` 0.02 ETH, `CREATOR` 0.019997217637999654 ETH |
+| 1i | the same four owners; `threshold()` 2 of 4, `delay()` 900, `nonce()` 24 |
 
 ## Uploads
 
