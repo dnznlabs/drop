@@ -286,6 +286,6 @@ In the order they close. Each needs a go line here, dated, before its first tran
    asset fixed at `create`; that address on that chain is never anything else. *Go:* Denizen,
    2026-12-10.
 5. **The gateway's first deploy.** Reversible in itself, and listed because it is the first time a
-   name of ours serves the page to anyone who has the link. *Go:* —
+   name of ours serves the page to anyone who has the link. *Go:* Denizen, 2026-12-11.
 
 `App.lock()` is not approached.
