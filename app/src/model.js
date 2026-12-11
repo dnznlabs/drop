@@ -572,9 +572,10 @@ const Model = (() => {
      than one to a page that does not exist. */
   const RAKE_CHAINS = [1, 8453, 11155111, 84532];
   /** The distribution's page in Rake's app on `chainId`, or null where Rake's gateway does not serve
-      that chain (#100). The address is checksummed, so the link reads as the explorer's does. */
+      that chain (#100). The address is checksummed, so the link reads as the explorer's does. The id
+      is a decimal integer or its string; `Number()` alone would read `'0x1'` as chain 1 (#102). */
   function rakeHref(chainId, address) {
-    const id = Number(chainId);
+    const id = /^[1-9]\d*$/.test(String(chainId)) ? Number(chainId) : NaN;
     return RAKE_CHAINS.includes(id) ? `https://rake.dnzn.dev/${id}/#/distros/${Eth.checksum(address)}` : null;
   }
 
