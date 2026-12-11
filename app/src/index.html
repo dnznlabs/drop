@@ -2335,7 +2335,7 @@ const SUPPORT = '0xB611Ff193DA8Fa9391C0A3DAa29C3c9a0F4D5199';
 /* "DNZN's distribution" links to its page in Rake's app where Rake's gateway serves this chain, and
    stays plain text elsewhere (#100). */
 const giveLink = () => { const u = Model.rakeHref(CFG.chainId, SUPPORT); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">DNZN LABS Rake Distribution</a>` : ext('address', SUPPORT, 'DNZN LABS Rake Distribution'); };
-const giveHTML = () => S.give === 'on' ? `<p>If this work is useful to you, please consider supporting its authors. All funds go through the ${giveLink()}.</p>
+const giveHTML = () => S.give === 'on' ? `<p>If this work is useful to you, please consider supporting its authors. Contributions go through the ${giveLink()}.</p>
   <div class="give">${ethIn('id="give-amt" placeholder="amount" aria-label="amount in ETH"')}<button class="btn sec sm" id="give-go">send</button></div>
   <div id="txs"></div>`
   : S.give === 'unknown' ? `<p>The support form is not shown: this page could not check whether DNZN's distribution is deployed on ${cname(CFG.chainId)}. It checks again the next time the docs are opened.</p>`
@@ -2352,13 +2352,13 @@ function docs() {
 
   <h2 id="s-what">Overview</h2>
   <p>A drop is a contract that holds one asset, ETH or one ERC-20 token, and a table of recipients with the amount each may take. The owner funds the drop and lists the recipients. Anyone may read the table. A listed recipient takes its entry with one call. The table is stored in the contract, so there is no root to verify and no file to fetch, and the contract refuses to list more than it holds.</p>
-  <p><b>For recipients.</b> Your only interaction is <code>claim()</code> on the drop. It takes no value, no approval and no arguments, and sends what is left of your entry to your address. The drop's owner can also pay your entry, and it still goes to you. See <a href="#/docs#claim">claiming</a>.</p>
+  <p><b>For recipients.</b> Your only interaction is <code>claim()</code> on the drop. It takes no value, no approval and no arguments, and sends what is left of your entry to your address. Nobody else can claim for you except the drop's owner, and that payment still goes to you. See <a href="#/docs#claim">claiming</a>.</p>
   <p><b>Paying in from a contract.</b> A contract must send ETH to a drop with <code>call</code>. A payment made with <code>transfer</code> or <code>send</code> can fail; see <a href="#/docs#fund">funding a drop</a>.</p>
   <p>This page reads ${cname(CFG.chainId)} through that chain's public endpoint, with or without a wallet. A wallet is asked only for its account and to sign and send.</p>
   <p class="links">${iconLink(REPO, 'github', 'source on GitHub', 'github.com/dnznlabs/drop')}${iconLink(SITE, 'robot', 'dnzn.dev', 'dnzn.dev')}</p>
 
   <h2 id="s-economics">Economics</h2>
-  <p>Drop is free software. The source is published under the MIT licence, the contracts take no fee on creation, listing or claiming, and neither this app nor the widget charges for its use. The only cost of a drop is the network's gas.</p>
+  <p>Drop is free software. The source is published under the MIT licence, the contracts take no fee on creation, listing or claiming, and neither this app nor the widget charges for its use. The only cost of a drop is the network's gas. A claim that asks for payment is not this contract.</p>
   <div id="give">${giveHTML()}</div>
 
   <h2 id="s-credits">Credits</h2>
@@ -2394,7 +2394,7 @@ function docs() {
   <p>Cost is the practical bound: the owner pays for every recipient at listing. Drop suits lists of tens to a few thousand. A list of a million addresses is better served by a Merkle root, which this contract does not have.</p>
 
   <h2 id="s-claim">Claiming</h2>
-  <p>A listed recipient calls <code>claim()</code> and pays the gas. The call takes no value, no approval and no arguments, and the payment goes only to the listed address. The contract enforces this, not this page.</p>
+  <p>A listed recipient calls <code>claim()</code> and pays the gas. The call takes no value, no approval and no arguments, so there is nothing to sign but the claim, and the payment goes only to the listed address. The contract enforces this, not this page.</p>
   <p>An entry has a total and a claimed part, and a claim pays the difference. A claimed entry becomes claimable again if the owner raises its total or an operator pays into it. Re-entry into a claim is refused.</p>
   <p>Only the owner may call <code>claimFor(address)</code>, which pays an entry to its listed address. It is for a recipient that cannot send its own transaction. A drop whose ownership has been renounced has no such path.</p>
   <p>A recipient that is a contract must be able to receive ETH, or a claim of ETH is refused with <code>PayFailed</code>. The entry remains claimable.</p>
@@ -2427,7 +2427,7 @@ function docs() {
   <p>A recipient that cannot receive ETH cannot claim ETH.</p>
   <p>Every address and amount is public, and remains in the chain's history after it is changed. A revocation is a visible mark against an address.</p>
   <p>A contract that pays in with <code>transfer</code> or <code>send</code> fails. Pay in with <code>call</code> instead.</p>
-  <p>This page's official address is <a href="https://drop.dnzn.dev/">drop.dnzn.dev</a>. It can also be opened through any gateway that supports <code>web3://</code>. A gateway can alter the page it delivers, so you are trusting the one you use. <code>drop.dnzn.dev</code> is static files that read ${ext('address', CFG.app, 'the contract')} in your browser, and each upload's sha256 is <a href="${REPO}/blob/main/RUNBOOK.md#uploads" target="_blank" rel="noopener noreferrer">published</a> to compare against. A <code>web3://</code> client, or a gateway you run yourself, trusts only the endpoint it reads the chain through.</p>
+  <p>This page's official address is <a href="https://drop.dnzn.dev/">drop.dnzn.dev</a>. It can also be opened through a gateway that supports <code>web3://</code>. A gateway can alter the page it delivers, so you are trusting the one you use. <code>drop.dnzn.dev</code> is static files that read ${ext('address', CFG.app, 'the contract')} in your browser, and each upload's sha256 is <a href="${REPO}/blob/main/RUNBOOK.md#uploads" target="_blank" rel="noopener noreferrer">published</a> to compare against. A <code>web3://</code> client, or a gateway you run yourself, trusts only the endpoint it reads the chain through.</p>
   <p>The contracts cannot be upgraded. A defect is remedied by deploying a new drop.</p>
   <p>The contracts have not been audited; what has been reviewed, and how, is in <a href="${REPO}/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>. Security issues should be reported privately through the repository's <a href="${REPO}/security/advisories/new" target="_blank" rel="noopener noreferrer">advisory form</a>.</p>
 
