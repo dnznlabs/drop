@@ -17,7 +17,7 @@ demonstrably met — a command someone else can run and watch pass, not a judgem
 | [M01 — The contract](milestones/m01/MILESTONE.md) | `Drop` + `DropFactory` built from the overview under the rulings, every test in the definition of done (§ 10) passing, gas snapshot committed with the per-entry cost of `add` measured, deployed into `make serve` | **done 2026-11-15** — t01 ([#11](https://github.com/dnznlabs/drop/pull/11)), t02 ([#18](https://github.com/dnznlabs/drop/pull/18)), t03 ([#25](https://github.com/dnznlabs/drop/pull/25)) merged; every criterion re-run and passing on `main` at `c226c52` ([MILESTONE.md](milestones/m01/MILESTONE.md), the *holds at* lines); `add` measured at **69,031 gas** per entry; carried #13, #27 → M02, #14 → M03 |
 | [M02 — Dapp and widget on anvil](milestones/m02/MILESTONE.md) | The mockup rebuilt on DNZN Base with Rake's idiom ported: `snapshot()` and `allocationOf()` read, the writes sent through `tx()`, the claim panel in every state of the brief § 4.4, the roster ruling ([#5](https://github.com/dnznlabs/drop/issues/5)) applied, the paste editor refusing what the contract refuses, `#/docs` with Rake's § Economics, the read-only widget as `App`'s second document; end to end from a local chain; ends on Denizen's signoff | **done 2026-12-06** — t01 ([#37](https://github.com/dnznlabs/drop/pull/37)) through t05 ([#67](https://github.com/dnznlabs/drop/pull/67)) merged; signed off by Denizen (criterion 12), criteria 10 and 11 re-run under the line ([MILESTONE.md](milestones/m02/MILESTONE.md)); the caps per chain carried as #66 → M04 |
 | [M03 — Hardening and deploy readiness](milestones/m03/MILESTONE.md) | The two-model review dispositioned in `SECURITY.md`; Slither as a gate; the solvency invariant as a stateful suite; the open measurements closed in code (ETH claim gas, batch cap, page size); a rehearsed runbook for a same-address deploy through the keyless proxy, predicting DNZN's first drop offline | **done 2026-12-09** — t01 through t06 merged, t05 retired without a third run; the close-out reviewed and mutated the final `src/` at `09a654c` (15 contract findings, all Low; tag `audit-2026-12-09`) and rehearsed `RUNBOOK.md` on it, criteria 1–8 re-run ([MILESTONE.md](milestones/m03/MILESTONE.md) § Re-run at close-out); #86 and #66 carried → M04 |
-| M04 — Testnets | The runbook executed on Sepolia and Base Sepolia at one address, the dapp read through a 5219 gateway, an ERC-20 test drop claimed from a stranger's wallet, a multisig vault listed as a recipient and claiming through a multisig proposal (the Ops vault on Sepolia; noted by Denizen 2026-12-06), Denizen accepts from a browser wallet | not started |
+| [M04 — Testnets](milestones/m04/MILESTONE.md) | The runbook executed on Sepolia and Base Sepolia at one address, the dapp read through a 5219 gateway, an ERC-20 test drop claimed from a stranger's wallet, a multisig vault listed as a recipient and claiming through a multisig proposal (the Ops vault on Sepolia; noted by Denizen 2026-12-06), Denizen accepts from a browser wallet | **planned 2026-12-10**, nothing started ([MILESTONE.md](milestones/m04/MILESTONE.md)); #66, #86 and #88 are its carried issues |
 | M05 — Mainnet | The runbook on Ethereum, Base, Arbitrum and OP Mainnet at one address, MegaETH and Robinhood Chain as a stretch row; the first user live — a token distribution or State-holder drop owned by the Ops multisig; dapp mirrored at dnzn.dev and IPFS; Runner's reward-sink integration as the second user once Runner ships | not started |
 | M06 — Merkle bulk path | Optional, after mainnet, as the overview § 6 gates it: a second allocation source (`root`, `rootTotal`, `claim(amount, proof)`), additive to the table ABI, only if proof verification fits the html budget. Decided after v1 ships, not before | not started |
 
@@ -380,6 +380,17 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     it. The tooling is `shared`'s `onchain-dapp` template's, ported in m03-t06. Rejected: an EOA as
     constructor owner with a transfer after the upload, which leaves a window in which one key can
     rewrite the page and a transfer that can be forgotten.
+42. **The address family and its owner are final.** M04's D3, ruled by Denizen on 2026-12-10, in
+    session: "d3 yes". Decisions 38, 39, 40 and 41 stand as mined and rehearsed: the prefixes
+    `0x00d7…` and `0x00a3…`, the Ops vault as `App`'s owner with `v1.0`, and `…0001` for DNZN's
+    drop. This is the re-asking decisions 38 and 40 required, and it is not the go line of M04's
+    door 1, which is dated on its own before the factory's first broadcast.
+43. **The three contracts' source may be published while the repository is private.** M04's D5,
+    ruled by Denizen on 2026-12-10, in session: "d5 yes". `DropFactory`, `Drop` and `App` go to
+    Etherscan and Sourcify on the testnets, public from then on under the licence in their headers;
+    nothing else in the repository is published by it. Rejected: waiting for M05's going-public
+    work, since the bytecode is public from the first broadcast and wallets decode calls through
+    Sourcify.
 
 ## Findings carried forward
 
