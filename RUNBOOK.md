@@ -38,7 +38,7 @@ grep -n 'lock()' RUNBOOK.md        # every hit is in this section
 | Run | When | Sections |
 |:--|:--|:--|
 | **A — the contracts** | first deploy to a chain, or any change under `src/` (new bytes are new addresses, so step 1's hashes stop matching and the salts are mined again, decision 38) | § 0, § 1, steps 1 to 7, § Record |
-| **B — the documents** | `app/` changed and `src/` did not | § 0, step 4, § Uploads |
+| **B — the documents** | `app/` changed and `src/` did not | § 0, step 1's 1a, 1b and 1f, step 4, § Uploads |
 
 Run B sends nothing from a key that matters: any funded key writes the chunks, and the vault's one
 `batch` is the only thing that moves what `App` serves.
@@ -72,7 +72,10 @@ export GAS_CEILING=<wei per gas>            # the highest price this run will pa
 `forge script` takes `--sender` and no `--from`, and `cast send` the reverse, refusing the other's
 spelling before it sends (`rake` #251). On an anvil the keystore flags become `--unlocked`.
 
-**Read from the decisions, never from memory.** Paste this block as it is:
+**Read from the decisions, never from memory.** Paste this block as it is. Two lines in it are not
+decisions: `FEATURED_SALT`, because `mk/15-seed.mk` defaults it to the dev chain's seed and M04's first
+upload featured a drop that exists only on anvil; and `settle`, because on Sepolia the read straight
+after step 2's send answered `0x` from a node a block behind the one that mined it.
 
 ```sh
 export PROXY=0x4e59b44847b379578588920cA78FbF26c0B4956C    # decision 12
@@ -86,6 +89,8 @@ export APP_HASH=0xb25f7263c1d4a6b780ecf711decb8d1f06357b37e8a2d93ae0ed0ac16bf068
 export DNZN_SALT=${CREATOR}000000000000000000000001        # decision 40
 export DNZN=0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3     # DNZN's first drop, predict($DNZN_SALT): step 1 recomputes it
 export CREATOR_GAS=117743                                  # § Rehearsed on anvil's create: step 1h's floor only
+export FEATURED_SALT=$DNZN_SALT                            # the page's featured drop: DNZN's, read by every target that builds the bundle
+settle() { sleep 24; }                                     # after a send: a pooled endpoint can answer from a node a block behind
 stop() { echo "STOP: $*" >&2; return 1; }
 same() { [ "$(printf %s "$1" | tr A-F a-f)" = "$(printf %s "$2" | tr A-F a-f)" ]; }
 export LOGS=$(mktemp -d)                                   # this run's tee'd output
@@ -210,13 +215,16 @@ Nothing is sent in this step. It produces every address the later steps are chec
 
 ```sh
 forge --version | head -1 | grep -q '1.7.1-dev' || stop "forge is not the pinned 1.7.1-dev"
-[ -z "$(git status --porcelain)" ] || stop "the tree is dirty: a deploy from it has no provenance"
+[ -z "$(git status --porcelain -- . ':!broadcast')" ] || stop "the tree is dirty: a deploy from it has no provenance"
 [ -n "$(ls -A lib/solady lib/forge-std)" ] || stop "lib/ is empty: make setup"
 [ "$(cast chain-id --rpc-url "$RPC")" = "$CHAIN_ID" ] || stop "RPC answers another chain"
 git rev-parse HEAD
 ```
 
-`record:` the commit, `node --version`. The chain-ID check is not ceremony: `../shared/.envrc.local`
+`record:` the commit, `node --version`. `broadcast/` is outside the check because a chain already
+deployed from this checkout leaves its logs there, untracked here and committed with that chain's
+record, and the next chain runs from the same checkout; `app/commit.mjs` allows them for the same
+reason. The chain-ID check is not ceremony: `../shared/.envrc.local`
 can export `ETH_RPC_URL`, which `cast` takes as its default, and an empty `cast code` against the wrong
 chain reads exactly like a passing gate.
 
@@ -338,7 +346,8 @@ step 2's broadcast log, so 4a reads them again exactly and the probe only sizes 
 chain prices a create against cancun**: about 7 on Sepolia and 1 on Base Sepolia on 2026-12-10. What
 makes Sepolia price creation so is not established here; the figure is recorded per chain so that M05
 can say whether any of its chains does the same, since a chain that also enforces EIP-7825's 16,777,216
-per transaction could not take a 24,000-byte chunk at Sepolia's price at all.
+per transaction could not take a 24,000-byte chunk at Sepolia's price at all. Sepolia itself does not
+enforce it: M04's chunk writes there declared up to 75,297,076 and landed.
 
 **The funding gate.** Those readings, and the chunks as three page chunks and one widget chunk at the
 probe's price (§ Rehearsed on anvil's count, an overestimate since two are partial), at this run's
@@ -386,6 +395,7 @@ the list.
 ```sh
 FACTORY_SALT=$FACTORY_SALT forge script scripts/forge/Deploy.s.sol --rpc-url "$RPC" --broadcast --gas-estimate-multiplier $G2 $SIGNER \
   || stop "Deploy.s.sol failed"
+settle
 [ "$(cast code $FACTORY --rpc-url "$RPC")" != 0x ] || stop "nothing at the predicted FACTORY"
 same "$(cast call $FACTORY 'implementation()(address)' --rpc-url "$RPC")" $IMPL || stop "implementation() is not the predicted IMPL"
 [ "$(cast code $IMPL --rpc-url "$RPC")" != 0x ] || stop "the implementation has no code"
@@ -407,6 +417,7 @@ Steps 3 and 4a are the same.
 ```sh
 OWNER=$OWNER APP_VERSION=$APP_VERSION APP_SALT=$APP_SALT \
   forge script scripts/forge/DeployApp.s.sol --rpc-url "$RPC" --broadcast --gas-estimate-multiplier $G3 $SIGNER || stop "DeployApp.s.sol failed"
+settle
 same "$(cast call $APP 'owner()(address)' --rpc-url "$RPC")" $OWNER || stop "App's owner is not the Ops vault"
 [ "$(cast call $APP 'version()(string)' --rpc-url "$RPC")" = "\"$APP_VERSION\"" ] || stop "App's version is not $APP_VERSION"
 [ "$(cast call $APP 'locked()(bool)' --rpc-url "$RPC")" = false ] || stop "App is locked"
@@ -429,6 +440,7 @@ true)` and `setWidgetChunks(ptrs)`, whose calldata is a few addresses.
 
 ```sh
 make dapp-nodev CHAIN_ID=$CHAIN_ID || stop "the bundle did not build"
+grep -qi "${FEATURED_SALT#0x}" app/dist/index.html || stop "the page does not feature FEATURED_SALT's drop: § 0's block"
 forge script scripts/forge/Chunks.s.sol --sig 'write()' --rpc-url "$RPC" $SIGNER > "$LOGS/dry4.log" 2>&1 || stop "Chunks.s.sol's dry run failed"
 readings broadcast/Chunks.s.sol/$CHAIN_ID/dry-run/write-latest.json > "$LOGS/gas4" || stop "the node would not estimate the chunks"
 export G4=$(multiplier "$LOGS/gas4")
@@ -505,6 +517,7 @@ nothing reaches `App` yet:
 cast call $OWNER 'execute(address,uint256,bytes,bytes)' $OWNER 0 $BATCH $SIGS --from $WRITER --rpc-url "$RPC" >/dev/null \
   || stop "the vault refuses these signatures: InvalidSig is a wrong order, a wrong nonce or a signer who is not an owner"
 export QH=$(cast send $OWNER 'execute(address,uint256,bytes,bytes)' $OWNER 0 $BATCH $SIGS --rpc-url "$RPC" $SENDER --json | jq -r .transactionHash)
+settle
 export ETA=$(cast call $OWNER 'queued(bytes32)(uint256)' $DIGEST --rpc-url "$RPC" | cut -d' ' -f1)
 [ "$ETA" != 0 ] || stop "execute did not queue the digest"
 echo "queued by $QH · eta $ETA · delay $(cast call $OWNER 'delay()(uint32)' --rpc-url "$RPC") s"
@@ -522,6 +535,7 @@ EQ=$(cast estimate --rpc-url "$RPC" --from $WRITER $OWNER 'executeQueued(address
   || stop "executeQueued would revert: NotReady, or a chunk is not on chain (CodelessChunk)"
 export XH=$(cast send $OWNER 'executeQueued(address,uint256,bytes,uint32)' $OWNER 0 $BATCH $VNONCE \
   --gas-limit $(( EQ * 13 / 10 )) --rpc-url "$RPC" $SENDER --json | jq -r .transactionHash)
+settle
 [ "$(cast tx $XH gas --rpc-url "$RPC")" = $(( EQ * 13 / 10 )) ] || stop "the limit sent is not the estimate plus 30%"
 [ "$(cast receipt $XH status --rpc-url "$RPC")" = true ] || stop "executeQueued reverted: it stays queued, and can be sent again with more gas"
 [ "$(cast call $OWNER 'queued(bytes32)(uint256)' $DIGEST --rpc-url "$RPC" | cut -d' ' -f1)" = 0 ] || stop "the digest is still queued"
@@ -533,6 +547,11 @@ whole call reverts and the digest stays queued: a chunk missing at execution is 
 running out of gas is a retry with more. One proposal has no order to get wrong, unlike `rake`'s three.
 `TimelockExecutor.forward()` skips the delay but needs every owner's signature, and nothing here is in
 a hurry. `record:` `VNONCE`, `DIGEST`, the signers, `QH`, `ETA`, `XH`, its `gasUsed` and its limit.
+
+**When the multisig app submits and executes**, as it did on both testnets in M04, neither block above
+sends: read `QH` and `XH` off the vault's logs, check `queued(DIGEST)` named the digest above and
+reads 0 after, and record the app's limit beside its `gasUsed`. The app sent `executeQueued` with 6%
+and 7% over what it used, not this file's 30%; both landed. Then 4d, which is the check either way.
 
 **4d. After it executed**, anyone:
 
@@ -638,6 +657,7 @@ CREATE_GAS=$(cast estimate --rpc-url "$RPC" --from $CREATOR $FACTORY 'create(str
 enough "$(cast balance $CREATOR --rpc-url "$RPC")" $CREATE_GAS || stop "CREATOR cannot pay create with the margin"
 export CH=$(cast send $FACTORY 'create(string,address,address,uint32,bool,bytes32)' "$DNZN_NAME" $DNZN_TOKEN $OWNER $DNZN_DEADLINE $DNZN_STRICT $DNZN_SALT \
   --gas-limit $(( CREATE_GAS * 2 )) --rpc-url "$RPC" $CREATOR_KEY --from $CREATOR --json | jq -r .transactionHash)
+settle
 [ "$(cast receipt $CH status --rpc-url "$RPC")" = true ] || stop "create reverted"
 same "$(cast tx $CH from --rpc-url "$RPC")" $CREATOR || stop "create was not sent by the Creator key: record it as what it is"
 same "$(cast call $DNZN 'owner()(address)' --rpc-url "$RPC")" $OWNER || stop "DNZN's owner is not the Ops vault"
