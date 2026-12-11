@@ -200,7 +200,7 @@ slot written from zero.
 
 The dapp divides a longer list into several transactions of at most
 
-`floor((min(gasLimit / 2, 16,777,216) − 66,000) / perEntry)`
+`floor((min(gasLimit / 2, 15,252,014) − 66,000) / perEntry)`
 
 entries, where `perEntry` is the verb's marginal figure plus its calldata, about 600 gas for an
 address and an amount and about 400 for an address alone. `set` takes its re-open figure, the
@@ -214,9 +214,15 @@ costlier, because one list may mix open and revoked rows.
 
 Half the block, because a batch that fills a whole block is one a builder can always find a reason
 to drop. 16,777,216 is [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825)'s cap on one
-transaction's gas (Final, in Fusaka); it binds above a 33,554,432 block. No byte bound is applied:
-under that cap the largest batch by bytes is 513 `set`s, about 33 KB, well inside go-ethereum's 128 KB
-`txMaxSize` (`core/txpool/legacypool`).
+transaction's gas (Final, in Fusaka), and it bounds the *declared* limit, not the gas used. So the
+dapp declares each batch's limit itself, `(66,000 + n × perEntry) × 1.1` rounded up
+(`Model.batchGas`), rather than leave it to the wallet, whose margin no test can bound (#66); and
+the ceiling is 16,777,216 / 1.1, 15,252,014, so that a cap-sized batch declares at most 16,777,216.
+It binds above a 30,504,028 block, where the caps are 218, 467 and 477. The 10% covers what anvil's
+`eth_estimateGas` measured over the model for a cap-sized batch, about 1%, and the fixed cost
+`add_1` shows the model undercounting by 674 gas. No byte bound is applied: under that ceiling the
+largest batch by bytes is 467 `set`s, about 30 KB, well inside go-ethereum's 128 KB `txMaxSize`
+(`core/txpool/legacypool`).
 
 ### A page of the table
 

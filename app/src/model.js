@@ -33,8 +33,14 @@ const Model = (() => {
      of base plus 45,000 fixed. `set`'s is its re-open case, the costlier, since one list may mix
      open and revoked rows. */
   const PER_ENTRY = { add: 69643n, set: 32516n, revoke: 31832n }, FIXED = 66000n;
-  /* EIP-7825 (Final, Fusaka): no transaction may carry more than 2²⁴ gas, whatever the block holds. */
-  const TX_GAS_MAX = 16777216n;
+  /* EIP-7825 (Final, Fusaka): no transaction may carry more than 2²⁴ gas, whatever the block holds,
+     and it bounds the *declared* limit, not the gas used. So the page declares a batch's limit itself
+     (#66), at the model's cost plus `MARGIN`, and the cap's ceiling is 2²⁴ less that margin: a
+     cap-sized batch declares at most 2²⁴ whatever the wallet would have added. 10% covers what anvil
+     measured over the model, about 1% per entry, and `add_1`'s fixed cost, which the model
+     undercounts by 674. */
+  const TX_GAS_MAX = 16777216n, MARGIN = { num: 11n, den: 10n };
+  const TX_CEIL = TX_GAS_MAX * MARGIN.den / MARGIN.num;
 
   /* The integer part grouped in threes. The input is a BigInt, so a drop of any size prints
      exactly — `Number` would start lying at 2⁵³ wei, which is under 0.01 ETH. */
@@ -108,16 +114,26 @@ const Model = (() => {
   }
 
   /** How many entries one `add`, `set` or `revoke` can carry under a block gas limit: the smaller of
-     half the block and EIP-7825's per-transaction cap, less the fixed cost, over the verb's
-     per-entry cost. Half, because a batch that fills a whole block is one the builder can always
-     find a reason to drop. No byte bound: under 2²⁴ gas the largest batch by bytes is 513 sets, about
-     33 KB, well inside geth's 128 KB pool limit. BigInt arithmetic because a gas limit arrives as
-     one; a `Number` out, because it is a row count. An unknown verb throws rather than guess. */
+     half the block and EIP-7825's per-transaction cap less `MARGIN`, less the fixed cost, over the
+     verb's per-entry cost. Half, because a batch that fills a whole block is one the builder can
+     always find a reason to drop. No byte bound: under 2²⁴ gas the largest batch by bytes is 467
+     sets, about 30 KB, well inside geth's 128 KB pool limit. BigInt arithmetic because a gas
+     limit arrives as one; a `Number` out, because it is a row count. An unknown verb throws rather
+     than guess. */
   function batchCap(gasLimit, verb = 'add') {
     const per = PER_ENTRY[verb];
     if (!per) throw new Error(`no cap for ${verb}`);
-    const half = BigInt(gasLimit) / 2n, gas = half < TX_GAS_MAX ? half : TX_GAS_MAX;
+    const half = BigInt(gasLimit) / 2n, gas = half < TX_CEIL ? half : TX_CEIL;
     return gas <= FIXED ? 0 : Number((gas - FIXED) / per);
+  }
+
+  /** The gas limit the page declares for one batch of `n` entries: the model's cost plus `MARGIN`,
+     rounded up. `batchCap` keeps it at or under 2²⁴ for every block. */
+  function batchGas(n, verb) {
+    const per = PER_ENTRY[verb];
+    if (!per) throw new Error(`no gas for ${verb}`);
+    const cost = (FIXED + BigInt(n) * per) * MARGIN.num;
+    return (cost + MARGIN.den - 1n) / MARGIN.den;
   }
 
   /** The solvency bar's three figures and its two widths, from one snapshot.
@@ -542,6 +558,6 @@ const Model = (() => {
     return chainId == null || chainId === '' ? n : n + '.' + String(chainId);
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey };
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, batchGas, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey };
 })();
 export default Model;

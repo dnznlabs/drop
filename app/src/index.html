@@ -269,7 +269,7 @@ async function tx(to, sig, args, opts) {
   // An empty `sig` is a plain payment: no calldata, so `receive()` takes it — the seed button.
   /* From Rake at a5ab262, 524–547: the write names its chain, the wallet's chain is read before the
      preflight so a mismatch is named as one (Rake #375), and the preflight is the page's own chain. */
-  const params = { from: Wallet.acc(), to, data: sig ? Eth.enc(sig, args) : '0x', chainId: '0x' + Number(CFG.chainId).toString(16), ...(o.value ? { value: '0x' + BigInt(o.value).toString(16) } : {}) };
+  const params = { from: Wallet.acc(), to, data: sig ? Eth.enc(sig, args) : '0x', chainId: '0x' + Number(CFG.chainId).toString(16), ...(o.value ? { value: '0x' + BigInt(o.value).toString(16) } : {}), ...(o.gas ? { gas: '0x' + BigInt(o.gas).toString(16) } : {}) };
   const on = await Wallet.readChain();
   if (String(on) !== String(CFG.chainId)) {
     const text = `your wallet is on ${cname(on)} — this app lives on ${cname(CFG.chainId)}`;
@@ -366,7 +366,10 @@ function bindWrites(reload) {
       if (w.batches) {
         for (let i = 0; i < r.args.length; i++) {
           const n = r.args.length, label = n > 1 ? `${w.label} · batch ${i + 1} of ${n}` : w.label;
-          const t = await tx(w.to, w.sig, r.args[i], { label });
+          /* The page declares a batch's gas, never the wallet (#66): EIP-7825 refuses a declared
+             limit over 2²⁴, and only a limit the page chose is one `batchCap` can keep under it. */
+          const gas = Model.batchGas(r.args[i][0].length, w.sig.slice(0, w.sig.indexOf('(')));
+          const t = await tx(w.to, w.sig, r.args[i], { label, gas });
           if (!t.ok) { ok = false; if (i) txSay(label, `${S.txLine.replace(/^<div[^>]*>|<\/div>$/g, '')} · batches 1–${i} landed`, 'bad'); break; }
         }
       } else ok = (await tx(w.to, w.sig, r.args, { value: r.value, label: w.label })).ok;
@@ -2376,7 +2379,7 @@ function docs() {
 
   <h2 id="s-list">Listing recipients</h2>
   <p><code>add</code> takes a list of addresses and a list of amounts and lists each address once. It is refused if any address is already listed, if any amount is zero, or if the drop cannot cover the total. It is not additive: an address has one entry, so a line pasted twice is refused rather than doubled. The paste editor on a drop's page applies the same checks, in the contract's order, before any transaction is sent.</p>
-  <p>Each new entry costs about 69,043 gas, so two hundred recipients cost about 13.9 million. A drop has no limit on the number of recipients; what is limited is how many one transaction can list. This page divides a longer list into several transactions, sent in sequence and stopping at the first that fails. The size of each is <code class="brk">floor((min(gasLimit / 2, 16,777,216) − 66,000) / 69,643)</code> entries, which is 214 per transaction at a block gas limit of thirty million. It is an estimate until it is measured on each chain. Changes and revocations are divided the same way at their own cost: about 32,516 gas a change, since re-opening a revoked entry costs the most, and about 31,832 a revocation, which is 459 and 469 per transaction at thirty million. 16,777,216 is the most gas one transaction may carry, so above a block of 33,554,432 the size stops growing.</p>
+  <p>Each new entry costs about 69,043 gas, so two hundred recipients cost about 13.9 million. A drop has no limit on the number of recipients; what is limited is how many one transaction can list. This page divides a longer list into several transactions, sent in sequence and stopping at the first that fails. The size of each is <code class="brk">floor((min(gasLimit / 2, 15,252,014) − 66,000) / 69,643)</code> entries, which is 214 per transaction at a block gas limit of thirty million. It is an estimate until it is measured on each chain. Changes and revocations are divided the same way at their own cost: about 32,516 gas a change, since re-opening a revoked entry costs the most, and about 31,832 a revocation, which is 459 and 469 per transaction at thirty million. 16,777,216 is the most gas one transaction may declare, and this page declares each batch's limit itself at the estimate plus a tenth, so above a block of 30,504,028 the size stops growing, at 218, 467 and 477.</p>
   <p>The cost is what bounds a drop in practice: every recipient is paid for by the owner at listing. Drop suits lists of tens to a few thousand; a list of a million addresses is better served by a Merkle root, which this contract does not have.</p>
 
   <h2 id="s-claim">Claiming</h2>

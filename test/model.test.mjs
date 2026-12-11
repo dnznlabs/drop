@@ -41,13 +41,13 @@ const DEV = { token: A2, symbol: 'DEV', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
-  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
+  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'batchGas', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
   /* The file declares no other callable: the inlined build has no module boundary, so a stray
      helper would land in index.html's scope under whatever name it was given. */
   const declared = source.split('\n').filter(line => line.includes('function ')).length;
   assert.equal(declared, exported.length);
   /* The two type strings and `GATEWAYS` are exports too, and the twenty-six are the whole surface. */
-  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
+  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'batchGas', 'chainHref', 'chunk', 'dateToDeadline', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
 });
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {
@@ -160,17 +160,45 @@ test('batchCap: each verb at its own cost, add by default', () => {
   assert.throws(() => Model.batchCap(30000000, 'claim'), /no cap for claim/);
 });
 
-test('batchCap: EIP-7825 caps the gas above a 33,554,432 block', () => {
-  /* At 2²⁵ half the block is exactly 2²⁴, so the cap there is the cap everywhere above it. */
-  const at = { add: 239, set: 513, revoke: 524 };
+test('batchCap: EIP-7825 less the margin caps the gas above a 30,504,028 block', () => {
+  /* Half the block reaches 2²⁴ / 1.1 at 30,504,028, so the cap there is the cap everywhere above it. */
+  const at = { add: 218, set: 467, revoke: 477 };
   for (const [v, n] of Object.entries(at)) {
-    assert.equal(Model.batchCap(33554432, v), n, v);
+    assert.equal(Model.batchCap(30504028, v), n, v);
     assert.equal(Model.batchCap(60000000, v), n, v);
     assert.equal(Model.batchCap(10n ** 12n, v), n, v);
-    assert.ok(Model.batchCap(33554430, v) <= n, v);
+    assert.ok(Model.batchCap(30504026, v) <= n, v);
   }
   /* Without the ceiling a 60M block would answer 429 adds, a transaction no chain under 7825 takes. */
   assert.ok(Model.batchCap(60000000) < Math.floor((30000000 - 66000) / 69643));
+});
+
+/* #66's property, not a figure: the limit the page declares for a cap-sized batch, which is
+   `batchGas` (the page sends it; see test/batch-cap.test.mjs), is at most EIP-7825's 2²⁴ for every
+   verb at every block gas limit, and never above the block itself. The margin it assumes over the
+   model's cost is 10%; anvil's estimate ran about 1% over. Every limit from 100,000 to 40,000,000 in
+   steps of 977 (prime, so the steps fall on no boundary of their own), both sides of each boundary,
+   and the two testnets' limits as M04 measured them. */
+test("batchGas: a cap-sized batch declares at most 16,777,216 at every block gas limit", () => {
+  const TX = 16777216n;
+  const limits = [30000000, 30504026, 30504027, 30504028, 30504029, 33554432, 120000000, 199804689, 10 ** 12];
+  for (let g = 100000; g <= 40000000; g += 977) limits.push(g);
+  for (const v of ['add', 'set', 'revoke']) {
+    for (const g of limits) {
+      const n = Model.batchCap(g, v);
+      if (!n) continue;
+      const gas = Model.batchGas(n, v);
+      assert.ok(gas <= TX, `${v} × ${n} at a ${g} block declares ${gas}`);
+      assert.ok(gas <= BigInt(g), `${v} × ${n} declares ${gas}, above its ${g} block`);
+    }
+  }
+});
+
+test('batchGas: the model cost plus 10%, rounded up, and an unknown verb throws', () => {
+  assert.equal(Model.batchGas(1, 'add'), 149208n);
+  assert.equal(Model.batchGas(214, 'add'), 16466563n);
+  assert.equal(Model.batchGas(0, 'revoke'), 72600n);
+  assert.throws(() => Model.batchGas(1, 'claim'), /no gas for claim/);
 });
 
 test('batchCap: no cap reaches geth\'s 128 KB transaction, so no byte bound is applied', () => {
