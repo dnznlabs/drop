@@ -81,10 +81,28 @@ export FACTORY_HASH=0x2eb9fd5fa9c5c1e412fcf3ec405c08b2bb78f0ed065c57ecb91f070732
 export APP_HASH=0xb25f7263c1d4a6b780ecf711decb8d1f06357b37e8a2d93ae0ed0ac16bf068dc      # read at 09a654c, OWNER and v1.0 appended
 export DNZN_SALT=${CREATOR}000000000000000000000001        # decision 40
 export DNZN=0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3     # DNZN's first drop, predict($DNZN_SALT): step 1 recomputes it
-export WRITER_GAS=19068685 CREATOR_GAS=117743             # § Rehearsed on anvil's totals, for step 1's gate
+export CREATOR_GAS=117743                                  # § Rehearsed on anvil's create: step 1h's floor only
 stop() { echo "STOP: $*" >&2; return 1; }
 same() { [ "$(printf %s "$1" | tr A-F a-f)" = "$(printf %s "$2" | tr A-F a-f)" ]; }
 export LOGS=$(mktemp -d)                                   # this run's tee'd output
+# One line per transaction of a forge dry run: E, this chain's node's estimate of exactly what forge
+# would send, and B, forge's own simulation of it (the dry run's per-transaction gas is B x 1.3).
+readings() {
+  jq -r '.transactions[] | [(.transaction.to // "-"), .transaction.input, .transaction.gas] | @tsv' "$1" |
+  while IFS=$'\t' read -r to data gas; do
+    if [ "$to" = - ]; then e=$(cast estimate --rpc-url "$RPC" --from $WRITER --create $data) || return 1
+    else e=$(cast estimate --rpc-url "$RPC" --from $WRITER $to $data) || return 1; fi
+    echo "$e $(( $(cast to-dec $gas) * 100 / 130 ))"
+  done
+}
+# forge's --gas-estimate-multiplier multiplies B: the smallest one that sends at least 2 x E on every line.
+multiplier() { awk '{m = int((200 * $1 + $2 - 1) / $2); if (m > g) g = m} END {print g}' "$1"; }
+# Every limit that multiplier makes must be under half this chain's block.
+fits() {
+  awk -v g=$2 -v h=$(( $(cast block latest --field gasLimit --rpc-url "$RPC") / 2 )) \
+    '{if ($2 * g / 100 >= h) bad = 1} END {exit bad}' "$1"
+}
+enough() { node -e 'const [b, g, p] = process.argv.slice(1).map(BigInt); process.exit(b >= g * p * 125n / 100n ? 0 : 1)' "$1" "$2" "$GAS_CEILING"; }
 ```
 
 **A salt is tied to one bytecode, and `APP_SALT` to one owner and one version as well.** Each was mined
@@ -109,10 +127,15 @@ step 1 gives beside it. **A reader who types one of these instead of computing i
 this runbook.** `DNZN` above is stated so the computation has something to be checked against; it is
 not a substitute for it.
 
-**Decided in M05, before step 6 runs:** DNZN's drop's name, asset, deadline and `strict`
-(decision 40). None of them enters the address. They are exported as `DNZN_NAME`, `DNZN_TOKEN`
-(`0x0000000000000000000000000000000000000000` for ETH), `DNZN_DEADLINE` and `DNZN_STRICT`, from the
-ruling that sets them.
+**Decided in M05, before step 6 runs on a mainnet:** DNZN's drop's name, asset, deadline and
+`strict` (decision 40). None of them enters the address. They are exported as `DNZN_NAME`,
+`DNZN_TOKEN` (`0x0000000000000000000000000000000000000000` for ETH), `DNZN_DEADLINE` and
+`DNZN_STRICT`, from the ruling that sets them. **On the testnets they are decision 46's**, which
+binds nothing in M05:
+
+```text
+export DNZN_NAME='DNZN // TESTNET DROP' DNZN_TOKEN=0x0000000000000000000000000000000000000000 DNZN_DEADLINE=0 DNZN_STRICT=false
+```
 
 ## 1 — the chains
 
@@ -272,28 +295,93 @@ with `IMPL` in its immutables, `cast code $APP` equals `forge inspect App deploy
 chain and skip to the first step not done. Anything else is a stop and a message to the architect,
 not a new salt.
 
-**1h. The funding gate.** The rehearsal's totals, at this run's ceiling, **plus a quarter**:
+**1h. Gas, read from this chain's node, and the funding gate.** `forge script` sizes every
+transaction from its own simulation, which runs under `foundry.toml`'s cancun rules and so prices a
+create the same on every chain. A chain's node need not: on 2026-12-10, each create sent through the
+proxy, they estimated
+
+| create | anvil, § Rehearsed | Sepolia | Base Sepolia |
+|:--|--:|--:|--:|
+| the factory | 1,977,951 | 14,165,927 | 2,011,683 |
+| `App` | 1,568,671 | 11,062,789 | 1,595,907 |
+| a 24,000-byte chunk | 5,243,553 | 37,621,209 | 5,286,166 |
+
+and a limit sized from the simulation is how `rake`'s first Sepolia create failed, out of gas
+(`rake`'s `RUNBOOK.md` § 1e at `a5ab262`, its #308). So every create of steps 2 to 4 is read here
+from the node and sent with **twice** that reading, because `rake`'s two Sepolia sends each used more
+than the node's own estimate. A dry run is the same `forge script` without `--broadcast`: it writes
+the transactions it would send, and `readings` asks the node to estimate each one as written.
 
 ```sh
-enough() { node -e 'const [b, g, p] = process.argv.slice(1).map(BigInt); process.exit(b >= g * p * 125n / 100n ? 0 : 1)' "$1" "$2" "$GAS_CEILING"; }
-enough "$(cast balance $WRITER --rpc-url "$RPC")" $WRITER_GAS || stop "WRITER cannot pay steps 2 to 4 with the margin"
-enough "$(cast balance $CREATOR --rpc-url "$RPC")" $CREATOR_GAS || stop "CREATOR cannot pay step 6 with the margin"
+FACTORY_SALT=$FACTORY_SALT forge script scripts/forge/Deploy.s.sol --rpc-url "$RPC" $SIGNER > "$LOGS/dry2.log" 2>&1 \
+  || stop "Deploy.s.sol's dry run failed"
+OWNER=$OWNER APP_VERSION=$APP_VERSION APP_SALT=$APP_SALT \
+  forge script scripts/forge/DeployApp.s.sol --rpc-url "$RPC" $SIGNER > "$LOGS/dry3.log" 2>&1 || stop "DeployApp.s.sol's dry run failed"
+readings broadcast/Deploy.s.sol/$CHAIN_ID/dry-run/run-latest.json > "$LOGS/gas2" || stop "the node would not estimate the factory"
+readings broadcast/DeployApp.s.sol/$CHAIN_ID/dry-run/run-latest.json > "$LOGS/gas3" || stop "the node would not estimate App"
+PROBE=0x61$(printf %04x 24001)80600a3d393df300$(node -e 'process.stdout.write(require("crypto").randomBytes(24000).toString("hex"))')
+PROBE_GAS=$(cast estimate --rpc-url "$RPC" --from $WRITER --create $PROBE) || stop "the node would not estimate a chunk"
+export G2=$(multiplier "$LOGS/gas2") G3=$(multiplier "$LOGS/gas3")
+fits "$LOGS/gas2" $G2 && fits "$LOGS/gas3" $G3 || stop "twice the node's reading is not under half the block"
+awk '{printf "E %d  B %d  E/B %.2f\n", $1, $2, $1 / $2}' "$LOGS/gas2" "$LOGS/gas3"
+echo "chunk probe E $PROBE_GAS · multipliers $G2 $G3"
 ```
 
-In `node`, not `[ -ge ]`: a balance in wei passes bash's 64-bit integers at about 9.2 ETH.
+`PROBE` is `SSTORE2.write`'s creation code (`lib/solady/src/utils/SSTORE2.sol`) around 24,000 random
+bytes, `MAX_CHUNK`'s default. The real chunks do not exist until step 4a builds the page, which needs
+step 2's broadcast log, so 4a reads them again exactly and the probe only sizes the gate here.
+`record:` each create's `E`, `B` and `E/B`, and the probe's `E`. **`E/B` is the reading of how this
+chain prices a create against cancun**: about 7 on Sepolia and 1 on Base Sepolia on 2026-12-10. What
+makes Sepolia price creation so is not established here; the figure is recorded per chain so that M05
+can say whether any of its chains does the same, since a chain that also enforces EIP-7825's 16,777,216
+per transaction could not take a 24,000-byte chunk at Sepolia's price at all.
+
+**The funding gate.** Those readings, and the chunks as three page chunks and one widget chunk at the
+probe's price (§ Rehearsed on anvil's count, an overestimate since two are partial), at this run's
+ceiling, **plus a quarter**:
+
+```sh
+export WRITER_GAS=$(awk -v c=$PROBE_GAS '{s += $1} END {printf "%d", s + 4 * c}' "$LOGS/gas2" "$LOGS/gas3")
+enough "$(cast balance $WRITER --rpc-url "$RPC")" $WRITER_GAS || stop "WRITER cannot pay steps 2 to 4 with the margin"
+enough "$(cast balance $CREATOR --rpc-url "$RPC")" $CREATOR_GAS || stop "CREATOR cannot pay even anvil's create"
+echo "WRITER_GAS $WRITER_GAS"
+```
+
+`enough` is in `node`, not `[ -ge ]`: a balance in wei passes bash's 64-bit integers at about 9.2 ETH.
 
 The margin is not equality on purpose: `state-collection`'s real launch came in 2.9% above its
 rehearsal, which left 1.7% of headroom where its runbook implied 4.6%. A quarter covers that error
 several times over and a gas price that moves between the gate and the send. It does not cover an L2's
 L1 data fee, which is not gas: on an OP-stack chain read it on the day with `cast estimate` and add it.
-`WRITER_GAS` and `CREATOR_GAS` are § Rehearsed on anvil's, and a run on a chain that prices creation
-differently (Sepolia charged `rake` about seven times cancun for init code) replaces them with that
-chain's `cast estimate`.
+The Creator key's line is a floor at anvil's figure: its `create` cannot be estimated until the
+factory exists, so step 6 reads it from the node and gates on that. `record:` `WRITER_GAS` and both
+balances.
+
+**1i. The vault is read before it is asked.** Step 4 asks the Ops vault for a `batch`; what it answers
+to is read here, from the chain. `nonce()` is the vault's own counter, not `cast nonce $OWNER`, which
+is the account nonce and would put every digest off:
+
+```sh
+[ "$(cast codesize $OWNER --rpc-url "$RPC")" = 45 ] || stop "the Ops vault is not its 45-byte clone here"
+cast call $OWNER 'getOwners()(address[])' --rpc-url "$RPC" | tee "$LOGS/owners"
+VTHRESH=$(cast call $OWNER 'threshold()(uint16)' --rpc-url "$RPC")
+VCOUNT=$(cast call $OWNER 'ownerCount()(uint16)' --rpc-url "$RPC")
+[ "$VTHRESH" -ge 2 ] && [ "$VTHRESH" -le "$VCOUNT" ] || stop "threshold() $VTHRESH of $VCOUNT: not the vault step 4 expects"
+[ "$(tr -cd , < "$LOGS/owners" | wc -c)" = $(( VCOUNT - 1 )) ] || stop "getOwners() does not list ownerCount() owners"
+printf 'threshold %s of %s · delay %s s · nonce %s\n' $VTHRESH $VCOUNT \
+  "$(cast call $OWNER 'delay()(uint32)' --rpc-url "$RPC")" "$(cast call $OWNER 'nonce()(uint32)' --rpc-url "$RPC")"
+```
+
+On 2026-12-10 both testnets answered four owners, `threshold()` 2, `delay()` 900, and `nonce()` 22
+on Sepolia and 24 on Base Sepolia. `getOwners()` lists the owners in the vault's linked order, not
+sorted. `record:` the owners, the threshold, the delay and the nonce; each signer of step 4 must be in
+the list.
 
 ### Step 2 — the factory
 
 ```sh
-FACTORY_SALT=$FACTORY_SALT forge script scripts/forge/Deploy.s.sol --rpc-url "$RPC" --broadcast $SIGNER || stop "Deploy.s.sol failed"
+FACTORY_SALT=$FACTORY_SALT forge script scripts/forge/Deploy.s.sol --rpc-url "$RPC" --broadcast --gas-estimate-multiplier $G2 $SIGNER \
+  || stop "Deploy.s.sol failed"
 [ "$(cast code $FACTORY --rpc-url "$RPC")" != 0x ] || stop "nothing at the predicted FACTORY"
 same "$(cast call $FACTORY 'implementation()(address)' --rpc-url "$RPC")" $IMPL || stop "implementation() is not the predicted IMPL"
 [ "$(cast code $IMPL --rpc-url "$RPC")" != 0x ] || stop "the implementation has no code"
@@ -302,13 +390,19 @@ same "$(cast call $FACTORY 'implementation()(address)' --rpc-url "$RPC")" $IMPL 
 The script logs `DropFactory`, which must be the `FACTORY` 1f printed. The implementation is created
 inside the factory's constructor, so it is not a transaction in the broadcast log and
 `make addresses` cannot list it; the `cast call` above is how it is read. `record:` the transaction
-hash and `gasUsed` from `cast receipt`, `FACTORY`, `IMPL`.
+hash and `gasUsed` from `cast receipt`, the limit sent from `cast tx <hash> gas`, which is at least
+twice 1h's `E`, `FACTORY` and `IMPL`.
+
+**A send the node refuses**, `-32003: gas limit too high` or any other, sends nothing and burns
+nothing. Record the refusal, recompute the multiplier for 1.3 × `E` (`130` in place of `200` in
+`multiplier`), and send once more; a second refusal is a stop. A limit under 1.3 × `E` is never sent.
+Steps 3 and 4a are the same.
 
 ### Step 3 — `App`
 
 ```sh
 OWNER=$OWNER APP_VERSION=$APP_VERSION APP_SALT=$APP_SALT \
-  forge script scripts/forge/DeployApp.s.sol --rpc-url "$RPC" --broadcast $SIGNER || stop "DeployApp.s.sol failed"
+  forge script scripts/forge/DeployApp.s.sol --rpc-url "$RPC" --broadcast --gas-estimate-multiplier $G3 $SIGNER || stop "DeployApp.s.sol failed"
 same "$(cast call $APP 'owner()(address)' --rpc-url "$RPC")" $OWNER || stop "App's owner is not the Ops vault"
 [ "$(cast call $APP 'version()(string)' --rpc-url "$RPC")" = "\"$APP_VERSION\"" ] || stop "App's version is not $APP_VERSION"
 [ "$(cast call $APP 'locked()(bool)' --rpc-url "$RPC")" = false ] || stop "App is locked"
@@ -316,8 +410,8 @@ same "$(cast call $APP 'owner()(address)' --rpc-url "$RPC")" $OWNER || stop "App
 
 The logged `App` must be the `APP` 1f printed. `App` takes its owner as a constructor argument, so
 the proxy being `msg.sender` is harmless; an `Ownable(msg.sender)` would leave `App` owned by the proxy,
-a key nobody holds, and the owner read is what would catch it. `record:` the hash, `gasUsed`, `APP`,
-and the three reads.
+a key nobody holds, and the owner read is what would catch it. `record:` the hash, `gasUsed`, the
+limit sent, `APP`, and the three reads.
 
 ### Step 4 — the documents, in one proposal
 
@@ -331,15 +425,24 @@ true)` and `setWidgetChunks(ptrs)`, whose calldata is a few addresses.
 
 ```sh
 make dapp-nodev CHAIN_ID=$CHAIN_ID || stop "the bundle did not build"
-make chunks-write CHAIN_ID=$CHAIN_ID RPC="$RPC" SEND_FLAGS="$SIGNER" | tee "$LOGS/write.log" || stop "chunks-write failed"
+forge script scripts/forge/Chunks.s.sol --sig 'write()' --rpc-url "$RPC" $SIGNER > "$LOGS/dry4.log" 2>&1 || stop "Chunks.s.sol's dry run failed"
+readings broadcast/Chunks.s.sol/$CHAIN_ID/dry-run/write-latest.json > "$LOGS/gas4" || stop "the node would not estimate the chunks"
+export G4=$(multiplier "$LOGS/gas4")
+fits "$LOGS/gas4" $G4 || stop "twice the node's reading is not under half the block"
+enough "$(cast balance $WRITER --rpc-url "$RPC")" "$(awk '{s += $1} END {printf "%d", s}' "$LOGS/gas4")" || stop "WRITER cannot pay the chunks with the margin"
+awk '{printf "E %d  B %d  E/B %.2f\n", $1, $2, $1 / $2}' "$LOGS/gas4"
+make chunks-write CHAIN_ID=$CHAIN_ID RPC="$RPC" SEND_FLAGS="--gas-estimate-multiplier $G4 $SIGNER" | tee "$LOGS/write.log" || stop "chunks-write failed"
 export POINTERS=$(awk '$1 ~ /^POINTERS=/ {sub(/^POINTERS=/, "", $1); print $1}' "$LOGS/write.log")
 export WIDGET_POINTERS=$(awk '$1 ~ /^WIDGET_POINTERS=/ {sub(/^WIDGET_POINTERS=/, "", $1); print $1}' "$LOGS/write.log")
 [ -n "$POINTERS" ] && [ -n "$WIDGET_POINTERS" ] || stop "chunks-write printed no pointers"
 echo "POINTERS=$POINTERS WIDGET_POINTERS=$WIDGET_POINTERS"
 ```
 
-`record:` both lists, every write's hash and `gasUsed`, and `sha256sum app/dist/index.html
-app/dist/widget.js` from the bundle 4a built. Post the two lists where the signers will read them.
+The chunks are read again here rather than taken from 1h's probe, since these are the bytes that
+will be sent; one multiplier serves them all, the largest any of them needs. A dry run under
+`--sig 'write()'` writes `write-latest.json`, not `run-latest.json`. `record:` each chunk's
+`E` and `B`, both lists, every write's hash, `gasUsed` and limit sent, and `sha256sum
+app/dist/index.html app/dist/widget.js` from the bundle 4a built. Post the two lists where the signers will read them.
 
 **4b. Every signer, on their own checkout of the recorded commit, a few blocks later:**
 
@@ -356,17 +459,76 @@ page, and `App` would accept the right chunks in the wrong order. A signer who r
 same four lines has checked the page; one who does not has checked nothing. The wait of a few blocks
 is for a reorg: a chunk reorged out after 4a makes `setChunks` revert `CodelessChunk` later.
 
-**4c. Propose, sign, execute**, as `rake`'s `RUNBOOK.md` § 4b and 4c at `a5ab262`, with one proposal
-where `rake` had three. In the multisig dapp, propose `to` the vault itself (`$OWNER`, a self-call),
-`value` 0, `data` `$BATCH`. Each signer checks the proposal against their own 4b: the target is the
-vault, the value is 0, the data hashes to the same `sha256` as their `$BATCH`, and it decodes with
-`cast decode-calldata 'batch(address[],uint256[],bytes[])' $BATCH` to two targets, both `$APP`, two
-zero values, and the two setter calls their run printed. The digest is the vault's
-`getTransactionHash($OWNER, 0, $BATCH, <nonce>)` at its live `nonce()`. `batch` is a vault self-call,
-which the organisation's review rule marks high risk: confirm it outside the chat that asked for it.
-With two signatures `execute` queues it at `block.timestamp + delay()`; **read `delay()`, do not type
-an hour**; after it, run 4b once more, then anyone sends `executeQueued($OWNER, 0, $BATCH, <nonce>)`
-with `cast estimate` plus 30% as its gas limit.
+**4c. Propose, sign, execute.** One proposal to the vault: `to` the vault itself (`$OWNER`, since
+`batch` is a self-call), `value` 0, `data` `$BATCH`, at the vault's live `nonce()`. The procedure is
+`rake`'s `RUNBOOK.md` § 4a to 4c at `a5ab262` with its three proposals made one. The vault's behaviour
+below is read from its source, the multisig.software implementation `0xD54cb652…19f4FB0` that the Ops
+vault's 45 bytes point at on both testnets (`test/fixtures/bytecode/multisig/implementation.hex`,
+codehash `0xca195fdf…be72f183` on Sepolia and Base Sepolia alike).
+
+The digest, read from the vault at its live nonce, by whoever proposes and by every signer:
+
+```sh
+export VNONCE=$(cast call $OWNER 'nonce()(uint32)' --rpc-url "$RPC")
+export DIGEST=$(cast call $OWNER 'getTransactionHash(address,uint256,bytes,uint32)(bytes32)' $OWNER 0 $BATCH $VNONCE --rpc-url "$RPC")
+[ "$(cast call $OWNER 'queued(bytes32)(uint256)' $DIGEST --rpc-url "$RPC" | cut -d' ' -f1)" = 0 ] || stop "this digest is already queued"
+cast decode-calldata 'batch(address[],uint256[],bytes[])' $BATCH
+printf 'target %s\nvalue  0\nnonce  %s\ndigest %s\ndata keccak %s\n' $OWNER $VNONCE $DIGEST "$(cast keccak $BATCH)"
+```
+
+**Propose** in the multisig dapp with those four: target, value, data and nonce. **Each signer**,
+before signing, checks the proposal the dapp shows against their own 4b and the block above, on their
+own checkout: the target is the vault, not `App`; the value is 0; the data's `cast keccak` equals
+their `$BATCH`'s; it decodes to two targets, both `$APP`, two zero values, and the two setter calls
+their 4b printed, `setChunks` then `setWidgetChunks`; the nonce is the live `nonce()`; and the digest
+equals `$DIGEST`. Any difference is a stop. `batch` is a vault self-call, which the organisation's
+review rule marks high risk: confirm it outside the chat that asked for it. Then sign the digest,
+unhashed, with the key that is an owner in 1i's list:
+
+```text
+SIG=$(cast wallet sign --no-hash --account <keystore> $DIGEST)
+cast wallet verify --no-hash --address <signer> $DIGEST $SIG    # positional, not --signature
+```
+
+**Submit**, anyone, once `threshold()` signatures are in. `execute` recovers each 65-byte signature
+and requires the signers in **strictly ascending address order** (`signer > prev`), so `SIGS` is the
+signatures concatenated in the order of their signers' addresses: not the order they arrived in, and
+not `getOwners()`'s. It consumes the nonce and **queues** the call at `block.timestamp + delay()`;
+nothing reaches `App` yet:
+
+```sh
+[ $(( (${#SIGS} - 2) / 130 )) = "$(cast call $OWNER 'threshold()(uint16)' --rpc-url "$RPC")" ] || stop "SIGS is not threshold() signatures"
+cast call $OWNER 'execute(address,uint256,bytes,bytes)' $OWNER 0 $BATCH $SIGS --from $WRITER --rpc-url "$RPC" >/dev/null \
+  || stop "the vault refuses these signatures: InvalidSig is a wrong order, a wrong nonce or a signer who is not an owner"
+export QH=$(cast send $OWNER 'execute(address,uint256,bytes,bytes)' $OWNER 0 $BATCH $SIGS --rpc-url "$RPC" $SENDER --json | jq -r .transactionHash)
+export ETA=$(cast call $OWNER 'queued(bytes32)(uint256)' $DIGEST --rpc-url "$RPC" | cut -d' ' -f1)
+[ "$ETA" != 0 ] || stop "execute did not queue the digest"
+echo "queued by $QH · eta $ETA · delay $(cast call $OWNER 'delay()(uint32)' --rpc-url "$RPC") s"
+```
+
+**Wait `delay()`, read and not typed**: 900 s on both testnets on 2026-12-10; an hour is the mainnet
+figure, which `rake` once wrote here by mistake. After it, run 4b once more, so the chunks are still
+the build and still on chain. Then **execute the queued call**, anyone, with the node's estimate plus
+30% as its limit, read back off the sent transaction: a limit equal to the bare estimate lands too,
+and nothing in the receipt says the margin was skipped (`rake`'s Base upload, 2026-11-26).
+
+```sh
+[ "$(cast block latest --field timestamp --rpc-url "$RPC")" -ge "$ETA" ] || stop "not ready until $ETA: wait, then run this block again"
+EQ=$(cast estimate --rpc-url "$RPC" --from $WRITER $OWNER 'executeQueued(address,uint256,bytes,uint32)' $OWNER 0 $BATCH $VNONCE) \
+  || stop "executeQueued would revert: NotReady, or a chunk is not on chain (CodelessChunk)"
+export XH=$(cast send $OWNER 'executeQueued(address,uint256,bytes,uint32)' $OWNER 0 $BATCH $VNONCE \
+  --gas-limit $(( EQ * 13 / 10 )) --rpc-url "$RPC" $SENDER --json | jq -r .transactionHash)
+[ "$(cast tx $XH gas --rpc-url "$RPC")" = $(( EQ * 13 / 10 )) ] || stop "the limit sent is not the estimate plus 30%"
+[ "$(cast receipt $XH status --rpc-url "$RPC")" = true ] || stop "executeQueued reverted: it stays queued, and can be sent again with more gas"
+[ "$(cast call $OWNER 'queued(bytes32)(uint256)' $DIGEST --rpc-url "$RPC" | cut -d' ' -f1)" = 0 ] || stop "the digest is still queued"
+echo "executed by $XH"
+```
+
+`executeQueued` runs the batch from the queue and deletes the digest, and if either setter reverts the
+whole call reverts and the digest stays queued: a chunk missing at execution is `CodelessChunk`, and
+running out of gas is a retry with more. One proposal has no order to get wrong, unlike `rake`'s three.
+`TimelockExecutor.forward()` skips the delay but needs every owner's signature, and nothing here is in
+a hurry. `record:` `VNONCE`, `DIGEST`, the signers, `QH`, `ETA`, `XH`, its `gasUsed` and its limit.
 
 **4d. After it executed**, anyone:
 
@@ -382,26 +544,81 @@ make dapp CHAIN_ID=$CHAIN_ID >/dev/null
 `record:` the `executeQueued` hash and `gasUsed`, `chain-doc`'s `inflated sha256` and `widget sha256`,
 each equal to the build's.
 
-### Step 5 — explorer verification, named and not run
+### Step 5 — explorer verification
 
-M04's, with an explorer key this runbook does not hold. On each chain, for the three contracts:
+The three contracts' source goes to Etherscan and to Sourcify on every chain (decision 43 for the
+testnets, and door 3 of M04's plan); it is public from then on. `ETHERSCAN_API_KEY` is in the
+environment, never committed, and forge 1.7.1-dev resolves 84532 to Basescan through the same
+Etherscan v2 key. The procedure is `rake`'s `RUNBOOK.md` § Step 5 at `a5ab262`. Run each
+`verify-contract` on its own: Etherscan's v2 API allows 3 calls a second per key and `--watch` spends
+several, so back to back the third fails `Max calls per sec rate limit reached`, which is a throttle
+and not a verification failure.
+
+**Etherscan**, then the read-back from its own API, each name beside the one expected:
 
 ```text
-forge verify-contract $FACTORY src/Drop.sol:DropFactory --chain $CHAIN_ID --watch
-forge verify-contract $IMPL src/Drop.sol:Drop --chain $CHAIN_ID --watch
-forge verify-contract $APP src/App.sol:App --chain $CHAIN_ID --watch \
-  --constructor-args $(cast abi-encode 'f(address,string)' $OWNER $APP_VERSION)
+forge verify-contract $FACTORY src/Drop.sol:DropFactory --chain $CHAIN_ID --etherscan-api-key "$ETHERSCAN_API_KEY" --watch
+forge verify-contract $IMPL src/Drop.sol:Drop --chain $CHAIN_ID --etherscan-api-key "$ETHERSCAN_API_KEY" --watch
+forge verify-contract $APP src/App.sol:App --chain $CHAIN_ID --etherscan-api-key "$ETHERSCAN_API_KEY" --watch \
+  --constructor-args "$(cast abi-encode 'constructor(address,string)' $OWNER $APP_VERSION)"
 ```
 
-`ETHERSCAN_API_KEY` in the environment, from the explorer of § 1's chain; M04 records which explorers
-accept it and what it takes where one does not.
+```sh
+for p in "$FACTORY DropFactory" "$IMPL Drop" "$APP App"; do
+  set -- $p
+  n=$(curl -s "https://api.etherscan.io/v2/api?chainid=$CHAIN_ID&module=contract&action=getsourcecode&address=$1&apikey=$ETHERSCAN_API_KEY" \
+    | jq -r '.result[0].ContractName')
+  printf '%s %s (expected %s)\n' $1 "$n" $2
+  [ "$n" = $2 ] || stop "Etherscan names $1 '$n', not $2"
+done
+```
+
+A contract already verified reports `is already verified. Skipping verification.` and exits 0, and
+`getsourcecode` carries no timestamp, so a re-run cannot tell its own verification from an earlier
+one: record which each was.
+
+**Sourcify**, which is where wallets look to decode a call. **`ETHERSCAN_API_KEY` is unset for these
+three**: while it is set, forge ignores `--verifier sourcify`, goes to Etherscan, reports `already
+verified` and exits 0, so a Sourcify verification that never ran looks done (`rake` #207). The loop
+after them is the gate, not the operator's eye: an address Sourcify does not hold answers `null`, which
+reads like a blank line.
+
+```text
+env -u ETHERSCAN_API_KEY forge verify-contract $FACTORY src/Drop.sol:DropFactory --chain $CHAIN_ID --verifier sourcify --watch
+env -u ETHERSCAN_API_KEY forge verify-contract $IMPL src/Drop.sol:Drop --chain $CHAIN_ID --verifier sourcify --watch
+env -u ETHERSCAN_API_KEY forge verify-contract $APP src/App.sol:App --chain $CHAIN_ID --verifier sourcify --watch \
+  --constructor-args "$(cast abi-encode 'constructor(address,string)' $OWNER $APP_VERSION)"
+```
+
+```sh
+for a in $FACTORY $IMPL $APP; do
+  m=$(curl -s "https://sourcify.dev/server/v2/contract/$CHAIN_ID/$a" | jq -r .match)
+  printf '%s %s (expected exact_match)\n' $a "$m"
+  [ "$m" = exact_match ] || stop "Sourcify holds $a as $m"
+done
+```
+
+**The clones.** A drop is a 45-byte clone, and no verifier reports one as verified. What lets a wallet
+name its calls is the function, error and event signatures on OpenChain, keyed by selector rather than
+by chain, uploaded from the artifacts this deployment was built from, after the verifications and
+before step 6:
+
+```sh
+cast upload-signature out/Drop.sol/Drop.json out/Drop.sol/DropFactory.json out/App.sol/App.json \
+  | tee "$LOGS/signatures.log" | awk '{print $1}' | sort | uniq -c
+```
+
+A second upload of the same signatures prints `Duplicated:` for each and changes nothing, so the
+second chain is all `Duplicated:`. `record:` the six `#code` URLs with the name each read back, which
+of them this run submitted, the three `match` values, and the date with the `Imported:` and
+`Duplicated:` counts.
 
 ### Step 6 — DNZN's `create`
 
 **The asset is chosen before the address is funded.** Neither the asset nor the owner enters a drop's
 address, so `$DNZN` exists on every chain before anyone has decided what it holds. A token sent there
 before an ETH `create` is stranded, and so is ETH sent there before a token `create`: nothing is sent to
-`$DNZN` until this step has created it, with the asset M05 ruled.
+`$DNZN` until this step has created it, with the asset § 0 names for this chain.
 
 **A `cast code` of `predict($DNZN_SALT)` on every chain before `create`**, so a drop is never created
 over code (a collision burns the whole gas limit):
@@ -409,15 +626,25 @@ over code (a collision burns the whole gas limit):
 ```sh
 same "$(cast call $FACTORY 'predict(bytes32)(address)' $DNZN_SALT --rpc-url "$RPC")" $DNZN || stop "predict(DNZN_SALT) is not DNZN"
 [ "$(cast code $DNZN --rpc-url "$RPC")" = 0x ] || stop "code at DNZN already: 1g"
-cast send $FACTORY 'create(string,address,address,uint32,bool,bytes32)' "$DNZN_NAME" $DNZN_TOKEN $OWNER $DNZN_DEADLINE $DNZN_STRICT $DNZN_SALT \
-  --rpc-url "$RPC" $SENDER || stop "create failed"
+same 0x$(printf %s ${DNZN_SALT#0x} | cut -c1-40) $CREATOR || stop "DNZN_SALT's top 20 bytes are not the Creator key"
+CREATE_GAS=$(cast estimate --rpc-url "$RPC" --from $CREATOR $FACTORY 'create(string,address,address,uint32,bool,bytes32)' \
+  "$DNZN_NAME" $DNZN_TOKEN $OWNER $DNZN_DEADLINE $DNZN_STRICT $DNZN_SALT) || stop "the node would not estimate create from CREATOR"
+enough "$(cast balance $CREATOR --rpc-url "$RPC")" $CREATE_GAS || stop "CREATOR cannot pay create with the margin"
+export CH=$(cast send $FACTORY 'create(string,address,address,uint32,bool,bytes32)' "$DNZN_NAME" $DNZN_TOKEN $OWNER $DNZN_DEADLINE $DNZN_STRICT $DNZN_SALT \
+  --gas-limit $(( CREATE_GAS * 2 )) --rpc-url "$RPC" $SENDER --json | jq -r .transactionHash)
+[ "$(cast receipt $CH status --rpc-url "$RPC")" = true ] || stop "create reverted"
+same "$(cast tx $CH from --rpc-url "$RPC")" $CREATOR || stop "create was not sent by the Creator key: record it as what it is"
 same "$(cast call $DNZN 'owner()(address)' --rpc-url "$RPC")" $OWNER || stop "DNZN's owner is not the Ops vault"
 [ "$(cast call $DNZN 'version()(string)' --rpc-url "$RPC")" = '"v1.0"' ] || stop "DNZN's version is not v1.0"
 cast call $DNZN 'snapshot(uint256,uint256)((address,address,string,uint32,bool,bool,uint256,uint256,uint256,uint256,(address,uint128,uint128,uint32)[]))' 0 0 --rpc-url "$RPC"
 ```
 
-`$SENDER` here is the Creator key: from any other account `create` reverts `SaltDoesNotStartWith()`.
-`record:` the hash, `gasUsed`, and the three reads.
+`$SENDER` here is the Creator key: from any other account `create` reverts `SaltDoesNotStartWith()`,
+which the salt check and the estimate from `$CREATOR` read before anything is sent. **The check after
+it is `cast tx`'s `from`, read from the chain**, not the account the command line named: `rake`'s first
+testnet `create` went out from the wrong account and was recorded as the Creator key's. The estimate is
+this chain's and the limit twice it, as for every create in this file. `record:` `CREATE_GAS`, the
+hash, `cast tx`'s `from`, `gasUsed`, the limit sent, and the three reads.
 
 ### Step 7 — stop
 
