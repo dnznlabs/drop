@@ -51,6 +51,7 @@ the first:
 | 2026-12-08 | A and B, rehearsal | anvil 31337, anvil 31338 | `f1669ed` | [m03-t06's handoff](docs/milestones/m03/tasks/m03-t06/HANDOFF.md), before m03-t05 moved `src/` |
 | 2026-12-09 | A and B, rehearsal | anvil 31337, anvil 31338 | `3da56e0` | § Rehearsed on anvil, M03's walk |
 | 2026-12-10 | A and B, rehearsal | anvil 31337, anvil 31338 | `8ad8a55` | § Rehearsed on anvil, M04's walk |
+| 2026-12-10 | A and B, rehearsal | anvil 31337, anvil 31338 | `2989446` | § Rehearsed on anvil, Run A's commit (#94) |
 
 ## 0 — variables
 
@@ -688,6 +689,38 @@ path, so it is the check a gateway cannot answer for.
 |:--|:--|:--|:--|:--|:--|
 
 ## Rehearsed on anvil
+
+### Run A's commit, 2026-12-10 (#94)
+
+**The commit Run A deploys is `2989446`**, `main` after Phase 1's last merge (#95), and step 1a's
+`git rev-parse HEAD` reads it on every chain: Run A builds from a checkout of that commit, and a commit
+on `main` after it, this record's included, is not what the page's footer carries. Its `src/` is
+`09a654c`'s.
+
+**Every `sh` block, in order, on two fresh anvils**, as M04's walk below ran them, from a clean
+worktree at `2989446` after `make setup`, with that walk's substitutions and two more. Step 6's
+keystore check ran as written against a throwaway keystore and stopped, `CREATOR_KEY's keystore is not
+the Creator key`, reading `0x74dadf68…6Fc073`; the walk then sent `create` with the Creator
+impersonated and that one line skipped, since no rehearsal holds the key. And § Uploads' visitor's
+check ran against each anvil's `App` after the upload.
+
+Step 1f printed M03's four addresses on both chains, `0x00d767F0…70C0`, `0x0B63F038…5F5a1`,
+`0x00a39330…66af` and `0xbFc7060a…7E209E3`, and every later read matched them; step 6's snapshot read
+`"DNZN // TESTNET DROP"`, ETH, no deadline, not strict, owned by the Ops vault. `make dapp-nodev`
+built a 196,488-byte page, 61,769 gzipped, and a 10,017-byte widget, written as three page chunks and
+one widget chunk at the same four pointers as before. What the chain served, read by `make chain-doc`
+and again by the visitor's check, equal to `upload-verify`'s build on each chain:
+
+| chain | `html()` inflated sha256 | `widget()` sha256 |
+|:--|:--|:--|
+| 31337 | `514e43e926352572e7a7b9c1908cf7bacdc95acb569f0ad30e5b4dddd3d7c73c` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` |
+| 31338 | `e20c43db5b9b0dee5187ba2ff5788cc4b4c7edad2cf17b34d7c6e8cfc576012e` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` |
+
+The page's hash differs per chain because the bundle carries its chain; a testnet's will be its own,
+and § Uploads takes it from that chain. The widget's is no longer M03's `12e73dc0…0d9b742`: #91
+changed `widget.js`. Gas moved only where the bytes did: the third page chunk's `E` read 3,030,838
+and the widget chunk's 2,219,756, against 2,829,979 and 2,205,914 below; steps 2, 3 and 6 read the
+figures below exactly, and the multipliers were again 191, 191 and 201.
 
 ### M04's walk, 2026-12-10
 
