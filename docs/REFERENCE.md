@@ -154,7 +154,7 @@ therefore costs roughly `21,000 + 45,000 + 69,000 × n`, a figure *derived* from
 measurements rather than measured as a transaction. At 200 recipients that is about 13.9M gas, which
 fits one 30M-gas block; how many entries one `add` should carry is a per-chain choice against that
 chain's block gas limit and its public RPC's gas caps; the dapp derives one on anvil below, and the
-per-chain choice is M04's ([#66](https://github.com/dnznlabs/drop/issues/66)). This replaces the project overview's
+per-chain figures are § On the testnets below ([#66](https://github.com/dnznlabs/drop/issues/66)). This replaces the project overview's
 per-entry estimate and its 5M-gas figure for 200 recipients: that estimate counted only the three
 cold slots a new row writes — the `Account`, the `_listed` element and the `_index` entry, at 22,100
 gas each — and not the rest of the call, which is why it came to about a third of what is measured
@@ -252,8 +252,65 @@ gas (`RPCGasCap`, `eth/ethconfig/config.go`; the `--rpc.gascap` flag), `DropPage
 itself on a 10,000-row table, with the cap less a call's intrinsic gas, every calldata byte charged
 as non-zero: the largest page that ran under it is **5,250 rows**, and 5,251 does not fit. That
 overcharge makes 5,250 a floor. The dapp reads 50 rows a page, under 1% of the cap.
-What a public endpoint allows is its own setting, which M04 measures
+What a public endpoint allows is its own setting; § On the testnets measures the two the page uses
 ([#66](https://github.com/dnznlabs/drop/issues/66)).
+
+### On the testnets
+
+Each chain's block gas limit, and `cast estimate` through the page's `PUBLIC_RPC` for that chain,
+from the owner of a scratch ETH drop the engineer created there with the same salt, so it has one
+address on both. Each estimate is a whole transaction, base and calldata included, so it is
+comparable to the model's `66,000 + n × perEntry` and not to the execution gas above. The rows `set`
+and `revoke` act on were added first, 1 wei each; no `set` or `revoke` was sent. `set` raises rows
+from 1 wei to 2. Its re-open case, the one the model counts, needs a revoked row and so a sent
+`revoke`, and is not measured here. "Largest" is the largest count whose estimate is under
+16,777,216, found by bisection; at one more, the endpoint either answers 16,777,216 or more, or
+refuses with an empty revert. The table's own cap figures are the model's at a block over
+30,504,028: 218, 467 and 477.
+
+Sepolia (11155111), through `https://ethereum-sepolia-rpc.publicnode.com`:
+
+| what | rows | gas | drop | date |
+|:--|--:|--:|:--|:--|
+| block gas limit | — | 200,000,000 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `add`, the largest on an empty drop | 48 | 16,517,966 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `add`, the largest on 880 rows | 49 | 16,657,900 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `add` at the cap | 218 | refused | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `set`, the largest | 844 | 16,758,531 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `set` at the cap | 467 | 9,289,091 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `revoke`, the largest | 129 | 16,681,817 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `revoke` at the cap | 477 | refused | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `snapshot(0, 50)` on 880 rows | 50 | 422,065 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `snapshot(0, 1000000)`, the whole table | 880 | 7,128,669 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+
+Base Sepolia (84532), through `https://base-sepolia-rpc.publicnode.com`:
+
+| what | rows | gas | drop | date |
+|:--|--:|--:|:--|:--|
+| block gas limit | — | 120,000,000 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `add`, the largest on an empty drop | 236 | 16,752,162 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `add`, the largest on 1,400 rows | 236 | 16,717,334 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `add` at the cap | 218 | 15,445,490 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `set`, the largest | 1,339 | 16,773,869 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `set` at the cap | 467 | 5,871,694 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `revoke`, the largest | 518 | 16,768,528 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `revoke` at the cap | 477 | 15,443,988 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `snapshot(0, 50)` on 1,400 rows | 50 | 427,754 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+| `snapshot(0, 1000000)`, the whole table | 1,400 | 11,502,013 | `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9` | 2026-12-11 |
+
+Both endpoints answered every `limit` tried, up to the whole table, so the largest page either
+answers is bounded here by the rows listed, not by the endpoint; both are above the 5,250-row floor's
+gas, and `PAGE`, 50, holds.
+
+Base Sepolia prices storage as anvil does: from its largest and smallest estimates, `add` costs
+70,666 an entry against the model's 69,643, and `revoke` 32,310 against 31,832. The model's cap-sized
+`add` and `revoke` therefore estimate about 1.3% over the 15,252,014 ceiling, and their declared
+limits, 16,990,039 and 16,988,387, are over 16,777,216; `Model.fitBatch` splits them to 215 and 471,
+which estimate at 15,233,527 and 15,250,159 and declare under it. Sepolia prices new storage about
+five times higher: `add` at about 338,900 an entry and `revoke` at about 129,000, so a cap-sized
+`add` or `revoke` is refused there and the dapp sizes from one- and two-row estimates instead
+(`Model.fitFromTwo`). The constants hold as the first split they are; what each chain takes is its
+own estimate's.
 
 ## Verifying a deployment
 

@@ -182,6 +182,30 @@ test('the page table, its marginal row and the largest page are the recorded mea
   assert.ok(Number(page[1]) <= Number(largest[1].replace(/,/g, '')), `PAGE ${page[1]} is above ${largest[1]}`);
 });
 
+/* M04 criterion 8 (#66): each testnet's figures, every row naming its drop and its date, the cap
+   rows at the model's own cap, and the largest page answered at least `PAGE`. */
+test('each testnet has its endpoint table, every row dated on a named drop', () => {
+  const chains = tables('### On the testnets');
+  assert.equal(chains.length, 2, 'one table per testnet');
+  const page = Number(read('app/src/index.html').match(/const PAGE = (\d+);/)[1]);
+  for (const raw of chains) {
+    const rows = raw.map(r => [r[0].replace(/`/g, ''), ...r.slice(1)]);
+    for (const r of rows) {
+      assert.match(r[3], /^0x[0-9a-fA-F]{40}$/, `${r[0]} names no drop`);
+      assert.match(r[4], /^\d{4}-\d{2}-\d{2}$/, `${r[0]} has no date`);
+    }
+    assert.ok(rows.some(r => r[0] === 'block gas limit'), 'no block gas limit');
+    for (const v of ['add', 'set', 'revoke']) {
+      const cap = rows.find(r => r[0] === `${v} at the cap`);
+      assert.ok(cap, `no ${v} at the cap`);
+      assert.equal(cap[1], String(Model.batchCap(10n ** 12n, v)), v);
+      assert.ok(rows.some(r => r[0] === `${v}, the largest` || r[0].startsWith(`${v}, the largest on`)), `no largest ${v}`);
+    }
+    const whole = rows.find(r => r[0].startsWith('snapshot(0, 1000000)'));
+    assert.ok(whole && Number(whole[1].replace(/,/g, '')) >= page, `the largest page answered is under PAGE ${page}`);
+  }
+});
+
 test("SECURITY.md's claimFor figures are the recorded measurements", () => {
   const claim = JSON.parse(read('snapshots/ClaimGasTest.json'));
   const sec = read('SECURITY.md');
