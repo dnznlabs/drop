@@ -704,6 +704,7 @@ untracked files, so a second chain cannot run from the first chain's checkout as
 | 1h | factory `E` 2,011,683, `B` 2,101,571, `E/B` 0.96; `App` `E` 1,595,907, `B` 1,666,711, `E/B` 0.96; chunk probe `E` 5,286,070; multipliers 192 and 192 |
 | 1h gate | `WRITER_GAS` 24,751,870; `WRITER` 0.02 ETH, `CREATOR` 0.019997217637999654 ETH |
 | 1i | the same four owners; `threshold()` 2 of 4, `delay()` 900, `nonce()` 24 |
+| 2 | hash `0x9fddef40a7e47a06d619cd75420a209a7e1084af43e5fadd21bf6d7685b114c8`, block 70,245,484, from `WRITER`; `gasUsed` 1,977,951, limit sent 4,035,018 (2.01 × `E`); `FACTORY` with code, `implementation()` `IMPL`, `IMPL` with code |
 
 ## Uploads
 
