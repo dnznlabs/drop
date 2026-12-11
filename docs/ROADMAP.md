@@ -391,6 +391,27 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     nothing else in the repository is published by it. Rejected: waiting for M05's going-public
     work, since the bytecode is public from the first broadcast and wallets decode calls through
     Sourcify.
+44. **The gateway is `drop.dnzn.dev`, through `gw44`.** M04's D1, ruled by Denizen on 2026-12-10,
+    in session: option (a). It is deployed from this repository by the workflow `rake` calls, and
+    is the address `app/src/model.js` already compiles in as `GATEWAY_HOME`. The DNS record and the
+    Pages settings are his to set. Rejected: w3link alone, which answers 400 for Sepolia, and a
+    throwaway hostname, which leaves the page's own chain links pointing at a host that does not
+    exist.
+45. **A visitor is promised the stated boundary, and the document carries a CSP.** M04's D2
+    ([#88](https://github.com/dnznlabs/drop/issues/88)), ruled by Denizen on 2026-12-10, in session:
+    option (b). The boundary is `rake` decision 53's in Drop's own words, with each upload's sha256
+    published; the CSP (FE-15) is carried in the page's own bytes, written by `app/build.mjs`, so
+    it moves nothing under `src/` and nothing in the gateway. `App`'s gzip bootstrap is in `src/`
+    and cannot change in M04, so whether a policy in the inflated document takes effect through it
+    is measured in a browser before it is claimed; if it does not fit without restructuring the
+    bundle, the fallback is (a) with the reason recorded, as the plan's recommendation said.
+    Rejected: no hosted gateway URLs, which leaves most visitors unable to open the page.
+46. **The testnet drop is `DNZN // TESTNET DROP`, and the ERC-20 test uses a faucet token.** M04's
+    D4, ruled by Denizen on 2026-12-10, in session: drop (a), token (a). Step 6 creates an ETH drop
+    with no deadline, not strict, on both testnets; it binds nothing in M05. The token is a
+    6-decimal faucet token already on Sepolia, its address read from the issuer on the day and
+    recorded with the drop. Rejected: the rehearsal's placeholder name at DNZN's address on two
+    public chains, and the repository's own mock, which is only as real as we made it.
 
 ## Findings carried forward
 
