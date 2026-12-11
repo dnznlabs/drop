@@ -41,13 +41,13 @@ const DEV = { token: A2, symbol: 'DEV', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
-  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'batchGas', 'chainHref', 'chunk', 'dateToDeadline', 'giveState', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
+  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'batchGas', 'chainHref', 'chunk', 'dateToDeadline', 'giveState', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rakeHref', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
   /* The file declares no other callable: the inlined build has no module boundary, so a stray
      helper would land in index.html's scope under whatever name it was given. */
   const declared = source.split('\n').filter(line => line.includes('function ')).length;
   assert.equal(declared, exported.length);
-  /* The two type strings and `GATEWAYS` are exports too, and the twenty-eight are the whole surface. */
-  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'batchGas', 'chainHref', 'chunk', 'dateToDeadline', 'giveState', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
+  /* The two type strings, `GATEWAYS` and `RAKE_CHAINS` are exports too, and the thirty are the whole surface. */
+  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'RAKE_CHAINS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'batchGas', 'chainHref', 'chunk', 'dateToDeadline', 'giveState', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rakeHref', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
 });
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {

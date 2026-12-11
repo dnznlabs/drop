@@ -567,6 +567,17 @@ const Model = (() => {
     return typeof code === 'string' && /^0x(?:[0-9a-f]{2})+$/i.test(code) ? 'on' : 'unknown';
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, batchGas, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey, giveState };
+  /* The chains Rake's gateway serves, read from `dnznlabs/rake` `deploy/gw44.json` on `main` on
+     2026-12-11, whose last change is 2459f09. A chain missing here gets no link to Rake's app rather
+     than one to a page that does not exist. */
+  const RAKE_CHAINS = [1, 8453, 11155111, 84532];
+  /** The distribution's page in Rake's app on `chainId`, or null where Rake's gateway does not serve
+      that chain (#100). The address is checksummed, so the link reads as the explorer's does. */
+  function rakeHref(chainId, address) {
+    const id = Number(chainId);
+    return RAKE_CHAINS.includes(id) ? `https://rake.dnzn.dev/${id}/#/distros/${Eth.checksum(address)}` : null;
+  }
+
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, batchGas, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey, giveState, RAKE_CHAINS, rakeHref };
 })();
 export default Model;

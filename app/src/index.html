@@ -2325,7 +2325,10 @@ function widgetDocs() {
 }
 const SUPPORT = '0xB611Ff193DA8Fa9391C0A3DAa29C3c9a0F4D5199';
 
-const giveHTML = () => S.give === 'on' ? `<p>If this work is useful to you, please consider supporting its authors. A payment goes to DNZN's distribution on <a href="https://github.com/dnznlabs/rake" target="_blank" rel="noopener noreferrer">Rake</a>, ${ext('address', SUPPORT, esc(short(SUPPORT)))}, and is divided by its published table like any other.</p>
+/* "DNZN's distribution" links to its page in Rake's app where Rake's gateway serves this chain, and
+   stays plain text elsewhere (#100). */
+const giveLink = () => { const u = Model.rakeHref(CFG.chainId, SUPPORT); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">DNZN's distribution</a>` : "DNZN's distribution"; };
+const giveHTML = () => S.give === 'on' ? `<p>If this work is useful to you, please consider supporting its authors. A payment goes to ${giveLink()} on <a href="https://github.com/dnznlabs/rake" target="_blank" rel="noopener noreferrer">Rake</a>, ${ext('address', SUPPORT, esc(short(SUPPORT)))}, and is divided by its published table like any other.</p>
   <div class="give">${ethIn('id="give-amt" placeholder="amount" aria-label="amount in ETH"')}<button class="btn sec sm" id="give-go">send</button></div>
   <div id="txs"></div>`
   : S.give === 'none' ? `<p>The support form is not available on ${cname(CFG.chainId)}: DNZN's distribution is not deployed here.</p>`
