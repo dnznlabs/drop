@@ -1,0 +1,54 @@
+# Deploys Drop's gateway at https://drop.dnzn.dev (decision 44) by calling `dnznlabs/gw44`'s reusable
+# workflow, which builds three static files that read Drop's `App` from each chain in
+# `deploy/gw44.json` in the visitor's own browser. The guide is `docs/DEPLOY.md` in that repository,
+# read at the pinned commit; this file is `rake`'s caller at `deploy-gateway.yml` with Drop's values.
+#
+# Dispatch only, from `main`, and never on a push or a schedule: a deploy replaces what a live name
+# serves, so it is a decision (M04 § One-way doors, door 5) rather than a consequence. The
+# `github-pages` environment admits `main` alone, so a run from any other branch fails at its job.
+#
+# The gw44 commit is pinned **twice**: in `uses:`, so the workflow is pinned, and in `gw44-ref`, so
+# the source it builds is. They must be the same commit and nothing inside the called workflow can
+# check that: `uses:` is resolved before the job starts and is not readable from inside it.
+name: deploy-gateway
+
+on:
+  workflow_dispatch:
+    inputs:
+      verify-only:
+        description: Build and check, deploy nothing. The way to exercise the whole path without replacing the live site.
+        type: boolean
+        default: false
+      widget:
+        description: Publish widget.js's static copy per chain. Off only while `App` has no code on a configured chain, where the copy cannot be read.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  # Not for the deploy: the called workflow lists this run's artifacts to wait for the one it just
+  # uploaded, and a called workflow's token is capped by this grant. Required from gw44 `3ee50fe`.
+  actions: read
+
+# No `concurrency` here on purpose. The called workflow declares `group: pages` itself; a caller that
+# names the same group deadlocks the call, and the run fails at startup with zero jobs and no log
+# (`rake` runs 44958052197 and 44958698883).
+
+jobs:
+  deploy:
+    uses: dnznlabs/gw44/.github/workflows/deploy-pages.yml@3ee50fe2de7073f8dac66898e83f961bc88b8b8b
+    with:
+      gw44-ref: 3ee50fe2de7073f8dac66898e83f961bc88b8b8b
+      config: deploy/gw44.json
+      chains: deploy/chains.json
+      embeds: ${{ inputs.widget && 'widget.js' || '' }}
+      verify-only: ${{ inputs.verify-only }}
+      # The three lines `node tools/build.ts` printed on 2026-12-10 from `deploy/gw44.json` and
+      # `deploy/chains.json`, at the pinned commit, under its devbox. Any difference fails the run
+      # before anything is deployed; whitespace is normalised on both sides.
+      expect: |
+        5354c42f5d3a6cc48eb1262f269ea0734131ab87ba985e8de01be12fd0e46af4     9299  404.html
+        fb3d465dfe53a37045c91bc95b885ab5df6e568dc745c239f8020fa754139ebb     7817  gw44-sw.js
+        5354c42f5d3a6cc48eb1262f269ea0734131ab87ba985e8de01be12fd0e46af4     9299  index.html

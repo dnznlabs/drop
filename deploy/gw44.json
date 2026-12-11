@@ -1,0 +1,8 @@
+{
+  "default": "11155111",
+  "contracts": {
+    "11155111": "0x00a39330a4bc65ab9c86267daa595af4c88e66af",
+    "84532": "0x00a39330a4bc65ab9c86267daa595af4c88e66af"
+  },
+  "frame": "self"
+}
