@@ -628,11 +628,13 @@ over code (a collision burns the whole gas limit):
 same "$(cast call $FACTORY 'predict(bytes32)(address)' $DNZN_SALT --rpc-url "$RPC")" $DNZN || stop "predict(DNZN_SALT) is not DNZN"
 [ "$(cast code $DNZN --rpc-url "$RPC")" = 0x ] || stop "code at DNZN already: 1g"
 same 0x$(printf %s ${DNZN_SALT#0x} | cut -c1-40) $CREATOR || stop "DNZN_SALT's top 20 bytes are not the Creator key"
+export CREATOR_KEY="--account <keystore> --password-file <file>"   # the Creator key's keystore, and nothing else
+same "$(cast wallet address $CREATOR_KEY)" $CREATOR || stop "CREATOR_KEY's keystore is not the Creator key"
 CREATE_GAS=$(cast estimate --rpc-url "$RPC" --from $CREATOR $FACTORY 'create(string,address,address,uint32,bool,bytes32)' \
   "$DNZN_NAME" $DNZN_TOKEN $OWNER $DNZN_DEADLINE $DNZN_STRICT $DNZN_SALT) || stop "the node would not estimate create from CREATOR"
 enough "$(cast balance $CREATOR --rpc-url "$RPC")" $CREATE_GAS || stop "CREATOR cannot pay create with the margin"
 export CH=$(cast send $FACTORY 'create(string,address,address,uint32,bool,bytes32)' "$DNZN_NAME" $DNZN_TOKEN $OWNER $DNZN_DEADLINE $DNZN_STRICT $DNZN_SALT \
-  --gas-limit $(( CREATE_GAS * 2 )) --rpc-url "$RPC" $SENDER --json | jq -r .transactionHash)
+  --gas-limit $(( CREATE_GAS * 2 )) --rpc-url "$RPC" $CREATOR_KEY --from $CREATOR --json | jq -r .transactionHash)
 [ "$(cast receipt $CH status --rpc-url "$RPC")" = true ] || stop "create reverted"
 same "$(cast tx $CH from --rpc-url "$RPC")" $CREATOR || stop "create was not sent by the Creator key: record it as what it is"
 same "$(cast call $DNZN 'owner()(address)' --rpc-url "$RPC")" $OWNER || stop "DNZN's owner is not the Ops vault"
@@ -640,12 +642,15 @@ same "$(cast call $DNZN 'owner()(address)' --rpc-url "$RPC")" $OWNER || stop "DN
 cast call $DNZN 'snapshot(uint256,uint256)((address,address,string,uint32,bool,bool,uint256,uint256,uint256,uint256,(address,uint128,uint128,uint32)[]))' 0 0 --rpc-url "$RPC"
 ```
 
-`$SENDER` here is the Creator key: from any other account `create` reverts `SaltDoesNotStartWith()`,
-which the salt check and the estimate from `$CREATOR` read before anything is sent. **The check after
-it is `cast tx`'s `from`, read from the chain**, not the account the command line named: `rake`'s first
-testnet `create` went out from the wrong account and was recorded as the Creator key's. The estimate is
-this chain's and the limit twice it, as for every create in this file. `record:` `CREATE_GAS`, the
-hash, `cast tx`'s `from`, `gasUsed`, the limit sent, and the three reads.
+`create` is sent from the Creator key, through `$CREATOR_KEY` and not `$SENDER`: from any other account
+it reverts `SaltDoesNotStartWith()` and burns its gas. **The sender is proved twice, and only by these
+two lines**: `cast wallet address` reads the keystore that will sign before anything is sent, and
+`cast tx`'s `from` reads the chain after, not the account the command line named; `rake`'s first
+testnet `create` went out from the wrong account and was recorded as the Creator key's. The salt check
+guards a hand-edited `DNZN_SALT`, and the estimate from `$CREATOR` the factory's state; neither reads
+the signer. The estimate is this chain's and the limit twice it, as for every create in this file.
+`record:` `CREATE_GAS`, the hash, `cast wallet address`'s reading, `cast tx`'s `from`, `gasUsed`, the
+limit sent, and the three reads.
 
 ### Step 7 — stop
 
@@ -699,7 +704,9 @@ rehearsal does not hold:
 - **Typed per run:** `RPC` the anvil, `SIGNER="--unlocked --sender 0xf39F…2266"`, `SENDER` the same
   account with `--from`, `WRITER` that account, `GAS_CEILING` the anvil's `cast gas-price`.
 - **The Creator key** is impersonated and given 10 ETH before step 1; step 6's `SENDER` is
-  `--unlocked --from $CREATOR`, with § 0's testnet values (decision 46).
+  `--unlocked --from $CREATOR`, with § 0's testnet values (decision 46). Step 6 now signs through
+  `CREATOR_KEY` instead, `--unlocked` on an anvil, and checks its keystore with `cast wallet address`
+  first; that check was added after this walk, needs a keystore, and has not run.
 - **The Ops vault** is the testnets' own code: the implementation's bytes from
   `test/fixtures/bytecode/multisig/implementation.hex` at `0xD54cb652…19f4FB0` (codehash
   `0xca195fdf…be72f183`, equal to Sepolia's and Base Sepolia's), and at `$OWNER` the 45-byte clone read
