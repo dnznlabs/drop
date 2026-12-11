@@ -709,6 +709,10 @@ untracked files, so a second chain cannot run from the first chain's checkout as
 | 4a | `make dapp-nodev`: page 196,472 bytes, 61,761 gzipped, `app/dist/index.html` sha256 `f528ca07179b877b8a64049ac2427d11b3e2a905d1b4321dae5bd3cce759b884`; widget 10,017 bytes, sha256 `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`. Chunks `E`/`B`: 5,286,009 / 5,243,228 (1.01), 5,286,275 / 5,243,492 (1.01), 3,054,402 / 3,029,193 (1.01), widget 2,238,540 / 2,219,755 (1.01); multiplier 202. The first run stopped at `chunks-write` on a mistyped keystore password, after forge had written its unsent transactions to the broadcast log and before anything was sent; the second sent them |
 | 4a writes | `0x962e3a8d9278e88d2b411506285bfd7a90bffbad531dada8c89b7b9a8a92e4a2` `gasUsed` 5,243,229, limit 10,591,322; `0x58a601a8068cf17c9ef81160d259011f050312de69b4fb0e36075f67e83b1726` 5,243,493, 10,591,855; `0x2ef34679d5a43a7c027474f1cd42a99288b935e31cb3c673709dbc96f024f1ef` 3,029,194, 6,118,971; `0xb58bf8775b3efcc9fb20562b94ad936ea35544d9f86bea1815de15254d78f120` 2,219,756, 4,483,907. `WRITER` holds 0.019884305926553742 ETH after steps 2 to 4a, L1 data fees included |
 | 4a pointers | `POINTERS` `0x1023B0c3191F19a92a937f5A37A935E53efbc502,0xf0543Be66EcDA90F698e7Fb8290aEB25F6D4DE5C,0x8b1b7645DdcA929aff7Bc8fe79666EdE9CB1f4F0`; `WIDGET_POINTERS` `0x79A56143500Cf756Add1C85270282C190642818F` |
+| 4b | `make upload-calldata`: the chunks read back as this build's, byte for byte, and both setters accepted in a simulation from the vault |
+| 4c submit | `VNONCE` 24, `DIGEST` `0xa1aa3e722d6415e057fca5b1f35686058f091878882d80e6edd47431c13efad9`; proposed and signed by two owners in the multisig app, which submitted it directly to the vault: `QH` `0x15ae39f2e99a51e65bb75b911c43d88bee26a7b2acba2872315b795de712831f`, block 70,249,664, from owner `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d`, `gasUsed` 72,101; its queue event names `DIGEST`, and `nonce()` read 25 |
+| 4c execute | `XH` `0x74ef8c433c637676bc8cc4cdfb0cd466fa4f9cf7d35c29a9c85e223f3182a8be`, block 70,254,361, sent by owner `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d` from the multisig app: `gasUsed` 217,132 at a limit of 231,130, 6% over, where this file sends the estimate plus 30%. `queued(DIGEST)` reads 0 |
+| 4d | `upload-verify`: `App` serves this page and this widget. `chain-doc`: `inflated sha256` `f528ca07179b877b8a64049ac2427d11b3e2a905d1b4321dae5bd3cce759b884` and `widget sha256` `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`, each equal to the build's |
 
 ## Uploads
 
@@ -736,6 +740,7 @@ path, so it is the check a gateway cannot answer for.
 | chain | commit | `html()` inflated sha256 | `widget()` sha256 | `POINTERS` / `WIDGET_POINTERS` | `executeQueued` |
 |:--|:--|:--|:--|:--|:--|
 | Sepolia (11155111) | `2989446` | `6f8a7b24828a7206f896444b5707e8180fe2f0126eae9073ebe6aa2915d0e021` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` | `0x8AD7A1047D861d56b2942aFaF30E714361a2214e,0xbA3926167E3A07f1E8DeB7932Ee0486aa37b7926,0xB15571485265CCb9b62A7d77B167Be57b8164a9a` / `0x28A4C814B3cB0594c1cf2573898249347e8E4144` | `0x56aa142b07ad05ab86263f93fc6c1252d1a5f1c6fbab552e1ba00678c3f22c36` |
+| Base Sepolia (84532) | `2989446` | `f528ca07179b877b8a64049ac2427d11b3e2a905d1b4321dae5bd3cce759b884` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` | `0x1023B0c3191F19a92a937f5A37A935E53efbc502,0xf0543Be66EcDA90F698e7Fb8290aEB25F6D4DE5C,0x8b1b7645DdcA929aff7Bc8fe79666EdE9CB1f4F0` / `0x79A56143500Cf756Add1C85270282C190642818F` | `0x74ef8c433c637676bc8cc4cdfb0cd466fa4f9cf7d35c29a9c85e223f3182a8be` |
 
 ## Rehearsed on anvil
 
