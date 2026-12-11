@@ -682,6 +682,8 @@ Run A from a checkout of `2989446`, through `ethereum-sepolia-rpc.publicnode.com
 | 4a pointers | `POINTERS` `0x8AD7A1047D861d56b2942aFaF30E714361a2214e,0xbA3926167E3A07f1E8DeB7932Ee0486aa37b7926,0xB15571485265CCb9b62A7d77B167Be57b8164a9a`; `WIDGET_POINTERS` `0x28A4C814B3cB0594c1cf2573898249347e8E4144` |
 | 4b | `make upload-calldata`: the chunks read back as this build's, byte for byte, and both setters accepted in a simulation from the vault; `BATCH` `cast keccak` as 4c printed |
 | 4c submit | `VNONCE` 22, `DIGEST` `0xe158008f2c58836234d3ae8e7ee474f66c0a1c127b79a337f7e52134f1067070`; proposed and signed by two owners in the multisig app, which submitted it: `QH` `0xce9db10a865e19958f2d237cff0dfde84268474c87d06cd75f944d11515b6723`, block 12,313,891, from owner `0x357836fFcB45307FA7ff2A574F505753c961902B` through the app's contract `0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3`, `gasUsed` 345,915. `queued(DIGEST)` reads `ETA` 1796970228 (2026-12-11T06:23:48Z) and `nonce()` 23, so what is queued is this digest's call. The signatures went through the app's contract and are not decoded here |
+| 4c execute | `XH` `0x56aa142b07ad05ab86263f93fc6c1252d1a5f1c6fbab552e1ba00678c3f22c36`, block 12,313,964, sent by owner `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d` from the multisig app and not by this file's block: `gasUsed` 830,856 at a limit of 889,362, 7% over, where this file sends the estimate plus 30%. `queued(DIGEST)` reads 0 |
+| 4d | `upload-verify`: `App` serves this page and this widget. `chain-doc`: `inflated sha256` `6f8a7b24828a7206f896444b5707e8180fe2f0126eae9073ebe6aa2915d0e021` and `widget sha256` `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`, each equal to the build's |
 
 ## Uploads
 
@@ -708,6 +710,7 @@ path, so it is the check a gateway cannot answer for.
 
 | chain | commit | `html()` inflated sha256 | `widget()` sha256 | `POINTERS` / `WIDGET_POINTERS` | `executeQueued` |
 |:--|:--|:--|:--|:--|:--|
+| Sepolia (11155111) | `2989446` | `6f8a7b24828a7206f896444b5707e8180fe2f0126eae9073ebe6aa2915d0e021` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` | `0x8AD7A1047D861d56b2942aFaF30E714361a2214e,0xbA3926167E3A07f1E8DeB7932Ee0486aa37b7926,0xB15571485265CCb9b62A7d77B167Be57b8164a9a` / `0x28A4C814B3cB0594c1cf2573898249347e8E4144` | `0x56aa142b07ad05ab86263f93fc6c1252d1a5f1c6fbab552e1ba00678c3f22c36` |
 
 ## Rehearsed on anvil
 
