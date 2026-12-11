@@ -675,6 +675,7 @@ Run A from a checkout of `2989446`, through `ethereum-sepolia-rpc.publicnode.com
 | 1h | factory `E` 14,165,927, `B` 2,101,571, `E/B` 6.74; `App` `E` 11,062,789, `B` 1,666,711, `E/B` 6.64; chunk probe `E` 37,621,366; multipliers 1349 and 1328 |
 | 1h gate | `WRITER_GAS` 175,714,180; `WRITER` 0.199811204589110477 ETH, `CREATOR` 0.109978224683869652 ETH |
 | 1i | owners `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d`, `0x2BEC51ee68882054Ed8F343f97B90278e8D6A0E8`, `0x357836fFcB45307FA7ff2A574F505753c961902B`, `0xcB83dC24453f008e986e27f331935DF6120EB6C6`; `threshold()` 2 of 4, `delay()` 900, `nonce()` 22 |
+| 2 | hash `0x2ef1281cfd4232bbad4ebb780b6864972b9a2b1ba79bc3cfb3baeafc3a4b2dc3`, block 12,313,807, from `WRITER`; `gasUsed` 13,942,285, limit sent 28,350,206 (2.00 × `E`); `FACTORY` 1,142 bytes, `implementation()` `IMPL`, `IMPL` with code. The block's first read after the send answered `0x` from a node behind the one that mined it, and stopped; read again a minute later, all three held |
 
 ## Uploads
 
