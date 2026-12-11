@@ -453,6 +453,21 @@ const Model = (() => {
     return THROTTLED.test(String(text == null ? '' : text));
   }
 
+  /* An endpoint's answer to `eth_estimateGas` for a batch too big to carry, on which the page splits
+   * the batch rather than fail it (#66). Both forms count, because endpoints answer that case both
+   * ways and neither form contains the other: a revert with no bytes, which is how Sepolia's endpoint
+   * refused an `add` over 2²⁴ on 2026-12-11 (Drop's own refusals all carry bytes, so an empty revert
+   * is never the contract speaking); and an out-of-gas error, which says nothing of a revert, as
+   * endpoints answered a create that runs out of gas on 2026-12-11: Sepolia
+   * `-32003 "out of gas: gas required exceeds: 50000000"`, OP Mainnet
+   * `-32003 "out of gas: gas required exceeds: 16777216"`, Arbitrum
+   * `-32000 "gas required exceeds allowance (50000100)"`. */
+  const OVER_GAS = /gas required exceeds|out of gas/i;
+  function isOverGas(e) {
+    const msg = String(e && e.message), d = typeof (e && e.data) === 'string' ? e.data : e && e.data && e.data.data;
+    return ((!d || d === '0x') && /revert/i.test(msg)) || OVER_GAS.test(msg);
+  }
+
   /* ---- log windows (#76) --------------------------------------------------------------------- */
 
   /** A block range as the list of windows a provider will accept: inclusive `[a, b]` pairs of at most
@@ -590,6 +605,6 @@ const Model = (() => {
     return RAKE_CHAINS.includes(id) ? `https://rake.dnzn.dev/${id}/#/distros/${Eth.checksum(address)}` : null;
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, fitBatch, fitFromTwo, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey, giveState, RAKE_CHAINS, rakeHref };
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, fitBatch, fitFromTwo, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, isOverGas, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey, giveState, RAKE_CHAINS, rakeHref };
 })();
 export default Model;

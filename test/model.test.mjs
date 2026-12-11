@@ -41,13 +41,13 @@ const DEV = { token: A2, symbol: 'DEV', decimals: 18 };
 
 test('the module exports exactly the functions this file imports', () => {
   const exported = Object.keys(Model).filter(k => typeof Model[k] === 'function').sort();
-  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'fitBatch', 'fitFromTwo', 'giveState', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rakeHref', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
+  assert.deepEqual(exported, ['ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'fitBatch', 'fitFromTwo', 'giveState', 'isOverGas', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rakeHref', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
   /* The file declares no other callable: the inlined build has no module boundary, so a stray
      helper would land in index.html's scope under whatever name it was given. */
   const declared = source.split('\n').filter(line => line.includes('function ')).length;
   assert.equal(declared, exported.length);
-  /* The two type strings, `GATEWAYS` and `RAKE_CHAINS` are exports too, and the thirty are the whole surface. */
-  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'RAKE_CHAINS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'fitBatch', 'fitFromTwo', 'giveState', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rakeHref', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
+  /* The two type strings, `GATEWAYS` and `RAKE_CHAINS` are exports too, and the thirty-two are the whole surface. */
+  assert.deepEqual(Object.keys(Model).sort(), ['ENTRY_T', 'GATEWAYS', 'RAKE_CHAINS', 'SNAPSHOT_T', 'ago', 'amount', 'batchCap', 'chainHref', 'chunk', 'dateToDeadline', 'fitBatch', 'fitFromTwo', 'giveState', 'isOverGas', 'isPruned', 'isThrottle', 'isWrappedRefusal', 'nodeSentence', 'parseRevoke', 'parseRows', 'parseSet', 'pickWallet', 'rakeHref', 'rangeCap', 'revertMessage', 'salt', 'settle', 'solvency', 'storeKey', 'units', 'verdict', 'windows']);
 });
 
 test('SNAPSHOT_T decodes the snapshot.return fixture', () => {
@@ -437,4 +437,27 @@ test('storeKey scopes a chain-bound value and leaves a preference alone', () => 
   for (const name of ['theme', 'wallet', 'off']) assert.equal(Model.storeKey(name), name);
   assert.equal(Model.storeKey('theme', ''), 'theme');
   assert.equal(Model.storeKey('theme', null), 'theme');
+});
+
+/* #66: the answers that mean "too big, split", from the comment on `isOverGas`. */
+test('isOverGas: an empty revert or an out-of-gas error, never a refusal with bytes', () => {
+  // Arrange
+  const over = [
+    { message: 'execution reverted', data: '0x' },
+    { message: 'server returned an error response: error code 3: execution reverted' },
+    { message: 'execution reverted', data: { data: '0x' } },
+    { code: -32003, message: 'out of gas: gas required exceeds: 50000000' },
+    { code: -32003, message: 'out of gas: gas required exceeds: 16777216' },
+    { code: -32000, message: 'gas required exceeds allowance (50000100)' },
+  ];
+  const not = [
+    { message: 'execution reverted', data: '0x82b42900' },
+    { message: 'execution reverted', data: { data: '0x82b42900' } },
+    { message: 'insufficient funds for gas * price + value' },
+    { message: 'HTTP 429' },
+    null,
+  ];
+  // Act and Assert
+  for (const e of over) assert.equal(Model.isOverGas(e), true, JSON.stringify(e));
+  for (const e of not) assert.equal(Model.isOverGas(e), false, JSON.stringify(e));
 });

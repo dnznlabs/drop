@@ -341,17 +341,16 @@ async function copyCalldata(data, to, slot) {
 
 /* One batch of `cols` from row `at`, sized to this chain (#66): `{ n, gas }` for the first `n` rows,
    which declare `gas`, the endpoint's estimate plus a tenth; or `{ err }`. An endpoint refuses to
-   estimate a batch over what one transaction may carry, as a revert with no bytes (Drop's own
-   refusals all carry some), so on that the size is found from the estimates for one and two rows. */
+   estimate a batch over what one transaction may carry, as an empty revert or as out of gas
+   (`Model.isOverGas`), so on either the size is found from the estimates for one and two rows. */
 async function sizeBatch(from, to, sig, cols, at, n) {
   const est = k => pageRead().request({ method: 'eth_estimateGas', params: [{ from, to, data: Eth.enc(sig, cols.map(c => c.slice(at, at + k))) }] });
-  const empty = e => { const d = typeof (e && e.data) === 'string' ? e.data : e && e.data && e.data.data; return (!d || d === '0x') && /revert/i.test(String(e && e.message)); };
   const max = cols[0].length - at;
   for (let tries = 0; tries < 8; tries++) {
     let e;
     try { e = await est(n); }
     catch (x) {
-      if (!empty(x)) return { err: txError(x) };
+      if (!Model.isOverGas(x)) return { err: txError(x) };
       if (n === 1) return { err: `one entry needs more gas than one transaction may declare on ${esc(cname(CFG.chainId))}` };
       try { const one = await est(1); n = Math.max(1, Math.min(n - 1, max, Model.fitFromTwo(one, max > 1 ? await est(2) : one, S.gasLimit))); }
       catch (y) { return { err: txError(y) }; }
