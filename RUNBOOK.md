@@ -52,6 +52,7 @@ the first:
 | 2026-12-09 | A and B, rehearsal | anvil 31337, anvil 31338 | `3da56e0` | § Rehearsed on anvil, M03's walk |
 | 2026-12-10 | A and B, rehearsal | anvil 31337, anvil 31338 | `8ad8a55` | § Rehearsed on anvil, M04's walk |
 | 2026-12-10 | A and B, rehearsal | anvil 31337, anvil 31338 | `2989446` | § Rehearsed on anvil, Run A's commit (#94) |
+| 2026-12-11 | A | Sepolia | `2989446` | § Record, Sepolia |
 
 ## 0 — variables
 
@@ -661,6 +662,19 @@ Done for this chain. Not done, on purpose: anything in § Not in this runbook, a
 ## Record
 
 Filled by M04, one table per chain, from each step's `record:` lines.
+
+### Sepolia (11155111)
+
+Run A from a checkout of `2989446`, through `ethereum-sepolia-rpc.publicnode.com`, `WRITER`
+`0x9dD7fD36bdE18339eF619fAa30Bd372B1D5fdf1A`, `GAS_CEILING` 500,000,000 wei.
+
+| step | record |
+|:--|:--|
+| 1a | commit `29894467ef393d7a018f3a5960bd6cb446e0f52e`, node v24.12.0, forge 1.7.1-dev; 2026-12-11T05:49Z |
+| 1f | `FACTORY` `0x00d767F0555d73105703afc65F3AC15eDfC570C0`, `IMPL` `0x0B63F03853535bF026407B74EC62B580CC35F5a1`, `APP` `0x00a39330a4bc65aB9C86267daA595af4c88e66af`, `PREDICTED` `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` |
+| 1h | factory `E` 14,165,927, `B` 2,101,571, `E/B` 6.74; `App` `E` 11,062,789, `B` 1,666,711, `E/B` 6.64; chunk probe `E` 37,621,366; multipliers 1349 and 1328 |
+| 1h gate | `WRITER_GAS` 175,714,180; `WRITER` 0.199811204589110477 ETH, `CREATOR` 0.109978224683869652 ETH |
+| 1i | owners `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d`, `0x2BEC51ee68882054Ed8F343f97B90278e8D6A0E8`, `0x357836fFcB45307FA7ff2A574F505753c961902B`, `0xcB83dC24453f008e986e27f331935DF6120EB6C6`; `threshold()` 2 of 4, `delay()` 900, `nonce()` 22 |
 
 ## Uploads
 
