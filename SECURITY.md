@@ -157,7 +157,8 @@ earlier finding under a new number, or a new one held for the reason given.
 **34 findings in the close-out's two reports, 34 rows**, in their order, and one for the nits;
 `CO-` is the contract report's entry, `CF-` the front end's section 2.n. None is fixed after the
 run, so `09a654c` is the reviewed commit. Four front-end rows are accepted and carried to M04 as
-[#86](https://github.com/dnznlabs/drop/issues/86), none moving funds, and CF-1 (R-26) as
+[#86](https://github.com/dnznlabs/drop/issues/86), none moving funds, and fixed there before the
+first upload, each with a node test that fails without it; CF-1 (R-26) is carried as
 [#88](https://github.com/dnznlabs/drop/issues/88).
 
 | ID | Severity | Change | Mitigation |
@@ -182,20 +183,20 @@ run, so `09a654c` is the reviewed commit. Four front-end rows are accepted and c
 | CF-3 | Low | `none needed` | Needs a lying page endpoint and a visitor who seeds a stranger's drop; R-26 and FE-12, as above |
 | CF-4 | Low | `none needed` | Needs control of the build inputs; FE-5 and FE-13, as above |
 | CF-5 | Medium | `none needed` | FE-17, as above |
-| CF-6 | Medium | `accepted → M04` | The widget paints whichever read returns last; no transaction is sent. #86 |
+| CF-6 | Medium | `accepted → M04` | The widget painted whichever read returned last. Each render now takes a generation per element and only the newest paints or fails (`app/src/widget.js` `render`); `test/fixes.test.mjs` CF-6. #86 |
 | CF-7 | Low | `rejected` | R-14, as above |
 | CF-8 | Low | `rejected` | R-15, as above |
 | CF-9 | Low | `rejected` | R-23, as above |
-| CF-10 | Low | `accepted → M04` | `--set CHAIN_ID` can disagree with the chain the build read; `RUNBOOK.md`'s upload checks each signer's own build. #86 |
+| CF-10 | Low | `accepted → M04` | `--set CHAIN_ID` could disagree with the chain the build read. `app/build.mjs` now refuses one that differs from `--chain`, so the addresses, the page and `build.json` name one chain; `test/fixes.test.mjs` CF-10. #86 |
 | CF-11 | Medium (unverified) | `rejected` | `init` refuses a zero owner with `BadEntry` (`src/Drop.sol:153`), and `credit` refuses a token with no code (F5), so no seed is locked |
 | CF-12 | Low | `none needed` | FE-7, as above |
 | CF-13 | Low | `none needed` | FE-13, as above: a mismatched build fails closed at boot |
 | CF-14 | Low | `none needed` | FE-12, as above: a lying endpoint misinforms the page and moves nothing |
 | CF-15 | Low | `rejected` | FE-14, as above |
-| CF-16 | Low | `accepted → M04` | Vault calldata is copied without the drop it targets. #86 |
+| CF-16 | Low | `accepted → M04` | Vault calldata was copied without the drop it targets. The copy line and the clipboard fallback now print the drop's full address beside it (`copyCalldata`); `test/fixes.test.mjs` CF-16. #86 |
 | CF-17 | Low (unverified) | `none needed` | `init` refuses any caller but the factory, once (`src/Drop.sol:152`), so a clone made elsewhere has no owner and cannot be initialised |
 | CF-18 | Low | `none needed` | `app/commit.mjs` refuses a tree that is not `HEAD` for a public chain (decision 30) |
-| CF-19 | Low | `accepted → M04` | The home route errors when the featured drop is missing or unreadable. #86 |
+| CF-19 | Low | `accepted → M04` | The home route errored when the featured drop was missing, foreign or unreadable. It now renders the landing with the reason in the featured block, and a drop's own route still refuses (`routeIn`); `test/fixes.test.mjs` CF-19. #86 |
 | CF-nits | nit | `none needed` | No security consequence, by leg 2's own account |
 
 ---

@@ -67,3 +67,37 @@ test("a vault's single-transaction refusal names the verb's own cap", () => {
     assert.doesNotMatch(src.replaceAll(`S.cap.${verb}`, ''), /S\.cap/, `${verb} reads no other verb's cap`);
   }
 });
+
+/* #66: what reaches the wallet. A pressed batch goes through `bindWrites` and `tx()`, lifted whole;
+   the wallet's `send` records the params it is handed. Each transaction carries `gas`, the preflight
+   runs under the same params, and a cap-sized batch on a block above 2²⁵ declares at most 2²⁴. */
+test('a pressed batch declares its own gas, at most 16,777,216 for a cap-sized one', async () => {
+  // Arrange
+  const Eth = (await import('../app/src/eth.js')).default;
+  const cap = Model.batchCap(60000000, 'add'), sent = [], called = [];
+  const rows = Array.from({ length: cap + 1 }, (_, i) => `0x${String(i + 1).padStart(40, '0')}`);
+  const w = { to: `0x${'d'.repeat(40)}`, sig: 'add(address[],uint256[])', label: 'add',
+    batches: () => Model.chunk(rows, cap).map(c => [c, c.map(() => 1n)]) };
+  const button = { dataset: { send: 'add' } };
+  const stubs = {
+    Eth, Model, WRITES: new Map([['add', w]]), V: { querySelectorAll: s => s === '[data-send]' ? [button] : [] },
+    Wallet: { acc: () => `0x${'1'.repeat(40)}`, readChain: async () => 1, send: async p => { sent.push(p); return `0x${'e'.repeat(64)}`; } },
+    CFG: { chainId: 1 }, S: {}, POLL_MS: 1, POLL_ERR: null, POLL_LAGGED: false,
+    pageRead: () => ({ request: async r => { called.push(r.params[0]); return '0x'; } }),
+    waitReceipt: async () => ({ status: '0x1', blockNumber: '0x1' }),
+    txSay: () => {}, txError: e => String(e), ext: () => '', short: a => a, cname: String, esc: String, holdToFire: () => {},
+    confirm: () => true,
+  };
+  const names = Object.keys(stubs);
+  const bindWrites = new Function(...names, `${block('async function tx(to, sig, args, opts) {')}
+    ${block('function bindWrites(reload) {')}
+    return bindWrites;`)(...names.map(k => stubs[k]));
+  bindWrites(() => {});
+  // Act
+  await button.onclick();
+  // Assert
+  assert.equal(sent.length, 2, 'a list one longer than the cap is two transactions');
+  assert.deepEqual(sent.map(p => BigInt(p.gas)), [Model.batchGas(cap, 'add'), Model.batchGas(1, 'add')]);
+  assert.ok(BigInt(sent[0].gas) <= 16777216n, `the cap-sized batch declares ${BigInt(sent[0].gas)}`);
+  assert.deepEqual(called.map(p => p.gas), sent.map(p => p.gas), 'the preflight ran under other params than were sent');
+});

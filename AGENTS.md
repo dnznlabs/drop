@@ -269,8 +269,10 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   A batch sends only while the text is the one it was parsed from (`fresh()`). A batch longer than its verb's cap (`S.cap.add`, `.set`, `.revoke`:
   `Model.batchCap(gasLimit, verb)`, 214 / 459 / 469 on anvil) is sent as `Model.chunk` transactions in
   sequence, stopping at the first that fails. Each cap is the verb's measured cost per entry
-  (`docs/REFERENCE.md` § Gas) against half the block, never more than EIP-7825's 16,777,216 gas, and
-  is labelled an estimate on the page until M04 measures it per chain (#66).
+  (`docs/REFERENCE.md` § Gas) against half the block, never more than 16,777,216 / 1.1, and is
+  labelled an estimate on the page until M04 measures it per chain (#66). **The page declares each
+  batch's `gas` itself** (`Model.batchGas`, the model's cost plus 10%), because EIP-7825 refuses a
+  declared limit over 16,777,216 and a wallet's own margin is unbounded; `tx()` preflights under it.
 - **The view is decided once per detail load**: `owner` (the account is `owner()`), `vault` (the owner
   answers `isOwner(account)` true — every owner write becomes calldata to copy), `pending` (the
   account is `pendingOwner()` — the accept bar), else `visitor`. The `isOwner` probe is a raw
