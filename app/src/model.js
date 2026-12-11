@@ -558,6 +558,15 @@ const Model = (() => {
     return chainId == null || chainId === '' ? n : n + '.' + String(chainId);
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, batchGas, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey };
+  /** What the support form shows, from the `eth_getCode` answer for the distribution's address, or
+      `undefined` when there was no answer: the read failed or the page had no provider. Only an
+      answer of exactly `0x` says the distribution is not deployed; anything the page did not
+      measure is `'unknown'`, so a failed read is never reported as an absence (#97). */
+  function giveState(code) {
+    if (code === '0x') return 'none';
+    return typeof code === 'string' && /^0x(?:[0-9a-f]{2})+$/i.test(code) ? 'on' : 'unknown';
+  }
+
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, batchGas, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey, giveState };
 })();
 export default Model;

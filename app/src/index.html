@@ -2329,6 +2329,7 @@ const giveHTML = () => S.give === 'on' ? `<p>If this work is useful to you, plea
   <div class="give">${ethIn('id="give-amt" placeholder="amount" aria-label="amount in ETH"')}<button class="btn sec sm" id="give-go">send</button></div>
   <div id="txs"></div>`
   : S.give === 'none' ? `<p>The support form is not available on ${cname(CFG.chainId)}: DNZN's distribution is not deployed here.</p>`
+  : S.give === 'unknown' ? `<p>The support form is not shown: this page could not check whether DNZN's distribution is deployed on ${cname(CFG.chainId)}. It checks again the next time the docs are opened.</p>`
   : '';
 function docs() {
   V.innerHTML = `<div class="docgrid"><nav class="rail" aria-label="sections">${eyebrow('sections')}`
@@ -2446,14 +2447,12 @@ function docs() {
    the chain. The route check is by element: a navigation replaces `#give`, and a late answer then
    has nowhere to land. */
 async function giveLoad() {
-  let state = 'none';
+  let code;
   try {
-    if (pageRead()) {
-      const code = await pageRead().request({ method: 'eth_getCode', params: [SUPPORT, 'latest'] });
-      if (code && code !== '0x') state = 'on';
-    }
-  } catch (e) { state = S.give || 'none'; }
-  S.give = state;
+    const p = pageRead();
+    if (p) code = await p.request({ method: 'eth_getCode', params: [SUPPORT, 'latest'] });
+  } catch (e) {}
+  S.give = Model.giveState(code);
   const el = document.getElementById('give');
   if (el) { el.innerHTML = giveHTML(); giveBind(); }
 }
