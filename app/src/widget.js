@@ -174,6 +174,9 @@ function fail(el,text){
  el.querySelector('[data-retry]').addEventListener('click',function(){render(el)})}
 function render(el){
  inject();
+ /* Each render takes a generation, and only the newest paints (CF-6): a re-mount or refresh while a
+    read is pending would otherwise end with whichever endpoint answered last, maybe the old address. */
+ var g=el.dpGen=(el.dpGen||0)+1;
  var addr=el.getAttribute('data-drop')||'',cid=el.getAttribute('data-chain')||'1';
  var who=el.getAttribute('data-for'),theme=el.getAttribute('data-theme');
  el.classList.add('dp');el.classList.toggle('dp-dk',theme?theme==='dark':isDark(el));
@@ -194,8 +197,8 @@ function render(el){
    who?P.call(addr,ALLOC+word(who)).then(decodeEntry):null,
    tok?P.call(s.token,DEC).then(function(h){try{var d=Number(reader(h).big(0));return d<=77?d:null}catch(e){return null}}):null,
    tok?P.call(s.token,SYM).then(function(h){try{var r=reader(h);return r.txt(r.n(0))}catch(e){return null}}):null
-  ]).then(function(x){paint(el,addr,cid,s,x[0],tok?{decimals:x[1],symbol:x[2]}:null)})
- }).catch(function(why){fail(el,typeof why==='string'?why:'could not read drop '+where)})}
+  ]).then(function(x){if(el.dpGen===g)paint(el,addr,cid,s,x[0],tok?{decimals:x[1],symbol:x[2]}:null)})
+ }).catch(function(why){if(el.dpGen===g)fail(el,typeof why==='string'?why:'could not read drop '+where)})}
 function paint(el,addr,cid,s,e,u){
  var now=Math.floor(Date.now()/1000),b=solv(s),v=e&&status(e,s,now),full=el.getAttribute('data-variant')!=='compact',href=null;
  /* `http:`/`https:` only: a script scheme in `data-link` would run in the host's origin. */

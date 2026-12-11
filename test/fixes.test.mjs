@@ -304,3 +304,121 @@ test("FE-1: a log topic that is not an address throws, and wctl's attributes esc
   assert.equal(topicAddr('0x' + '0'.repeat(24) + A1.slice(2).toLowerCase()), A1);
   assert.ok(!b.includes('" onfocus'), b);
 });
+
+/* The close-out's four front-end defects carried to M04 (#86; audits/2026-12-09/frontend/AUDIT.md
+   § 2.6, 2.10, 2.16, 2.19; SECURITY.md § Close-out — disposition). Each failed against `main` at
+   cbe5cc8. */
+
+test('CF-6: a widget re-rendered while its first read is pending paints only the newer read', async () => {
+  // Arrange
+  const body = WIDGET.slice(WIDGET.indexOf('(function () {') + 14, WIDGET.lastIndexOf('})();'));
+  const doc = { readyState: 'complete', currentScript: null, head: { appendChild() {} }, getElementById: () => null, createElement: () => ({}), querySelectorAll: () => [], addEventListener() {} };
+  const OLD = '0x' + 'a'.repeat(40), NEW = '0x' + 'b'.repeat(40);
+  const snap = name => '0x' + Eth.enc(`f(${Model.SNAPSHOT_T})`, [[ZERO, A1, name, 0, false, false, 0n, 0n, 0n, 0, []]]).slice(10);
+  let release;
+  const held = new Promise(r => { release = r; });
+  const fetch = async (_, o) => {
+    const { method, params } = JSON.parse(o.body);
+    if (method === 'eth_chainId') return { json: async () => ({ result: '0x1' }) };
+    if (params[0].to === OLD) await held;
+    return { json: async () => ({ result: snap(params[0].to === OLD ? 'old drop' : 'new drop') }) };
+  };
+  const render = new Function('window', 'document', 'fetch', `${body}\nreturn render;`)({}, doc, fetch);
+  const attrs = { 'data-drop': OLD, 'data-chain': '1', 'data-rpc': 'https://rpc.test', 'data-theme': 'light' };
+  const el = {
+    innerHTML: '', getAttribute: k => attrs[k] ?? null, classList: { add() {}, toggle() {} },
+    querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [],
+  };
+  const settle = () => new Promise(r => setTimeout(r, 10));
+  // Act
+  render(el);
+  attrs['data-drop'] = NEW;
+  render(el);
+  await settle();
+  release();
+  await settle();
+  // Assert
+  assert.match(el.innerHTML, /new drop/);
+  assert.doesNotMatch(el.innerHTML, /old drop/, 'the older read painted over the newer one');
+});
+
+test('CF-10: a --set CHAIN_ID that disagrees with --chain is refused, and one that agrees builds', () => {
+  const bad = build(sets({ CHAIN_ID: '11155111' }));
+  assert.equal(bad.status, 1, `built for 11155111 from 31337's logs: ${bad.stdout}`);
+  assert.match(bad.stderr, /disagrees with --chain 31337/);
+  const ok = build(sets({ CHAIN_ID: '31337' }));
+  assert.equal(ok.status, 0, ok.stderr);
+});
+
+test("CF-16: the vault's copied calldata names the drop it is for, clipboard or not", async () => {
+  // Arrange
+  const D = '0x' + 'c'.repeat(40);
+  const make = clipboard => {
+    const slot = { innerHTML: '', querySelector: () => ({ focus() {}, select() {} }) };
+    const button = { dataset: { cd: 'freeze' } };
+    const bind = new Function('Eth', 'navigator', 'SLOT', `${ESC}
+      const COPY = '';
+      ${line('const cp = v =>')}
+      ${block('async function copyCalldata(')}
+      const WRITES = new Map([['freeze', { to: '${D}', sig: 'freeze()', args: () => [], label: 'freeze' }]]);
+      const V = { querySelectorAll: s => s === '[data-cd]' ? [BUTTON] : [] };
+      const document = { getElementById: () => SLOT };
+      const txSay = () => {};
+      ${block('function bindWrites(reload) {')}
+      return bindWrites;`.replace('BUTTON', 'globalThis.__button'))(Eth, { clipboard }, slot);
+    globalThis.__button = button;
+    bind(() => {});
+    delete globalThis.__button;
+    return { slot, button };
+  };
+  const ok = make({ writeText: async () => {} });
+  const refused = make({ writeText: async () => { throw new Error('denied'); } });
+  // Act
+  await ok.button.onclick();
+  await refused.button.onclick();
+  await new Promise(r => setTimeout(r, 0));
+  // Assert
+  assert.match(ok.slot.innerHTML, /^<div class="status">copied/);
+  assert.ok(ok.slot.innerHTML.includes(D), `the copy line names no target: ${ok.slot.innerHTML}`);
+  assert.match(refused.slot.innerHTML, /clipboard refused/);
+  assert.ok(refused.slot.innerHTML.includes(D), `the fallback names no target: ${refused.slot.innerHTML}`);
+});
+
+test('CF-19: the home route renders the landing when the featured drop cannot be shown, and a drop route still refuses', async () => {
+  // Arrange
+  const FEAT = '0x' + 'f'.repeat(40);
+  const run = async (h, read) => {
+    const out = { landing: null, notice: null };
+    const routeIn = new Function('Eth', 'READ', 'OUT', `
+      const ROUTE = 1, moved = () => false, DOCS_RE = /^#\\/docs/, CFG = { chainId: 31337, impl: '${IMPL}' };
+      const S = { loaded: true, error: null, featured: '${FEAT}', drop: { stale: true } };
+      let LAST = null, AT = null, VIEW = 'owner', WDROP = null;
+      const V = { set innerHTML(v) { OUT.notice = v; } };
+      const document = { getElementById: () => ({}) };
+      const notice = (t, c) => c + ':' + t, ext = (k, v) => v, short = a => a, esc = s => s, cname = () => 'anvil';
+      const pageRead = () => true, chainBar = () => {}, head = () => {}, resetOwnerUI = () => {}, elsewhere = () => '';
+      const scrollTo = () => {}, nameSweep = () => {}, settledDrop = READ;
+      const landing = (why, cls) => { OUT.landing = { why, cls, drop: S.drop, view: VIEW }; };
+      ${block('async function routeIn(h, tok) {')}
+      return routeIn;`)(Eth, read, out);
+    await routeIn(h, 1);
+    return out;
+  };
+  const reads = {
+    error: async () => { throw new Error('429 too many requests'); },
+    foreign: async () => ({ d: { foreign: true }, at: 'latest' }),
+    missing: async () => ({ d: { missing: true }, at: 'latest' }),
+  };
+  for (const [why, read] of Object.entries(reads)) {
+    // Act
+    const home = await run('#/', read);
+    const own = await run(`#/drops/${FEAT}`, read);
+    // Assert
+    assert.ok(home.landing, `the home route lost the landing to a ${why} featured drop: ${home.notice}`);
+    assert.equal(home.landing.drop, null, `a ${why} featured drop left the previous drop to be featured`);
+    assert.equal(home.landing.view, 'visitor');
+    assert.ok(home.landing.why.includes(FEAT), home.landing.why);
+    assert.equal(own.landing, null, `a ${why} drop route rendered the landing`);
+    assert.match(own.notice, /^err:/);
+  }
+});

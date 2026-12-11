@@ -84,6 +84,13 @@ argv.forEach((a, i) => {
   values[k] = v.join('=');
   twice.delete(k);
 });
+/* The chain is named once, by --chain: the addresses were read from its logs and build.json gates the
+   upload on it, so a --set CHAIN_ID that differs would gate one chain and ship another's (CF-10). */
+if (values.CHAIN_ID !== chain) {
+  console.error(`build: --set CHAIN_ID=${values.CHAIN_ID} disagrees with --chain ${chain}, which the addresses were read from;`);
+  console.error('       name the chain with --chain alone');
+  process.exit(1);
+}
 
 /* The implementation every drop is a clone of. The factory creates it in its own constructor with
    `new Drop{salt: 0}`, so it is in no broadcast log, but its address is a function of the factory and

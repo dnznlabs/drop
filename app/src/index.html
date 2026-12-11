@@ -315,11 +315,14 @@ function txError(e) {
   return esc(Model.revertMessage(d, w => Model.amount(w, unit)));
 }
 /* `navigator.clipboard` is missing on an insecure origin and can be refused on a secure one, so the
-   calldata is never only in the clipboard: the fallback is a textarea, selected, for a manual copy. */
-async function copyCalldata(data, slot) {
-  try { await navigator.clipboard.writeText(data); slot.innerHTML = `<div class="status">copied · ${data.length / 2 - 1} bytes</div>`; return; }
+   calldata is never only in the clipboard: the fallback is a textarea, selected, for a manual copy.
+   The target is printed beside it either way (CF-16): a vault that owns several drops takes the same
+   calldata for each, and the address it is submitted to is the only thing that tells them apart. */
+async function copyCalldata(data, to, slot) {
+  const where = ` · submit it to this drop, <code>${esc(to)}</code>${cp(to)}`;
+  try { await navigator.clipboard.writeText(data); slot.innerHTML = `<div class="status">copied · ${data.length / 2 - 1} bytes${where}</div>`; return; }
   catch (e) {}
-  slot.innerHTML = `<textarea class="cd" readonly rows="3" aria-label="calldata">${esc(data)}</textarea><div class="status">clipboard refused — select all and copy</div>`;
+  slot.innerHTML = `<textarea class="cd" readonly rows="3" aria-label="calldata">${esc(data)}</textarea><div class="status">clipboard refused — select all and copy${where}</div>`;
   const ta = slot.querySelector('textarea');
   ta.focus(); ta.select();
 }
@@ -377,7 +380,7 @@ function bindWrites(reload) {
       if (!w) return;
       const r = read(w);
       if (!r || !r.args) return;
-      copyCalldata(Eth.enc(w.sig, w.batches ? r.args[0] : r.args), document.getElementById('txs'));
+      copyCalldata(Eth.enc(w.sig, w.batches ? r.args[0] : r.args), w.to, document.getElementById('txs'));
     };
   });
 }
@@ -1550,9 +1553,9 @@ async function older() {
 }
 
 /* ---- the routes ------------------------------------------------------------------------------ */
-function landing() {
+function landing(why, cls = 'err') {
   const d = S.drop;
-  const side = !d ? notice('could not read the featured drop.', 'err') : (() => {
+  const side = !d ? notice(why || 'could not read the featured drop.', cls) : (() => {
     const n = Number(d.snap.count);
     return `<div id="featured" class="featured">${eyebrow(`featured · ${esc(d.snap.name)}`)}${dropBody(d)}`
       + `<div class="status">${n} recipient${n === 1 ? '' : 's'} · <a href="#/drops/${d.addr}">view the drop →</a></div></div>`;
@@ -2563,24 +2566,21 @@ async function routeIn(h, tok) {
   let d;
   let at = 'latest', behind;
   head();
+  /* On a drop's own route a failed read is the page; on the home route it is the featured block's,
+     and the landing still renders around it (CF-19): an endpoint that refuses once, or an upload made
+     before the featured drop exists, must not cost the front page. */
+  const refuse = (text, cls) => {
+    if (m) { V.innerHTML = notice(text, cls); return; }
+    S.drop = null; VIEW = 'visitor'; landing(text, cls); scrollTo(0, 0); nameSweep();
+  };
   try { ({ d, at, behind } = await settledDrop(target)); } catch (e) {
     if (stale()) return;
-    V.innerHTML = notice(`could not read the drop at ${ext('address', target, short(target))} on ${cname(CFG.chainId)}: ${esc((e && e.message) || String(e))}`, 'err');
-    return;
+    return refuse(`could not read the drop at ${ext('address', target, short(target))} on ${cname(CFG.chainId)}: ${esc((e && e.message) || String(e))}`, 'err');
   }
   if (stale()) return;
-  if (d.missing && behind) {
-    V.innerHTML = notice(`the transaction landed in block ${behind}, but your RPC has not shown ${ext('address', target, short(target))} yet — reload in a moment.`, 'warn');
-    return;
-  }
-  if (d.foreign) {
-    V.innerHTML = notice(`${ext('address', target, short(target))} is not a drop this page's factory created — its code is not a clone of ${ext('address', CFG.impl, short(CFG.impl))}, so nothing it answers is shown.`, 'err');
-    return;
-  }
-  if (d.missing) {
-    V.innerHTML = notice(`could not read a drop at ${ext('address', target, short(target))} on ${cname(CFG.chainId)} — nothing is deployed there.${elsewhere() ? ` It may be on another network: ${elsewhere()}.` : ''}`, 'err');
-    return;
-  }
+  if (d.missing && behind) return refuse(`the transaction landed in block ${behind}, but your RPC has not shown ${ext('address', target, short(target))} yet — reload in a moment.`, 'warn');
+  if (d.foreign) return refuse(`${ext('address', target, short(target))} is not a drop this page's factory created — its code is not a clone of ${ext('address', CFG.impl, short(CFG.impl))}, so nothing it answers is shown.`, 'err');
+  if (d.missing) return refuse(`could not read a drop at ${ext('address', target, short(target))} on ${cname(CFG.chainId)} — nothing is deployed there.${elsewhere() ? ` It may be on another network: ${elsewhere()}.` : ''}`, 'err');
   S.drop = d;
   if (m) {
     VIEW = await ownerView(d);
