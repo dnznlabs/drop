@@ -49,7 +49,8 @@ the first:
 | date | run | chains | commit | record |
 |:--|:--|:--|:--|:--|
 | 2026-12-08 | A and B, rehearsal | anvil 31337, anvil 31338 | `f1669ed` | [m03-t06's handoff](docs/milestones/m03/tasks/m03-t06/HANDOFF.md), before m03-t05 moved `src/` |
-| 2026-12-09 | A and B, rehearsal | anvil 31337, anvil 31338 | `3da56e0` | § Rehearsed on anvil |
+| 2026-12-09 | A and B, rehearsal | anvil 31337, anvil 31338 | `3da56e0` | § Rehearsed on anvil, M03's walk |
+| 2026-12-10 | A and B, rehearsal | anvil 31337, anvil 31338 | `8ad8a55` | § Rehearsed on anvil, M04's walk |
 
 ## 0 — variables
 
@@ -660,6 +661,90 @@ Filled by M04, one table per chain, from each step's `record:` lines.
 Filled by M04: one row per Run B, with its commit, its two pointer lists and the `executeQueued` hash.
 
 ## Rehearsed on anvil
+
+### M04's walk, 2026-12-10
+
+**Every `sh` block of this file, in order, on two fresh anvils**, `--chain-id 31337` on port 8555
+and `--chain-id 31338` on port 8556, at commit **`8ad8a55`**: `main` `cbe5cc8` with M04 criterion 3's
+amendments, whose `src/` is `09a654c`'s. It ran from a clean worktree after `make setup`, forge
+`1.7.1-dev`, node 24.12.0 and jq 1.8.2, the binaries `devbox.json` pins, run from their store paths
+because `devbox run` could not reach the nix daemon from the worktree's sandbox. A driver extracted
+the blocks with `awk` and `source`d them in order under `set -eo pipefail`. Two earlier walks stopped
+at a `STOP`, each a fault in this file and fixed in it before this walk: 4a read the chunks' dry run
+as `run-latest.json`, which `--sig 'write()'` names `write-latest.json`, and `cast receipt … status`
+was matched against `1` where this forge prints `true`.
+
+**The four addresses are M03's.** Step 1f printed, on both chains, before any transaction:
+
+```text
+FACTORY   0x00d767F0555d73105703afc65F3AC15eDfC570C0
+IMPL      0x0B63F03853535bF026407B74EC62B580CC35F5a1
+APP       0x00a39330a4bc65aB9C86267daA595af4c88e66af
+PREDICTED 0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3
+```
+
+`Deploy.s.sol` and `DeployApp.s.sol` logged the same `DropFactory` and `App`, both `CREATE2` through
+the proxy; `implementation()` answered `IMPL`; `App` read the Ops vault, `"v1.0"` and `false`; and
+step 6 created DNZN's drop at `$DNZN`, owned by the Ops vault, `"v1.0"`, its snapshot
+`"DNZN // TESTNET DROP"`, ETH, no deadline, not strict, empty.
+
+**What is new since M03, and ran.** Step 1h's readings and gate, 1i's vault reads, every create sent
+with twice its reading, and **step 4c in full**: the digest at the vault's live `nonce()`, two ECDSA
+signatures by `cast wallet sign --no-hash` in ascending signer order, `execute` queuing the digest at
+`eta` with `delay()` 900, 4b run again after the wait, and `executeQueued` at its estimate plus 30%,
+read back off the sent transaction; and step 6's salt check, its estimate from `$CREATOR`, and
+`cast tx`'s `from`, which read `0x68e0741D…130b186eE`. The substitutions, for keys and services this
+rehearsal does not hold:
+
+- **Typed per run:** `RPC` the anvil, `SIGNER="--unlocked --sender 0xf39F…2266"`, `SENDER` the same
+  account with `--from`, `WRITER` that account, `GAS_CEILING` the anvil's `cast gas-price`.
+- **The Creator key** is impersonated and given 10 ETH before step 1; step 6's `SENDER` is
+  `--unlocked --from $CREATOR`, with § 0's testnet values (decision 46).
+- **The Ops vault** is the testnets' own code: the implementation's bytes from
+  `test/fixtures/bytecode/multisig/implementation.hex` at `0xD54cb652…19f4FB0` (codehash
+  `0xca195fdf…be72f183`, equal to Sepolia's and Base Sepolia's), and at `$OWNER` the 45-byte clone read
+  from Sepolia. Anvil has none of the vault's storage, so the vault initialised itself, impersonated,
+  as **2 of 2** over anvil's accounts `0x3C44…93BC` and `0x7099…79C8` with `delay()` 900: 1i read
+  `threshold 2 of 2 · delay 900 s · nonce 0`. The two signatures are those accounts' keys.
+- **The proposal in the multisig dapp is not rehearsed**, only what it carries: the digest, the
+  signatures and the two sends.
+- **The wait** is `evm_increaseTime 900` and `evm_mine`, chain time rather than wall time.
+- **Step 5 is not run.** Its three `sh` blocks read Etherscan's and Sourcify's APIs and publish to
+  OpenChain, and no anvil is on either verifier; they run first on the testnets.
+
+**Gas: the node's reading `E`, forge's simulation `B`, and what was sent**, from each receipt and
+`cast tx … gas`, identical on both chains except where noted:
+
+| create | `E` | `B` | `E/B` | limit sent | `gasUsed` |
+|:--|--:|--:|--:|--:|--:|
+| step 2, the factory | 2,006,289 | 2,101,571 | 0.95 | 4,014,002 | 1,977,951 |
+| step 3, `App` | 1,590,834 | 1,666,711 | 0.95 | 3,183,419 | 1,568,671 |
+| 4a, page chunk 0 | 5,243,421 | 5,243,420 | 1.00 | 10,539,276 | 5,243,421 |
+| 4a, page chunk 1 | 5,243,517 | 5,243,516 | 1.00 | 10,539,469 | 5,243,517 |
+| 4a, page chunk 2 | 2,829,979 | 2,829,978 | 1.00 | 5,688,257 | 2,829,979 |
+| 4a, widget chunk | 2,205,914 | 2,205,913 | 1.00 | 4,433,887 | 2,205,914 |
+| 6, `create` | 119,473 | | | 238,946 | 117,731 |
+
+The multipliers came to 191 for steps 2 and 3 and 201 for 4a, and every limit sent is at least twice
+its `E`. 1h's probe read 5,243,205 and 5,243,361 on the two chains, so `WRITER_GAS` was 24,569,943
+and 24,570,567. On anvil `E/B` is about 1, which is what the column exists to show is not true of
+Sepolia. 4c's `execute` used 76,154 and 76,178 gas, and `executeQueued` 217,108 at a limit of
+298,725, 1.3 times its estimate of 229,788.
+
+**The documents.** `make dapp-nodev` built a 194,351-byte page and a 9,953-byte widget; `make
+chunks-write` wrote three page chunks and one widget chunk at the same four pointers on both chains,
+`0x9fE46736…3c7fa6e0`, `0xCf7Ed3Ac…34fB0Fc9`, `0xDc64a140…62f0cF6C9` and `0x5FC8d326…9F875707`; 4b
+printed an 804-byte `batch` calldata; and after `executeQueued` `upload-verify` read that `App` serves
+this page and this widget. `html()` inflated to sha256 `9881c5bc…a8898da5` on 31337 and
+`e420a864…7b9052f` on 31338, each equal to its build, and `widget()` to `12e73dc0…0d9b742` on both,
+M03's figure, since the widget carries no commit.
+
+**Not shown by this walk:** how a public chain prices a create (anvil's `E/B` is 1), the proposal
+service, the verifiers, and a real signer's wallet. Each is M04's on the testnets. The commit that is
+deployed will be a later one; the addresses depend only on `src/`, which this walk read at
+`09a654c`'s bytes, and step 1f re-checks both hashes on the day.
+
+### M03's walk, 2026-12-09
 
 **Every `sh` block of this file, in order, on two fresh anvils** — `--chain-id 31337` on port 8555 and
 `--chain-id 31338` on port 8556 — at commit **`3da56e0`** (`main` `09a654c` with § 0 re-mined), from a clean worktree after `make setup`,
