@@ -35,10 +35,9 @@ const Model = (() => {
   const PER_ENTRY = { add: 69643n, set: 32516n, revoke: 31832n }, FIXED = 66000n;
   /* EIP-7825 (Final, Fusaka): no transaction may carry more than 2²⁴ gas, whatever the block holds,
      and it bounds the *declared* limit, not the gas used. So the page declares a batch's limit itself
-     (#66), at the model's cost plus `MARGIN`, and the cap's ceiling is 2²⁴ less that margin: a
-     cap-sized batch declares at most 2²⁴ whatever the wallet would have added. 10% covers what anvil
-     measured over the model, about 1% per entry, and `add_1`'s fixed cost, which the model
-     undercounts by 674. */
+     (#66): the chain's own `eth_estimateGas` plus `MARGIN` (`fitBatch`), because a chain can price
+     storage far above anvil (Sepolia's `add` measured about 339,000 an entry on 2026-12-11, against
+     the model's 69,643). `batchCap` only plans the first split, at 2²⁴ less that margin. */
   const TX_GAS_MAX = 16777216n, MARGIN = { num: 11n, den: 10n };
   const TX_CEIL = TX_GAS_MAX * MARGIN.den / MARGIN.num;
 
@@ -127,13 +126,25 @@ const Model = (() => {
     return gas <= FIXED ? 0 : Number((gas - FIXED) / per);
   }
 
-  /** The gas limit the page declares for one batch of `n` entries: the model's cost plus `MARGIN`,
-     rounded up. `batchCap` keeps it at or under 2²⁴ for every block. */
-  function batchGas(n, verb) {
-    const per = PER_ENTRY[verb];
-    if (!per) throw new Error(`no gas for ${verb}`);
-    const cost = (FIXED + BigInt(n) * per) * MARGIN.num;
-    return (cost + MARGIN.den - 1n) / MARGIN.den;
+  /** One batch of `n` entries against the chain's own estimate for it: `{ gas }`, the estimate plus
+     `MARGIN` rounded up, when that is at most half the block and at most 2²⁴; else `{ n }`, the
+     smaller count to estimate next, scaled down by how far over it came (the fixed cost scales with
+     it, so the next try errs small), or 0 when one entry does not fit. */
+  function fitBatch(n, estimate, gasLimit) {
+    const gas = (BigInt(estimate) * MARGIN.num + MARGIN.den - 1n) / MARGIN.den;
+    const half = BigInt(gasLimit) / 2n, ceil = half < TX_GAS_MAX ? half : TX_GAS_MAX;
+    if (gas <= ceil) return { gas };
+    return { n: Math.max(0, Math.min(n - 1, Number(BigInt(n) * ceil / gas))) };
+  }
+
+  /** How many entries fit, from the estimates for one and for two: an endpoint does not estimate a
+     batch over what one transaction may carry, it refuses it as an empty revert, so the size is
+     found from the per-entry slope instead and `fitBatch` then holds it to the estimate. At least 1. */
+  function fitFromTwo(e1, e2, gasLimit) {
+    const one = BigInt(e1), per = BigInt(e2) - one, fixed = one - per;
+    const half = BigInt(gasLimit) / 2n, ceil = (half < TX_GAS_MAX ? half : TX_GAS_MAX) * MARGIN.den / MARGIN.num;
+    if (per <= 0n || ceil <= one) return 1;
+    return Number((ceil - fixed) / per);
   }
 
   /** The solvency bar's three figures and its two widths, from one snapshot.
@@ -579,6 +590,6 @@ const Model = (() => {
     return RAKE_CHAINS.includes(id) ? `https://rake.dnzn.dev/${id}/#/distros/${Eth.checksum(address)}` : null;
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, batchGas, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey, giveState, RAKE_CHAINS, rakeHref };
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, fitBatch, fitFromTwo, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey, giveState, RAKE_CHAINS, rakeHref };
 })();
 export default Model;

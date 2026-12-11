@@ -269,10 +269,12 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   A batch sends only while the text is the one it was parsed from (`fresh()`). A batch longer than its verb's cap (`S.cap.add`, `.set`, `.revoke`:
   `Model.batchCap(gasLimit, verb)`, 214 / 459 / 469 on anvil) is sent as `Model.chunk` transactions in
   sequence, stopping at the first that fails. Each cap is the verb's measured cost per entry
-  (`docs/REFERENCE.md` § Gas) against half the block, never more than 16,777,216 / 1.1, and is
-  labelled an estimate on the page until M04 measures it per chain (#66). **The page declares each
-  batch's `gas` itself** (`Model.batchGas`, the model's cost plus 10%), because EIP-7825 refuses a
-  declared limit over 16,777,216 and a wallet's own margin is unbounded; `tx()` preflights under it.
+  (`docs/REFERENCE.md` § Gas) against half the block, never more than 16,777,216 / 1.1, and is only
+  the first split. **The page declares each batch's `gas` itself**, from the endpoint's
+  `eth_estimateGas` plus 10%, and splits the batch again while that is over half the block or
+  16,777,216 (`Model.fitBatch`), because EIP-7825 refuses a declared limit over 2²⁴, a wallet's own
+  margin is unbounded, and a public chain can price an entry far above anvil (Sepolia, five times);
+  `tx()` preflights under it. The vault's copy is estimated from the vault, and refused when too big.
 - **The view is decided once per detail load**: `owner` (the account is `owner()`), `vault` (the owner
   answers `isOwner(account)` true — every owner write becomes calldata to copy), `pending` (the
   account is `pendingOwner()` — the accept bar), else `visitor`. The `isOwner` probe is a raw
