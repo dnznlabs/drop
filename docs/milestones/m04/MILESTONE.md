@@ -277,7 +277,7 @@ In the order they close. Each needs a go line here, dated, before its first tran
 1. **The factory's first broadcast, on Sepolia.** It fixes the address family on every chain: the
    keyless proxy, `FACTORY_SALT` and every byte of the init code. What precedes it is M03's review
    of `09a654c` (tag `audit-2026-12-09`); afterwards a finding in `src/` is a disclosure or a new
-   factory, never a fix. *Go:* —
+   factory, never a fix. *Go:* Denizen, 2026-12-10.
 2. **`App`'s first broadcast.** Its address holds the Ops vault and `v1.0` inside its init code
    (decisions 39 and 41). *Go:* with door 1.
 3. **Publishing the source** to Etherscan and Sourcify (D5). It cannot be withdrawn. *Go:* —
