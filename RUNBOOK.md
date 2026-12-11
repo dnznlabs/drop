@@ -687,6 +687,7 @@ Run A from a checkout of `2989446`, through `ethereum-sepolia-rpc.publicnode.com
 | 5 Etherscan | submitted and `Pass - Verified` by this run, all three: [DropFactory](https://sepolia.etherscan.io/address/0x00d767f0555d73105703afc65f3ac15edfc570c0#code), [Drop](https://sepolia.etherscan.io/address/0x0b63f03853535bf026407b74ec62b580cc35f5a1#code), [App](https://sepolia.etherscan.io/address/0x00a39330a4bc65ab9c86267daa595af4c88e66af#code); `getsourcecode` names `DropFactory`, `Drop` and `App` |
 | 5 Sourcify | submitted by this run, all three; `match` `exact_match` for each of `FACTORY`, `IMPL` and `APP` |
 | 5 OpenChain | 2026-12-11: 0 `Imported:`, 86 `Duplicated:`; every signature was already there |
+| 6 | `CREATE_GAS` 522,192 (anvil's was 119,473); `cast wallet address` of `dnzn-creator` equal to `CREATOR`; hash `0x23019491bcfb44a1b6f7723973b0ab9cb5e83de9ad2451fb268b5b8af33eda6a`, block 12,313,998; `cast tx`'s `from` `0x68e0741D8d693e14BF56914567eADdC130b186eE`; `gasUsed` 511,733, limit 1,044,384. `$DNZN` `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` holds 45 bytes, `owner()` the Ops vault, `version()` `"v1.0"`, snapshot `"DNZN // TESTNET DROP"`, ETH, no deadline, not strict, empty |
 
 ## Uploads
 
