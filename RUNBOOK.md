@@ -430,7 +430,28 @@ Filled by M04, one table per chain, from each step's `record:` lines.
 
 ## Uploads
 
-Filled by M04: one row per Run B, with its commit, its two pointer lists and the `executeQueued` hash.
+Filled by M04: one row per upload, Run A's step 4 included, per chain, with its commit, its two
+pointer lists, the `executeQueued` hash, and the two sha256 a visitor compares against (`SECURITY.md`
+§ What a visitor is promised): `html()` inflated and `widget()`, as `make chain-doc` printed them
+after the upload.
+
+**The visitor's check**, which needs `cast` and coreutils and no checkout. It reads `App` through an
+endpoint of the visitor's choosing, takes the exact bytes `html()` and `widget()` return, unwraps
+the page from its bootstrap and prints the two hashes for the row:
+
+```sh
+APP=0x00a39330a4bc65aB9C86267daA595af4c88e66af RPC=<an endpoint for the chain>
+bytes() { R=$(cast call "$APP" "$1()" --rpc-url "$RPC"); N=$((16#${R:66:64})); printf %s "${R:130:$((2*N))}" | xxd -r -p; }
+bytes html | grep -ao 'atob("[^"]*")' | cut -d'"' -f2 | base64 -d | gunzip | sha256sum   # html() inflated
+bytes widget | sha256sum                                                                  # widget()
+```
+
+Run against an anvil after `make deploy` on 2026-12-10, it printed what `make chain-doc` printed and
+what `sha256sum app/dist/index.html app/dist/widget.js` printed, for both. A gateway is not in that
+path, so it is the check a gateway cannot answer for.
+
+| chain | commit | `html()` inflated sha256 | `widget()` sha256 | `POINTERS` / `WIDGET_POINTERS` | `executeQueued` |
+|:--|:--|:--|:--|:--|:--|
 
 ## Rehearsed on anvil
 

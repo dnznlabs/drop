@@ -18,6 +18,10 @@ This is pre-release software. No contract is drafted yet beyond the scaffold's p
 
 **Alpha software is alpha, act accordingly.** See [Disclaimer](#disclaimer).
 
+### Opening the page
+
+The dapp is served by its own contract, `App`, and opened at [`drop.dnzn.dev`](https://drop.dnzn.dev/) once M04 has uploaded it; until then that address serves nothing. The gateway you open this page through is the party you trust to deliver the bytes the contract holds unaltered: `drop.dnzn.dev` is static files that read the contract in your browser and add nothing, each upload's sha256 is published to compare against, and a native `web3://` client or a gateway you run yourself needs no one's word. The hashes are in [RUNBOOK.md § Uploads](RUNBOOK.md#uploads), and [SECURITY.md § Threat model](SECURITY.md#what-a-visitor-is-promised) says what backs each part.
+
 ### Disclaimer
 
 Alpha software. The contracts will be reviewed before mainnet by the shared two-model method and Slither; they are never audited. No warranty. The contracts are immutable: a found bug is not patched, it is a new address. The alpha marks come off 90 days after the mainnet milestone closes with no `bug` issue filed and no accepted security finding ([decision 24](docs/ROADMAP.md#decisions)).

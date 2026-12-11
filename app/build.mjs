@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Eth from './src/eth.js';
 import { assertInlineScripts } from './inline-scripts.mjs';
+import { withPolicy, publicRpc } from './csp.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -184,6 +185,10 @@ html = minify(substitute(html, 'app/src/index.html'));
 
 try {
   assertInlineScripts(html, 'app/dist/index.html');
+  /* The shipped bundle carries its CSP (decision 45, `app/csp.mjs`), hashed over the scripts as they
+     are now, so nothing may edit a script after this line. A dev bundle carries none: its `?rpc=`
+     override reaches whatever URL it is given. */
+  if (!dev) html = withPolicy(html, publicRpc(readFileSync(join(here, 'src/index.html'), 'utf8')), chain);
 } catch (e) {
   console.error(e.message);
   process.exit(1);

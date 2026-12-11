@@ -339,6 +339,12 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
 - Any change under `app/` makes the deployed documents stale until `make dapp-nodev && make chunks`.
 - The gzip bootstrap in `App.html()` is load-bearing byte for byte and `test_gzipBootstrap` pins it.
   To allow a `<script>` with attributes, change the bootstrap first and re-measure in a real wallet.
+- **The shipped bundle carries a Content-Security-Policy** (decision 45, `app/csp.mjs`), written by
+  `app/build.mjs` after the minifier, so it is hashed over the final scripts and nothing may edit a
+  script after it. A new inline script is covered by its hash automatically; a new origin the page
+  fetches is refused unless it is a `PUBLIC_RPC` entry, and a new kind of resource (a font, a frame,
+  an image URL) needs its directive. A dev bundle carries none. It is enforced through the bootstrap
+  in Chromium (`tools/csp-probe.mjs`); `SECURITY.md` § The page's Content-Security-Policy is the record.
 - `make chain-doc` writes the document the chain returns to `app/chain/index.html` and hashes it,
   inflating a gzipped payload beside it. `cast call … "html()(string)"` does not produce it: cast
   escapes the string.
