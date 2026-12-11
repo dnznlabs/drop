@@ -314,10 +314,25 @@ test('the contracts table is the network menu\'s chains and prints no address of
   // Built from NETWORKS and `enabled`, the menu's own list and answer, so the two cannot disagree.
   assert.match(src, /contractChains = \(\) => NETWORKS\.map\(/);
   assert.match(src, /const on = enabled\(c\.id\)/);
-  /* Nothing of Drop's is deployed to a public chain, so its addresses can only come from `CFG`. The
-     one literal the docs carry is where the support form pays, pinned below. */
+  /* Drop's addresses come from `CFG` or `DEPLOYED`, which sits with the chain lists. The one literal
+     the docs carry is where the support form pays, pinned below. */
   const docsSrc = HTML.slice(HTML.indexOf('/* ---- docs'), HTML.indexOf('/* ---- routing'));
   assert.deepEqual(docsSrc.match(/0x[0-9a-fA-F]{40}/g), ['0xB611Ff193DA8Fa9391C0A3DAa29C3c9a0F4D5199']);
+});
+
+test('DEPLOYED is what the broadcast logs record, chain by chain', () => {
+  const m = HTML.match(/const DEPLOYED = (\{[\s\S]*?\n\});/);
+  assert.ok(m, 'DEPLOYED is not an object literal in app/src/index.html');
+  const deployed = new Function(`return ${m[1]}`)();
+  const created = (script, chain) => JSON.parse(read(`broadcast/${script}/${chain}/run-latest.json`)).transactions[0].contractAddress;
+
+  const chains = Object.keys(deployed);
+
+  assert.ok(chains.length > 0);
+  for (const chain of chains) {
+    assert.equal(deployed[chain].factory.toLowerCase(), created('Deploy.s.sol', chain), `factory on ${chain}`);
+    assert.equal(deployed[chain].app.toLowerCase(), created('DeployApp.s.sol', chain), `app on ${chain}`);
+  }
 });
 
 test('the page has no whole word "tip", and the docs name no local endpoint', () => {
