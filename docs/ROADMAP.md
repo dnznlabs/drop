@@ -380,6 +380,17 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     it. The tooling is `shared`'s `onchain-dapp` template's, ported in m03-t06. Rejected: an EOA as
     constructor owner with a transfer after the upload, which leaves a window in which one key can
     rewrite the page and a transfer that can be forgotten.
+42. **The address family and its owner are final.** M04's D3, ruled by Denizen on 2026-12-10, in
+    session: "d3 yes". Decisions 38, 39, 40 and 41 stand as mined and rehearsed: the prefixes
+    `0x00d7…` and `0x00a3…`, the Ops vault as `App`'s owner with `v1.0`, and `…0001` for DNZN's
+    drop. This is the re-asking decisions 38 and 40 required, and it is not the go line of M04's
+    door 1, which is dated on its own before the factory's first broadcast.
+43. **The three contracts' source may be published while the repository is private.** M04's D5,
+    ruled by Denizen on 2026-12-10, in session: "d5 yes". `DropFactory`, `Drop` and `App` go to
+    Etherscan and Sourcify on the testnets, public from then on under the licence in their headers;
+    nothing else in the repository is published by it. Rejected: waiting for M05's going-public
+    work, since the bytecode is public from the first broadcast and wallets decode calls through
+    Sourcify.
 
 ## Findings carried forward
 
