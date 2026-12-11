@@ -55,6 +55,7 @@ the first:
 | 2026-12-11 | A | Sepolia | `2989446` | § Record, Sepolia |
 | 2026-12-11 | A | Base Sepolia | `2989446` | § Record, Base Sepolia |
 | 2026-12-11 | B | Sepolia | `b146e8e` | § Record, Run B on Sepolia |
+| 2026-12-11 | B | Base Sepolia | `b146e8e` | § Record, Run B on Base Sepolia |
 
 ## 0 — variables
 
@@ -753,6 +754,22 @@ commit in the run's checkout would move `HEAD` off the commit its footer names.
 | 4a | `make dapp-nodev`: page 196,119 bytes, 61,553 gzipped, `app/dist/index.html` sha256 `293cce164bdf6907a101fa0d0464aa15b7f47f22d7faafe40cd9d052f28a1844`; widget 10,017 bytes, sha256 `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`; footer `b146e8e`. Chunks `E`/`B`: 37,621,112 / 5,243,288 (7.18), 37,621,403 / 5,243,576 (7.17), 21,337,138 / 2,984,006 (7.15), widget 15,825,952 / 2,219,755 (7.13); multiplier 1436 |
 | 4a writes | blocks 12,316,845 to 12,316,848: `0x4e77981f5410cde2056bf34818bbb852759ba35946ffe841a84f3a9b889ea990` `gasUsed` 37,323,725, limit 75,293,630; `0xf3c06263b68086d4245540760379ecd78698a251cfae87e168f79e51c2f25c62` 37,324,013, 75,297,765; `0x77f4b0fc599483bf28f884e123920a9a4786387a4dace22f8794294444ded974` 21,167,971, 42,850,340; `0x76e8946673467d904071677de682308b5a091d8db38b67df970343f3677716f7` 15,700,180, 31,875,696 |
 | 4a pointers | `POINTERS` `0x188F7Fc7847BCeD091A7f78CA3c6F0988Ed1317e,0xCa0240314c91cBfCA301432FF56F45a360e2e4B0,0x90f3241b738394Fbf515C87A0FE77b687c4a8782`; `WIDGET_POINTERS` `0x012f9ed662c118e4062A0DFeb3CB390E27F7bF17` |
+
+### Run B on Base Sepolia (84532)
+
+Run B from the same checkout of `b146e8e`, through `base-sepolia-rpc.publicnode.com`, the same
+`WRITER`, `GAS_CEILING` 100,000,000 wei. Its first 4a stopped at `make dapp-nodev`: Sepolia's writes had
+rewritten the tracked `broadcast/Chunks.s.sol/11155111/write-latest.json`, and `app/commit.mjs` refuses
+a tree whose tracked files differ from `HEAD`. That file was already committed with Sepolia's record,
+so it was restored in the checkout with `git checkout --` and 4a ran again; nothing had been sent.
+
+| step | record |
+|:--|:--|
+| 1a | commit `b146e8e81f56494327a3bfaf51633af67e3d4244`, node v24.12.0, forge 1.7.1-dev; 2026-12-11T16:52Z |
+| 1f | the same four addresses as Run A's |
+| 4a | `make dapp-nodev`: page 196,117 bytes, 61,549 gzipped, `app/dist/index.html` sha256 `a41dc02cc119afcbd8627da5b84e8778387cd6a051f84d28ee5bd6271646c760`; widget 10,017 bytes, sha256 `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`; footer `b146e8e`. Chunks `E`/`B`: 5,285,985 / 5,243,204 (1.01), 5,286,166 / 5,243,384 (1.01), 3,007,974 / 2,983,130 (1.01), widget 2,238,540 / 2,219,755 (1.01); multiplier 202 |
+| 4a writes | blocks 70,430,658 to 70,430,664: `0xbeb760399024a1c1e63745326eb07ddfbd46f101a0408b0746eca41b159cae4b` `gasUsed` 5,243,205, limit 10,591,274; `0xe3acdc01130877c6d318200da996de4aa3b452da9caa47affcfc7bbfcbb105fc` 5,243,385, 10,591,637; `0x92533b2450d132571cea2333590975fe50aa228635921f46c5182e387b65321a` 2,983,131, 6,025,924; `0x2eefb62741fa2c92a12e0ccec4fe7845ef0100dbdbad3ca0c7df563d9e4050e0` 2,219,756, 4,483,907 |
+| 4a pointers | `POINTERS` `0x57442fc4312a59832Ddc7bfd4c257FF32e0FaA95,0x3503aD5A42F25d7bc8b86be2C5243F46bd635Fd8,0xf75E5816402B60e813c2f9B881e8Bc3B4c16a237`; `WIDGET_POINTERS` `0x64bC1B49473067A376B6cB2f7432Dd28222b5a10` |
 
 ## Uploads
 
