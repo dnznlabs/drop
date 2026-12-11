@@ -684,6 +684,9 @@ Run A from a checkout of `2989446`, through `ethereum-sepolia-rpc.publicnode.com
 | 4c submit | `VNONCE` 22, `DIGEST` `0xe158008f2c58836234d3ae8e7ee474f66c0a1c127b79a337f7e52134f1067070`; proposed and signed by two owners in the multisig app, which submitted it: `QH` `0xce9db10a865e19958f2d237cff0dfde84268474c87d06cd75f944d11515b6723`, block 12,313,891, from owner `0x357836fFcB45307FA7ff2A574F505753c961902B` through the app's contract `0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3`, `gasUsed` 345,915. `queued(DIGEST)` reads `ETA` 1796970228 (2026-12-11T06:23:48Z) and `nonce()` 23, so what is queued is this digest's call. The signatures went through the app's contract and are not decoded here |
 | 4c execute | `XH` `0x56aa142b07ad05ab86263f93fc6c1252d1a5f1c6fbab552e1ba00678c3f22c36`, block 12,313,964, sent by owner `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d` from the multisig app and not by this file's block: `gasUsed` 830,856 at a limit of 889,362, 7% over, where this file sends the estimate plus 30%. `queued(DIGEST)` reads 0 |
 | 4d | `upload-verify`: `App` serves this page and this widget. `chain-doc`: `inflated sha256` `6f8a7b24828a7206f896444b5707e8180fe2f0126eae9073ebe6aa2915d0e021` and `widget sha256` `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`, each equal to the build's |
+| 5 Etherscan | submitted and `Pass - Verified` by this run, all three: [DropFactory](https://sepolia.etherscan.io/address/0x00d767f0555d73105703afc65f3ac15edfc570c0#code), [Drop](https://sepolia.etherscan.io/address/0x0b63f03853535bf026407b74ec62b580cc35f5a1#code), [App](https://sepolia.etherscan.io/address/0x00a39330a4bc65ab9c86267daa595af4c88e66af#code); `getsourcecode` names `DropFactory`, `Drop` and `App` |
+| 5 Sourcify | submitted by this run, all three; `match` `exact_match` for each of `FACTORY`, `IMPL` and `APP` |
+| 5 OpenChain | 2026-12-11: 0 `Imported:`, 86 `Duplicated:`; every signature was already there |
 
 ## Uploads
 
