@@ -54,6 +54,7 @@ the first:
 | 2026-12-10 | A and B, rehearsal | anvil 31337, anvil 31338 | `2989446` | § Rehearsed on anvil, Run A's commit (#94) |
 | 2026-12-11 | A | Sepolia | `2989446` | § Record, Sepolia |
 | 2026-12-11 | A | Base Sepolia | `2989446` | § Record, Base Sepolia |
+| 2026-12-11 | B | Sepolia | `b146e8e` | § Record, Run B on Sepolia |
 
 ## 0 — variables
 
@@ -737,6 +738,21 @@ untracked files, so a second chain cannot run from the first chain's checkout as
 | 5 Sourcify | `Drop` submitted by this run; `DropFactory` and `App` answered `is already verified`, verified before this run's submission reached them and not by it; `match` `exact_match` for each of the three |
 | 5 OpenChain | 2026-12-11: 0 `Imported:`, 86 `Duplicated:` |
 | 6 | `CREATE_GAS` 119,833; `cast wallet address` of `dnzn-creator` equal to `CREATOR`; hash `0x8c185a7b19014b5d0fcb62f3831da944ce4a3b6e7ef7871cc55faae03d385409`, block 70,255,881; `cast tx`'s `from` `0x68e0741D8d693e14BF56914567eADdC130b186eE`; `gasUsed` 117,731, limit 239,666. `$DNZN` `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` holds 45 bytes, `owner()` the Ops vault, `version()` `"v1.0"`, snapshot `"DNZN // TESTNET DROP"`, ETH, no deadline, not strict, empty |
+
+### Run B on Sepolia (11155111)
+
+Run B from a detached checkout of `b146e8e`, through `ethereum-sepolia-rpc.publicnode.com`, `WRITER`
+`0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d`, `GAS_CEILING` 500,000,000 wei. It uploads #98, #101 and
+#103 (#104). Its records are committed from a second worktree on the record branch, since a record
+commit in the run's checkout would move `HEAD` off the commit its footer names.
+
+| step | record |
+|:--|:--|
+| 1a | commit `b146e8e81f56494327a3bfaf51633af67e3d4244`, node v24.12.0, forge 1.7.1-dev; 2026-12-11T16:49Z |
+| 1f | the same four addresses as Run A's |
+| 4a | `make dapp-nodev`: page 196,119 bytes, 61,553 gzipped, `app/dist/index.html` sha256 `293cce164bdf6907a101fa0d0464aa15b7f47f22d7faafe40cd9d052f28a1844`; widget 10,017 bytes, sha256 `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`; footer `b146e8e`. Chunks `E`/`B`: 37,621,112 / 5,243,288 (7.18), 37,621,403 / 5,243,576 (7.17), 21,337,138 / 2,984,006 (7.15), widget 15,825,952 / 2,219,755 (7.13); multiplier 1436 |
+| 4a writes | blocks 12,316,845 to 12,316,848: `0x4e77981f5410cde2056bf34818bbb852759ba35946ffe841a84f3a9b889ea990` `gasUsed` 37,323,725, limit 75,293,630; `0xf3c06263b68086d4245540760379ecd78698a251cfae87e168f79e51c2f25c62` 37,324,013, 75,297,765; `0x77f4b0fc599483bf28f884e123920a9a4786387a4dace22f8794294444ded974` 21,167,971, 42,850,340; `0x76e8946673467d904071677de682308b5a091d8db38b67df970343f3677716f7` 15,700,180, 31,875,696 |
+| 4a pointers | `POINTERS` `0x188F7Fc7847BCeD091A7f78CA3c6F0988Ed1317e,0xCa0240314c91cBfCA301432FF56F45a360e2e4B0,0x90f3241b738394Fbf515C87A0FE77b687c4a8782`; `WIDGET_POINTERS` `0x012f9ed662c118e4062A0DFeb3CB390E27F7bF17` |
 
 ## Uploads
 
