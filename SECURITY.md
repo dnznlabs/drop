@@ -231,7 +231,8 @@ as `README.md` and `#/docs` carry it wherever they give the page's address:
 > The gateway you open this page through is the party you trust to deliver the bytes the contract
 > holds unaltered: `drop.dnzn.dev` is static files that read the contract in your browser and add
 > nothing, each upload's sha256 is published to compare against, and a native `web3://` client or a
-> gateway you run yourself needs no one's word.
+> gateway you run yourself takes no gateway's word, only that of the endpoint it reads the chain
+> through.
 
 What backs each part:
 
@@ -248,8 +249,10 @@ What backs each part:
 - **Each upload's sha256 is published** in `RUNBOOK.md` § Uploads, per chain, for `html()` inflated
   and for `widget()`, with the command that reproduces it from the chain. A visitor who runs it
   compares what the chain holds with what was published, without the gateway.
-- **The authenticated paths** are a native `web3://` client, which reads `App` itself, and a gateway
-  the visitor runs, `gw44` included.
+- **The paths with no gateway in them** are a native `web3://` client, which reads `App` itself, and
+  a gateway the visitor runs, `gw44` included. Both still take the word of the RPC endpoint they read
+  the chain through for what `html()` returns, as the reader row above says; `rake` decision 53
+  removes the gateway operator from the path and nothing more.
 - **The document carries a CSP** (below). It narrows what a script that was not built into the page
   can do; it does not authenticate the page, since a gateway that rewrites the document can rewrite
   the policy too.

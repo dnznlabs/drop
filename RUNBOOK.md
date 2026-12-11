@@ -435,9 +435,10 @@ pointer lists, the `executeQueued` hash, and the two sha256 a visitor compares a
 § What a visitor is promised): `html()` inflated and `widget()`, as `make chain-doc` printed them
 after the upload.
 
-**The visitor's check**, which needs `cast` and coreutils and no checkout. It reads `App` through an
-endpoint of the visitor's choosing, takes the exact bytes `html()` and `widget()` return, unwraps
-the page from its bootstrap and prints the two hashes for the row:
+**The visitor's check**, which needs `cast`, `xxd`, `grep`, `cut`, `base64`, `gunzip` and `sha256sum`
+(`shasum -a 256` on macOS) and no checkout. It reads `App` through an endpoint of the visitor's
+choosing, takes the exact bytes `html()` and `widget()` return, unwraps the page from its bootstrap
+and prints the two hashes for the row:
 
 ```sh
 APP=0x00a39330a4bc65aB9C86267daA595af4c88e66af RPC=<an endpoint for the chain>

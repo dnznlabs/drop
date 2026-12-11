@@ -89,7 +89,7 @@ test("the visitor's sentence is the same in SECURITY.md, README.md and #/docs", 
   const read = p => readFileSync(join(root, p), 'utf8');
   const plain = s => s.replace(/\$\{ext\('address', CFG\.app, '([^']+)'\)\}/g, '$1').replace(/<[^>]+>|`|^> /gm, '').replace(/\s+/g, ' ');
   const sec = read('SECURITY.md'), quote = sec.slice(sec.indexOf('### What a visitor is promised'));
-  const m = plain(quote.slice(quote.indexOf('\n> '), quote.indexOf('\n\n', quote.indexOf('\n> ')))).match(/The gateway you open[^]*?no one's word\./);
+  const m = plain(quote.slice(quote.indexOf('\n> '), quote.indexOf('\n\n', quote.indexOf('\n> ')))).match(/The gateway you open[^]*?reads the chain through\./);
   // Act / Assert
   assert.ok(m, 'SECURITY.md quotes no sentence under § What a visitor is promised');
   assert.ok(plain(read('README.md')).includes(m[0]), "README.md's sentence differs from SECURITY.md's");
