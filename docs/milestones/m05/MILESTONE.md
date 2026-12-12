@@ -48,7 +48,7 @@ so each signing round waits an hour.
 ## Needs from the Product Owner
 
 Each item is also a `decision` issue, opened when this plan merges, and each ruling is recorded in
-`ROADMAP.md` § Decisions, numbered from 48.
+`ROADMAP.md` § Decisions, numbered on from the last decision M04 records.
 
 | # | Question | Options, with cost | Recommendation, and the default |
 |:--|:--|:--|:--|
