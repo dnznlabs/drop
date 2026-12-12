@@ -1,7 +1,8 @@
 # M04 — Testnets
 
-Status: **planned 2026-12-10**, nothing started · solo loop, so there are no task plans: the unit of
-work is a criterion, and § Phases names each one's review class
+Status: **in progress**, planned 2026-12-10 · solo loop, so there are no task plans: the unit of
+work is a criterion, and § Phases names each one's review class · one exception, ruled 2026-12-11:
+the engineer drives criterion 9's scripted rows (§ Phase 4)
 
 `RUNBOOK.md` executed for real on Sepolia (11155111) and Base Sepolia (84532), so that
 `DropFactory`, its implementation, `App` and DNZN's first drop sit at the addresses M03 predicted on
@@ -133,22 +134,36 @@ still hold. `git diff --stat 09a654c 03f556f -- src foundry.toml scripts app` is
      asserts the rows a script can vouch for: the featured drop's figures, the roster, `#/docs`,
      both widget forms, and the same rows with `eth_getLogs` refused. It exits non-zero on the first
      miss and has one row that must fail. It passes before the wallet session starts.
-   - *An ERC-20 drop, claimed by a stranger.* On Sepolia, from the page: a drop of D4's token
-     created by his EOA, a row added for a wallet that is neither the owner, the Creator key nor a
-     vault owner, and that wallet's `claim()` sent from the page. Afterwards `allocationOf` reads
-     claimed equal to allocated and the wallet's token balance rose by that amount.
-   - *The Ops vault claims through a proposal.* On Sepolia, the vault is a row of an ETH drop; one
-     proposal to the drop with value 0 and data `cast sig 'claim()'` is signed, queued and executed.
-     Afterwards `allocationOf(<vault>)` reads claimed equal to allocated and the vault's balance
-     rose by the entry. This is the first real `executeQueued` in this project: M03 rehearsed the
-     `batch` by impersonation and nothing else of the vault's.
-   - *Every write control once.* On Sepolia: `create`, `add` through the paste editor, `set`,
-     `revoke`, `setOperator` and a `credit` from that operator, `claimFor`, `freeze`, and `sweep` on a drop whose
-     deadline has passed. On Base Sepolia: `create`, `add`, `claim`. DNZN's drop, whose owner is the
-     vault, shows calldata with its target beside it (CF-16).
-   - *What only a device can vouch for.* One run from a desktop browser wallet and one from a phone
-     wallet over `https:`, and a name resolved on Sepolia (decision 17), with the wallet and
-     browser versions recorded and rows not run counted apart.
+   - *Who sends what.* Ruled by Denizen on 2026-12-11, in session, as `rake`'s was run: the
+     engineer sends every wallet row a script can send, then stops at the rows that are his. Her
+     rows go out from her EOA, `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d`, through the served
+     page in a headless browser with an injected provider (`rake`'s `tools/uat`, ported), so each
+     is the page's own transaction and none is a `cast send`. His are the second signature on the
+     vault's claim, the desktop run, the phone run and the signoff, and nothing else. The driver prints each row it stops at and what it
+     waits for.
+   - *An ERC-20 drop, claimed by a stranger.* The engineer's. On Sepolia, from the page: a drop of
+     D4's token created by her EOA, a row added for a wallet that is neither the owner, the Creator
+     key nor a vault owner, and that wallet's `claim()` sent from the page. The stranger is a key
+     generated for the run and funded for one transaction. It cannot be her EOA or his UAT wallet
+     `0x357836fFcB45307FA7ff2A574F505753c961902B`: the vault's `getOwners()` on Sepolia, read
+     2026-12-11, lists both. Afterwards `allocationOf` reads claimed equal to allocated and the
+     wallet's token balance rose by that amount.
+   - *The Ops vault claims through a proposal.* On Sepolia, the vault is a row of an ETH drop the
+     engineer created; one proposal to the drop with value 0 and data `cast sig 'claim()'` is
+     signed, queued and executed. The engineer proposes and signs first, on his word in session;
+     **the second signature is his**; after the 900 seconds the engineer sends `executeQueued`,
+     which anyone may call. Afterwards `allocationOf(<vault>)` reads claimed equal to allocated
+     and the vault's balance rose by the entry. This is the first real `executeQueued` in this
+     project: M03 rehearsed the `batch` by impersonation and nothing else of the vault's.
+   - *Every write control once.* The engineer's, on drops her EOA owns. On Sepolia: `create`, `add`
+     through the paste editor, `set`, `revoke`, `setOperator` and a `credit` from that operator,
+     `claimFor`, `freeze`, and `sweep` on a drop whose deadline has passed. On Base Sepolia:
+     `create`, `add`, `claim`. DNZN's drop, whose owner is the vault, shows calldata with its
+     target beside it (CF-16).
+   - *What only a device can vouch for.* **His.** One run from a desktop browser wallet and one
+     from a phone wallet over `https:`, each connecting and sending one `claim()` on a row the
+     engineer's run added for an address he names, and a name resolved on Sepolia (decision 17), with the
+     wallet and browser versions recorded and rows not run counted apart.
    - Every transaction hash is under § Phases, Phase 4, and the signoff is a dated line there. The
      milestone is not done while it is absent.
 10. **The runbook is amended by what happened.** Every deviation met on a public chain is a change
@@ -202,7 +217,7 @@ under § One-way doors is still its own.
 |:--|:--|:--|:--|
 | the writer, his to name | steps 2, 3 and 4a, and D4's mock if chosen | about 136.4M gas: 25.2M for the two creates, measured, and 111.2M for four chunks, **an estimate** scaled from the 6,000, 12,000 and 24,000-byte probes to M03's 60,837-byte page and 9,953-byte widget. 0.2 ETH covers it with a quarter over up to a 1.1 gwei base fee | about 19.3M gas on the same basis, plus the L1 data fee, **not measured**. 0.02 ETH |
 | the Creator key | step 6's `create`, 117,743 gas on anvil | holds 0.00998 ETH, nonce 1 | holds 0.00999 ETH, nonce 1 |
-| his EOA and the stranger's wallet | criterion 9 | a little testnet ETH and D4's token | a little testnet ETH |
+| the engineer's EOA, the stranger's key and his wallet | criterion 9 | the engineer's holds 0.1010 ETH, read 2026-12-11; D4's token from its faucet; his wallet needs gas for two claims | the engineer's holds 0.0243 ETH, read 2026-12-11 |
 
 **The stop rule:** `GAS_CEILING` is set before step 1 on each chain, and a base fee above it defers
 the send rather than widening the budget.
@@ -217,7 +232,8 @@ Also his:
 - **Signing rounds.** Two signatures and a 900-second wait each: one `batch` per chain for the
   upload, one more per chain for any Run B, and criterion 9's vault claim on Sepolia. Three at the
   least.
-- **The wallet session and the signoff line** of criterion 9.
+- **Criterion 9's three rows that are his, and the signoff line**: the second signature on the
+  vault's claim, the desktop run and the phone run.
 
 ## Phases
 
@@ -259,8 +275,9 @@ the gas surprise is.
 
 | Unit | Criterion | Class |
 |:-----|:----------|:------|
-| The driver, passing on the served page | 9 | A |
-| The wallet session, its hashes and the signoff | 9 | his |
+| The driver, passing on the served page without a wallet | 9 | A |
+| The engineer's wallet rows, sent through the driver from her EOA, with their hashes | 9 | A, the engineer's PR; the architect reads the hashes against the chain |
+| The second signature, the two device runs and the signoff | 9 | his |
 
 ### Phase 5 — Close-out
 
