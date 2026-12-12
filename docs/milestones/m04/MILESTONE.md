@@ -167,7 +167,7 @@ still hold. `git diff --stat 09a654c 03f556f -- src foundry.toml scripts app` is
      target beside it (CF-16).
    - *What only a device can vouch for.* **His.** One run from a desktop browser wallet and one
      from a phone wallet over `https:`, each connecting and sending one `claim()` on a row the
-     engineer's run added for an address he names, and a name resolved on Sepolia (decision 17), with the
+     engineer's run added for an address he names, with the
      platform and wallet recorded and rows not run counted apart.
    - Every transaction hash is under § Phases, Phase 4, and the signoff is a dated line there. The
      milestone is not done while it is absent.
@@ -190,12 +190,13 @@ chain's `PUBLIC_RPC` (`ethereum-sepolia-rpc.publicnode.com`, `base-sepolia-rpc.p
 Sepolia block 12,324,389 and Base Sepolia block 70,917,802 onward. `src/` is `09a654c`'s
 (`git diff --stat 09a654c 98d7a28 -- src/` empty) and `app/` is the last upload's.
 
-1. **Fails.** `gh issue list --label decision --state open` prints six issues, #120 to #125. They
-   are M05's D1 to D6, opened when M05's plan merged (#118); no M04 decision is open, and
-   `--label decision --label m04` prints nothing. D1 to D5 are decisions 44, 45, 42, 46 and 43,
-   each dated. Every door's go line was committed before its first transaction: door 1 at 22:34 CST
-   on 2026-12-10 (`06dbb8f`), before step 2's record at 23:52 (`081d17a`); doors 3 and 4 at 23:27
-   (`2db11c7`), before steps 5 and 6 at 00:28 and 00:33; door 5 at 07:12:34Z on 2026-12-11
+1. **Holds**, scoped to M04 by m04-t01's amended step 3 (#126). `gh issue list --label decision
+   --state open` prints #120 and #122, both M05's (read 2026-12-12 after #126 and #127 merged), and
+   `gh issue list --label decision --state open --json number,labels --jq
+   '[.[]|select(all(.labels[].name; .!="m05"))]|length'` prints 0. D1 to D5 are decisions 44, 45, 42,
+   46 and 43, each dated. Every door's go line was committed before its first transaction: door 1 at
+   22:34 CST on 2026-12-10 (`06dbb8f`), before step 2's record at 23:52 (`081d17a`); doors 3 and 4 at
+   23:27 (`2db11c7`), before steps 5 and 6 at 00:28 and 00:33; door 5 at 07:12:34Z on 2026-12-11
    (`2e24a20`), five seconds before the gateway's first deploying run. Its run at 04:54Z was
    verify-only.
 2. **Holds.** #86 closed by #91: CF-6, CF-10, CF-16 and CF-19 each have a test in
@@ -236,9 +237,9 @@ Sepolia block 12,324,389 and Base Sepolia block 70,917,802 onward. `src/` is `09
    5,871,694; `revoke` of 477 refused and 15,443,988. `snapshot(0, 50)` 422,065 on 882 rows and
    427,754 on 1,400. These are `docs/REFERENCE.md` § On the testnets' figures, except `add` on Base
    Sepolia, where 218 fresh addresses differ from the record's. #66 is closed.
-9. **Fails.** The Phase 4 table has every engineer row, the vault's claim and both device rows, with
-   platform and wallet (decision 48). Missing: **a name resolved on Sepolia** (decision 17), or that
-   row counted as not run, and **the dated signoff line**. Both are the Product Owner's.
+9. **Holds.** The Phase 4 table has every engineer row, the vault's claim and both device rows, with
+   platform and wallet (decision 48), and every hash in it has a `status` 1 receipt. The name check
+   moved to M05 criterion 7 (decision 49). The dated signoff line is under § Phases, Phase 4.
 10. **Fails.** The architect's cold follow at `d05faa4` named three commands that needed another
     document: the vault implementation's full address, the clone's bytes, and the vault's `init`
     call ([#112](https://github.com/dnznlabs/drop/issues/112#issuecomment-7658770683)). This PR
@@ -378,6 +379,8 @@ through the injected wallet, *cast* that the page has no control for it.
 2026-12-12 (#112). `set` raised his row on the desktop drop `0x6AC371eE339DA836F0ef63BeC4877016CeF0Ed33`
 from Ξ0.0001 to Ξ0.0002, `0x1a2d868d960f40823bf9fe01533fa843a5db29e8726b8faceba5bf4b43c47112` (cast), and
 he claimed the second Ξ0.0001 through the page, `0xed5dd635defc149cb988c0a441395d2f085b3df5284f8cdc665e31b463b1e878`.
+
+**Signed off:** Denizen signed off M04 on 2026-12-12 (decision 49 moved the name check to M05).
 
 ### Phase 5 — Close-out
 

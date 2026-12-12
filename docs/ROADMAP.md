@@ -430,6 +430,12 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     2026-12-12, in session, when the record for M04 criterion 9 had none. Amends criterion 9, which
     asked for the wallet and browser versions of each device run: the desktop and phone rows now name
     the platform and the wallet, as § Phases, Phase 4 does (m04-t01).
+49. **The name check leaves M04 for M05.** Ruled by Denizen on 2026-12-12, in session. Amends M04
+    criterion 9, which asked for a name resolved on Sepolia (decision 17). As measured that day, his
+    names are on mainnet, the WNS registry has no code on Sepolia, `0x5e21…6aCD` holds no name, and
+    the page reads names on the document's chain, so no Sepolia run could show one. The check moves
+    to M05 criterion 7.
+
 48 and 49 are taken by M04's close-out (m04-t01), so M05's rulings start at 50.
 
 50. **M05 deploys to Ethereum, Base, Arbitrum, OP Mainnet and Robinhood Chain, Base first.** M05's
