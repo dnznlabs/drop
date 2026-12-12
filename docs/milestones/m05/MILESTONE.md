@@ -100,7 +100,7 @@ chain as `RUNBOOK.md` § 0 sets them. "Each chain" means each chain D1 rules.
    with `cast receipt`.
 7. **Accepted from wallets, and signed off in writing.** The driver's no-wallet rows pass on every
    D1 chain through `drop.dnzn.dev`. The Product Owner's desktop and phone rows run on one chain,
-   with wallet and browser versions recorded. #116 is reproduced or closed. The signoff is a dated
+   with the platform and wallet recorded, not their versions (decision 48, M04). #116 is reproduced or closed. The signoff is a dated
    line under § Phases.
 8. **The runbook is amended by what happened.** M04 criterion 10, unchanged. A second reader then
    follows the final file cold on the forks of criterion 2, and names no command that needed another
