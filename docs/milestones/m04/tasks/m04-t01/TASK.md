@@ -22,7 +22,7 @@ the signoff line.
 | `gh issue list --label m04 --state open` | #112, #116 |
 | `git diff --stat 09a654c d05faa4 -- src/` | empty |
 | check runs on `d05faa4` | `security-tests` success, `audit-check` skipped. The `ci` workflow did not run on that docs-only merge |
-| criterion 9's open items | listed on #112 (comment 7658541090): the device versions (since ruled not required, step 4), the name resolved on Sepolia, the signoff, and the "vault paid" wording |
+| criterion 9's open items | listed on #112 (comment 7658541090): the device versions, the name resolved on Sepolia and the signoff (each since ruled, step 4), and the "vault paid" wording |
 
 ## Plan
 
@@ -75,6 +75,15 @@ Rehearsed: none of this plan's steps was run end to end; the baseline rows above
      merge that ran it (`77774da` at `d05faa4`, success). Then show `git diff --stat <that merge> $BASE -- . ':!*.md'`
      is empty, and record `security-tests` on this PR's merge commit.
 4. **Amend criterion 9's device clause, as the Product Owner ruled.** On 2026-12-12 Denizen ruled that the device rows record the platform and the wallet, and not their versions. In criterion 9's *What only a device can vouch for*, replace "with the wallet and browser versions recorded" with "with the platform and wallet recorded". In Phase 4's table, add to his device row: desktop, MetaMask in Chrome; phone, MetaMask on iOS. Below the table, record the extra Android run as a line of its own (#112, comment 7658736013): the `set` sent with `cast` and his claim sent through the page, with their hashes. Mark it as outside criterion 9's two rows, so it counts as neither of them. Add the ruling to `ROADMAP.md` § Decisions as the next number after 47. Paraphrase it and name him as the one who ruled; don't quote him. Check: `grep -c 'wallet and browser versions' docs/milestones/m04/MILESTONE.md` → 0.
+   **Two more rulings, same step.** Denizen ruled both on 2026-12-12 at 14:00 CST. Paraphrase each and
+   name him.
+   - **The name check leaves M04.** Remove ", and a name resolved on Sepolia (decision 17)" from
+     criterion 9. Record it as decision 49, with its reason as measured that day: his names are on
+     mainnet, the WNS registry has no code on Sepolia, `0x5e21…6aCD` holds no name, and the page
+     reads names on the document's chain. The check moves to M05 criterion 7.
+   - **The signoff.** Under § Phases, Phase 4, add the dated line: Denizen signed off M04 on
+     2026-12-12. Mark the milestone done only once criteria 10 and 11 hold in this PR (step 8).
+   Check: `grep -c 'a name resolved on Sepolia' docs/milestones/m04/MILESTONE.md` → 0.
 5. **Fix the vault row's wording** in § Phases, Phase 4: the vault *received* 0.0002 ETH, it didn't
    pay it. Its balance was 0.04392 ETH at block 12,324,137 and 0.04412 ETH at 12,324,138, the
    `executeQueued` block (`cast balance --block`). Check: `grep -c 'the vault paid' MILESTONE.md` → 0.
