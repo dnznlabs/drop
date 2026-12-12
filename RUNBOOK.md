@@ -61,6 +61,7 @@ the first:
 | 2026-12-11 | B | Base Sepolia | `b146e8e` | § Record, Run B on Base Sepolia |
 | 2026-12-11 | B | Sepolia | `15f1569` | § Record, Run B for #106 on Sepolia |
 | 2026-12-11 | B | Base Sepolia | `15f1569` | § Record, Run B for #106 on Base Sepolia |
+| 2026-12-12 | A and B, rehearsal | forks of Base and Ethereum | `2f13581` | § Rehearsed on anvil, M05's forks |
 
 ## 0 — variables
 
@@ -883,9 +884,13 @@ id is overridden to a dev one, so the broadcast logs land where `.gitignore` kee
 bundle is a dev chain's; nothing a rehearsal writes can be read as a mainnet record.
 
 ```text
-anvil --fork-url https://base-rpc.publicnode.com --chain-id 31338 --port 8556       # Base
-anvil --fork-url https://ethereum-rpc.publicnode.com --chain-id 31337 --port 8555   # Ethereum
+anvil --fork-url https://base.drpc.org --chain-id 31338 --port 8556   # Base
+anvil --fork-url https://eth.drpc.org --chain-id 31337 --port 8555    # Ethereum
 ```
+
+The fork reads its state lazily from the block it forked, so its upstream must serve old state: the
+page's publicnode endpoints refuse that as an archive request a few minutes in, mid-run, and drpc's
+answered it on 2026-12-12. `LIVE` stays the page's endpoint.
 
 **Typed per run** on a fork, in this order: `LIVE` the endpoint it forks;
 `WRITER=0x9dD7fD36bdE18339eF619fAa30Bd372B1D5fdf1A` (`dnzn-deployer`, decision 53); then
@@ -922,6 +927,33 @@ What changes on a fork, and nothing else:
 - **Step 6** sends with `CREATOR_KEY="--unlocked"` and skips the keystore line, as on an anvil; the
   Creator key's real balance pays.
 - **Run B** is step 4 again from 4a, as on an anvil.
+
+### M05's forks, 2026-12-12
+
+**Every `sh` block, in order, on a fork of Base (as 31338) and of Ethereum (as 31337)** at `2f13581`,
+with § Setting up a fork's substitutions, `GAS_CEILING` 100,000,000 wei on Base and 1,000,000,000 on
+Ethereum, then Run B. A driver extracted the blocks with `awk` and `source`d them under
+`set -eo pipefail`; no block stopped on either chain. The first attempt forked publicnode and failed
+at 4c on an archive refusal, which is why the fork commands above name drpc.
+
+- **1f** printed M03's four addresses on both, and step 6 created `$DNZN` at them: `"DNZN // DROP
+  EXAMPLE"`, ETH, no deadline, not strict, owned by the Ops vault, empty.
+- **1h's gate passed on the real balances**: `WRITER_GAS` 24,571,527 on Base and 24,570,759 on
+  Ethereum, against 0.01 and 0.0824 ETH at those ceilings. The fork's sends cost the writer
+  0.000125 ETH on Base and 0.00134 on Ethereum.
+- **1i read the real vault on both**: 2 of 4, `delay()` 3600, `nonce()` 6.
+- **Fork against `LIVE`, each within 1%:** the factory 2,006,289 / 2,011,683 and `App` 1,590,834 /
+  1,595,907 on both chains; the chunks read 0.81–0.84% under `LIVE` on both (page chunk 0, 5,243,385
+  / 5,286,166 on Base), so a live send at twice the fork's reading keeps 1.98× its own. `E/B` was
+  0.95 for the creates and 1.00 for the chunks; multipliers 191, 191 and 201.
+- **The documents.** A 198,800-byte page, three page chunks and one widget chunk; the vault's
+  self-`batch` used 209,357 gas, and 82,433 in Run B. `html()` inflated to `80095914…b7d8289` on Base
+  and `f2a9e32a…eda042937` on Ethereum, `widget()` to `9bac61bd…0806e5e`, each equal to the build, by
+  `make chain-doc` and by § Uploads' visitor's check.
+- **Step 6** read `CREATE_GAS` 119,473 and used 117,731 at a limit of 238,946 on both.
+
+**Not shown:** the proposal, the signatures, the queue and the delay (the testnets', § Record); the
+verifiers; an L2's L1 data fee, which anvil does not charge.
 
 ### Setting up an anvil
 
