@@ -40,8 +40,8 @@ grep -n 'lock()' RUNBOOK.md        # every hit is in this section
 | **A — the contracts** | first deploy to a chain, or any change under `src/` (new bytes are new addresses, so step 1's hashes stop matching and the salts are mined again, decision 38) | § 0, § 1, steps 1 to 7, § Record |
 | **B — the documents** | `app/` changed and `src/` did not | § 0, step 1's 1a, 1b and 1f, step 4, § Uploads |
 
-**A rehearsal runs § Setting up an anvil first**, after § 0 and before step 1: without it, step 1i
-stops on a vault that is not its 45-byte clone.
+**A rehearsal runs its setup first**, after § 0 and before step 1: § Setting up a fork from M05,
+§ Setting up an anvil before it. Without it, step 1i stops on a vault that is not its 45-byte clone.
 
 Run B sends nothing from a key that matters: any funded key writes the chunks, and the vault's one
 `batch` is the only thing that moves what `App` serves.
@@ -153,9 +153,16 @@ binds nothing in M05:
 export DNZN_NAME='DNZN // TESTNET DROP' DNZN_TOKEN=0x0000000000000000000000000000000000000000 DNZN_DEADLINE=0 DNZN_STRICT=false
 ```
 
+**On the mainnets they are decision 51's**, the example drop:
+
+```text
+export DNZN_NAME='DNZN // DROP EXAMPLE' DNZN_TOKEN=0x0000000000000000000000000000000000000000 DNZN_DEADLINE=0 DNZN_STRICT=false
+```
+
 ## 1 — the chains
 
-Every chain in the page's `NETWORKS` (`app/src/index.html:40`). Each runs the whole of § 2.
+Every chain in the page's `NETWORKS` (`app/src/index.html:40`). Each runs the whole of § 2. M05
+runs Base, then Ethereum, and no other mainnet yet (decision 56).
 
 Every chain must already carry the keyless proxy at `$PROXY`, and `cast code` there must answer these
 69 bytes, keccak `0x2fa86add0aed31f33a762c9d88e807c475bd51d0f52bd0955754b2608f7e4989`:
@@ -866,6 +873,55 @@ path, so it is the check a gateway cannot answer for.
 | Base Sepolia (84532) | `15f1569`, Run B for #106 | `e7e6d9c156b4ea09ab5b10c26ab95c8c695a8d38bd0a0c4d3acda2c534f8c101` | `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` | `0xAEa22A67e7232f7cAb5F71c20e45d08b3F88C4Eb,0xfC6afEBbAa959Bc4c02baE8e9038f81182C9C835,0xC35078ECab850FC2E14fe8935A177A4B39c277ba` / `0x24Bb503702227B614ac4d36369FE6eA0661C9a86` | `0x8957ed382ac430940a230fbf537da89476773141ac13fd751ece34a3bb3ffc6f` |
 
 ## Rehearsed on anvil
+
+### Setting up a fork
+
+M05's rehearsal (its criterion 2) runs this file's `sh` blocks, in order, on an anvil **fork** of each
+chain it deploys to, at the commit to be deployed. A fork already holds the chain's proxy, Ops vault,
+Creator key and the writer's real balance, so it needs impersonation and nothing set up. Its chain
+id is overridden to a dev one, so the broadcast logs land where `.gitignore` keeps them out and the
+bundle is a dev chain's; nothing a rehearsal writes can be read as a mainnet record.
+
+```text
+anvil --fork-url https://base-rpc.publicnode.com --chain-id 31338 --port 8556       # Base
+anvil --fork-url https://ethereum-rpc.publicnode.com --chain-id 31337 --port 8555   # Ethereum
+```
+
+**Typed per run** on a fork, in this order: `LIVE` the endpoint it forks;
+`WRITER=0x9dD7fD36bdE18339eF619fAa30Bd372B1D5fdf1A` (`dnzn-deployer`, decision 53); then
+`SIGNER="--unlocked --sender $WRITER"` and `SENDER="--unlocked --from $WRITER"`; `RPC` the fork's URL,
+`CHAIN_ID` its overridden id; and `GAS_CEILING` **the ceiling the real run will use**, so that 1h's
+gate tests the real funding against it. Then § 0's mainnet `DNZN_*` line.
+
+```sh
+case "$CHAIN_ID" in 31337|31338) ;; *) stop "this block is for a fork, never a public chain";; esac
+[ "$(cast keccak "$(cast code $OWNER --rpc-url "$RPC")")" = "$(cast keccak "$(cast code $OWNER --rpc-url "$LIVE")")" ] \
+  && [ "$(cast balance $WRITER --rpc-url "$RPC")" = "$(cast balance $WRITER --rpc-url "$LIVE")" ] || stop "RPC is not a fork of LIVE"
+for a in $WRITER $OWNER $CREATOR; do cast rpc anvil_impersonateAccount $a --rpc-url "$RPC" >/dev/null; done
+# Each line of a readings file, read again from LIVE: the fork's E within 1% of the chain's.
+live() {
+  jq -r '.transactions[] | [(.transaction.to // "-"), .transaction.input] | @tsv' "$1" |
+  while IFS=$'\t' read -r to data; do
+    if [ "$to" = - ]; then cast estimate --rpc-url "$LIVE" --from $WRITER --create $data || return 1
+    else cast estimate --rpc-url "$LIVE" --from $WRITER $to $data || return 1; fi
+  done > "$2.live" && paste "$2" "$2.live" | awk '{d = $1 - $3; if (d < 0) d = -d; printf "fork %d  live %d\n", $1, $3; if (d * 100 > $3) bad = 1} END {exit bad}'
+}
+```
+
+What changes on a fork, and nothing else:
+
+- **After 1h**, `live broadcast/Deploy.s.sol/$CHAIN_ID/dry-run/run-latest.json "$LOGS/gas2"` and the same
+  for `DeployApp.s.sol` and `gas3`; **after 4a's readings**, the same for `Chunks.s.sol`'s
+  `write-latest.json` and `gas4`. Each stops unless the fork reads within 1% of `LIVE`. Nothing exists
+  on the chain at the creates' addresses, so `LIVE` estimates exactly what the fork sends.
+- **Step 4c** sends no proposal: no rehearsal holds an owner's key. The vault is impersonated and sends
+  `$BATCH` to itself, `cast send $OWNER $BATCH --unlocked --from $OWNER`, which is what
+  `executeQueued` does once the digest is ready. 1i and the digest block still read the real vault.
+  The signatures, the queue and the delay ran on both testnets with these owners (§ Record).
+- **Step 5 is skipped.** Neither verifier holds a fork.
+- **Step 6** sends with `CREATOR_KEY="--unlocked"` and skips the keystore line, as on an anvil; the
+  Creator key's real balance pays.
+- **Run B** is step 4 again from 4a, as on an anvil.
 
 ### Setting up an anvil
 
