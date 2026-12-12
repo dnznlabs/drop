@@ -63,8 +63,9 @@ Each item is also a `decision` issue, opened when this plan merges, and each rul
 
 **Ruled 2026-12-12:**
 - D1: (b), Base first, taken by default (decision 50).
-- D2 and D5: the ETH example drop at `…0001` for the three team EOAs (decision 51). His row's EOA
-  and the amount are pending.
+- D2 and D5: the ETH example drop at `…0001` for the three team EOAs, Ξ0.001 a row, funded by the
+  vault (decision 51). His row is his UAT wallet `0x3578…902B`, which also serves as criterion 7's
+  name check once #126 adds it.
 - D3: (a), with (c) as the trigger, taken by default (decision 52).
 - D4: `dnzn-deployer`, with the Creator key for step 6, and he runs both (decision 53).
 - D6: public after mainnet verification (decision 54).
@@ -108,7 +109,7 @@ chain as `RUNBOOK.md` § 0 sets them. "Each chain" means each chain D1 rules.
    The CID is in `README.md` and `RUNBOOK.md` § Uploads.
 6. **The example drop is live** (decision 51). On each chain, `…0001` answers `snapshot` with
    `DNZN // DROP EXAMPLE`, ETH, no deadline and not strict, and `owner()` is the Ops vault. Its three
-   rows were added by a vault proposal, it is funded, and `snapshot(0, 0)`'s solvency figures equal
+   rows, Ξ0.001 each, were added by a vault proposal, it is funded by the vault, and `snapshot(0, 0)`'s solvency figures equal
    the rows' total. On one chain, the architect's row is claimed through the served page and read
    back with `cast receipt`. That EOA isn't among the vault's `getOwners()`, read on Base on
    2026-12-12, while Elanik's and his UAT wallet are. The claim is sent on his OK, like any send from
