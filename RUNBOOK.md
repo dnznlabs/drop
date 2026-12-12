@@ -62,6 +62,7 @@ the first:
 | 2026-12-11 | B | Sepolia | `15f1569` | § Record, Run B for #106 on Sepolia |
 | 2026-12-11 | B | Base Sepolia | `15f1569` | § Record, Run B for #106 on Base Sepolia |
 | 2026-12-12 | A and B, rehearsal | forks of Base and Ethereum | `2f13581` | § Rehearsed on anvil, M05's forks |
+| 2026-12-12 | A | Base | `bee995e` | § Record, Base |
 
 ## 0 — variables
 
@@ -840,6 +841,20 @@ corrected 1a note says.
 | 4c submit | signed by a second owner and submitted from the multisig app: `QH` `0x149e2b12b13968247eeb6de805e4c554db3f8f8641a3a312052bab60b1aa2020`, block 70,538,289, from `0xB42F812A44c22cc6b861478900401ee759EbEAD6` through the app's contract `0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3`, `gasUsed` 270,610. `queued(DIGEST)` read `ETA` 1797030426 and `nonce()` 27, so what was queued is this digest's call |
 | 4c execute | `XH` `0x8957ed382ac430940a230fbf537da89476773141ac13fd751ece34a3bb3ffc6f`, block 70,542,900, sent by `WRITER` with this file's block: `EQ` 103,645, limit sent 134,738 (`EQ` × 1.3), `gasUsed` 90,208. `queued(DIGEST)` reads 0 |
 | 4d | `upload-verify`: `App` serves this page and this widget. `chain-doc`: `inflated sha256` `e7e6d9c156b4ea09ab5b10c26ab95c8c695a8d38bd0a0c4d3acda2c534f8c101` and `widget sha256` `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e`, each equal to the build's; the inflated page's footer reads `15f1569` |
+
+### Base (8453)
+
+M05's first mainnet (decision 56). Run A from a checkout of `bee995e`, whose `src/` is `09a654c`'s,
+through `base-rpc.publicnode.com`, `WRITER` `0x9dD7fD36bdE18339eF619fAa30Bd372B1D5fdf1A`,
+`GAS_CEILING` 100,000,000 wei. Doors 1 to 3 have their go line (M05 § One-way doors, 2026-12-12).
+
+| step | record |
+|:--|:--|
+| 1a | commit `bee995e012ad0e611c9f6a3d5e2e085d545cff38`, node v24.12.0, forge 1.7.1-dev; 2026-12-12T23:55Z |
+| 1f | the same four addresses as the testnets', M03's: `FACTORY` `0x00d767F0555d73105703afc65F3AC15eDfC570C0`, `IMPL` `0x0B63F03853535bF026407B74EC62B580CC35F5a1`, `APP` `0x00a39330a4bc65aB9C86267daA595af4c88e66af`, `PREDICTED` `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` |
+| 1h | factory `E` 2,011,683, `B` 2,101,571, `E/B` 0.96; `App` `E` 1,595,907, `B` 1,666,711, `E/B` 0.96; chunk probe `E` 5,286,082; multipliers 192 and 192 |
+| 1h gate | `WRITER_GAS` 24,751,918; `WRITER` 0.01 ETH, `CREATOR` 0.000997213277170838 ETH |
+| 1i | the same four owners; `threshold()` 2 of 4, `delay()` 3600, `nonce()` 6 |
 
 ## Uploads
 
