@@ -285,6 +285,24 @@ the gas surprise is.
 | The engineer's wallet rows, sent through the driver from her EOA, with their hashes | 9 | A, the engineer's PR; the architect reads the hashes against the chain |
 | The second signature, the two device runs and the signoff | 9 | his |
 
+**The driver's run, 2026-12-11/12** (`tools/uat`, #112), through `https://drop.dnzn.dev/`. Every
+hash below was read back with `cast receipt` as `status` 1; *page* means the served page sent it
+through the injected wallet, *cast* that the page has no control for it.
+
+- **No wallet** (`node tools/uat/run.mjs read`), both chains, PASS: the featured drop's figures
+  against `snapshot` at the page's block, the roster of a 50-row page, `#/docs` and both widget
+  forms, the same with every `eth_getLogs` refused, and the control row failing on a planted figure.
+
+| row | chain | drop | hashes |
+|:--|:--|:--|:--|
+| ERC-20 drop, claimed by a stranger | Sepolia | `0x460cE34F1fBB3d21f9501A4E1C85c64e2116A937`, Aave's faucet USDC `0x94a9D9AC8a22534E3FaCa9F4e7F2E2cf85d5E4C8` | create `0xadd139571017d4b49154f4356893f776ab89a324fdbc5db16742330b70c62d8b` (page); faucet mint `0x651176e40347d1e0fbebf2adc5617920e8270e689f489c6579d701218ff7264f`, pay-in `0x5a66d492b3dbf9afd04ad6b8a9ee31617d541521501c300231e47556dbb732da`, the stranger's gas `0xf56e2ee2975f429a6905de59860817d61d34fe034a5fc750cb680ffd68a9e314` (cast); add `0x03b12c6db231945748b2808a1cffb3d933a4b1ec67f4ce7be8cf96fd147aa6e2` (page); claim `0xe54e4312add6f57d827c955c29d8c9aeb94ecdff019954aaf1ded3add22095e9` (page, from the stranger `0x73c312bd254df0d9BC7419712F88B9d8E438b808`): claimed equals allocated, 2.5 USDC, and its balance rose by that |
+| every write control | Sepolia | `0xd8a096fBC08d2e5c645018f96606759818b89586` | create `0xa032b2889f6cb2a4ea37f1d3c999c712e4a2988cb3552d41bc37d1028806f1d7`, add `0x8e6814881214644ef5ac4c44b2f56c0c9590a183490e38be6d6b7722cd6f5428`, set `0x95b0a8df2d2d360af81ccf0c839a518842d537ec4ac36db642575debf16deb67`, revoke `0xc2f1e9b0d1e779376f6cbf549aa65ea7fcb02072a8264957e5ed814c5f78e1aa`, setOperator `0x30a341fdb99f1abef8d7351176294b15246c956e1e064eb54b11920dacf53d2e` (page); credit `0x333fcd15f8eb2ef0801c94272ef8ab91db47afac629be59f1525905cfe435374` (cast, from the operator, shown in the page's activity); claimFor `0xb4e90c236949be5682ac3fe787b2f54d0de2a065729cec9b49ca9a84bc9584b8`, freeze `0x47fca96b8fa2070d3f5bf54b9b194a5e47ce29f7719fb51354ee1ceee57893cb` (page) |
+| sweep past the deadline | Sepolia | `0xE555e14d46E31aC9aa6adF7216a2CDa9c2b2e1f3` | create `0x2f646be956ebb5fac65e97e5b31f088b3a1174d6c02a13cf865276524412f99c` (cast: the page's create takes a deadline a day out at the least); add `0xffd80e3c4d033a082e8229e3853e17892299bbfda2a6034c399c82122905a4f3`, sweep `0x8e70b7b8609b727d4ccc6bcd7949443c28a7dc783a1d2fc71a5f7f67badf83c0` (page): balance 0 |
+| CF-16 | Sepolia | DNZN's `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` | none sent: as a vault owner the page copied 68 bytes of `setOperator` calldata and printed `submit it to this drop, 0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` beside it |
+| the vault's claim | Sepolia | `0x2460a855641c353fE97c65Af08E4139CCFeCf44F` | create `0x3756b82749a98aa867a788c65d906f288459fb1c9c04516cf45bf2a0ee1b2a93`, add `0xea70651d7b568e85f4adff1d4c8cfee6222d818b4241ded4c8cecd6743967bad` (page). Proposal: target the drop, value 0, data `0x4e71d92d`, nonce 25, digest `0xf1e353667d605cfe7c48faf1d3131d33ace4294c3e36cc285e5e823713eb8b4c`. **Waits** for the Product Owner's word before it is signed |
+| his device rows, for `0x5e21ac17394c4D22A82acB3168682198B9176aCD` | Sepolia | desktop `0x6AC371eE339DA836F0ef63BeC4877016CeF0Ed33`, phone `0xC929CCb778b9951f2Ed82Db38f311c44bcaf2074`, Ξ0.0001 each | desktop create `0x8726f78bf9db5bd8ae221738da3209d8a8ceb4301e72beaea4148afe133d3551`, add `0xf3f018e012a1ff48f30fe6866d88142fe068d111ef55b3fca2923a6163d7e50a`; phone create `0x42b0d2b9e80d4d81d7fbbd949da2d3138ad2b0c33fd78931d35b309e75aacc5c`, add `0xcd40df6d8a6cbc7e52098c4ef181b4f025800a26bc1cba1e1f648d28e34a97a1` (page). Claimable, left for his two runs |
+| create, add, claim | Base Sepolia | `0x460cE34F1fBB3d21f9501A4E1C85c64e2116A937` | create `0x0e6c7b1aab57a9830211afc869986cd947d6cbbf623e06a08f33b803c303b555`, add `0xee7d82cf144fa255855b79e2696848afd66afd600bf5af30013800459f066378`, claim `0x611fc8b41fb98d0fa3a0bf56785c0f5fe466f731668b8ecc1df43c0f8d7c75be` (page) |
+
 ### Phase 5 — Close-out
 
 Criteria 1 to 11 re-run on the final `main` and recorded here; `ROADMAP.md`'s row dated; what the
