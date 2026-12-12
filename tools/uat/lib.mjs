@@ -24,7 +24,8 @@ export const PAGE = 50;
 
 export class Miss extends Error {
   constructor(row, what, got, want) {
-    super(`row ${row}: ${what} — got ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+    const show = v => JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? `${x}n` : x));
+    super(`row ${row}: ${what} — got ${show(got)}, expected ${show(want)}`);
     this.row = row;
   }
 }
