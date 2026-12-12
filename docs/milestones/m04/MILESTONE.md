@@ -1,8 +1,9 @@
 # M04 — Testnets
 
-Status: **in progress**, planned 2026-12-10 · solo loop, so there are no task plans: the unit of
-work is a criterion, and § Phases names each one's review class · one exception, ruled 2026-12-11:
-the engineer drives criterion 9's scripted rows (§ Phase 4)
+Status: **in progress**, planned 2026-12-10 under the solo loop, so the unit of work is a
+criterion and § Phases names the review class each was planned with · team loop since 2026-12-11,
+16:00 CST, so work started after that is the engineer's, from a task issue, and merges by
+`roles/product-owner.md`'s threshold
 
 `RUNBOOK.md` executed for real on Sepolia (11155111) and Base Sepolia (84532), so that
 `DropFactory`, its implementation, `App` and DNZN's first drop sit at the addresses M03 predicted on
@@ -138,7 +139,11 @@ still hold. `git diff --stat 09a654c 03f556f -- src foundry.toml scripts app` is
      engineer sends every wallet row a script can send, then stops at the rows that are his. Her
      rows go out from her EOA, `0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d`, through the served
      page in a headless browser with an injected provider (`rake`'s `tools/uat`, ported), so each
-     is the page's own transaction and none is a `cast send`. His are the second signature on the
+     is the page's own transaction. Two rows are sent with `cast` because the page has no control
+     for them, and the record says so beside the hash: the operator's `credit`, since the page
+     names operators and never acts as one, and the `create` of the drop that is swept, since the
+     page refuses a deadline under a day. So are three sends that set a row up and are not rows:
+     the faucet mint, the token paid into the drop, and the stranger's gas. His are the second signature on the
      vault's claim, the desktop run, the phone run and the signoff, and nothing else. The driver prints each row it stops at and what it
      waits for.
    - *An ERC-20 drop, claimed by a stranger.* The engineer's. On Sepolia, from the page: a drop of
@@ -238,6 +243,7 @@ Also his:
 ## Phases
 
 In order, and each must finish before the next starts. The class is the solo loop's review class:
+Units started after 2026-12-11, 16:00 CST run the team loop and carry no class.
 **A** merges on CI green with the criterion's output on the PR, **B** halts for the architect's
 review, **C** needs that review and a go line under § One-way doors.
 

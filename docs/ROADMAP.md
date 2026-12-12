@@ -417,10 +417,12 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     on `rake`, stopping for what he has to do. Amends M04 criterion 9, which had every wallet row
     sent by him. The engineer sends the ERC-20 drop and its stranger's claim, every write control,
     and the first signature and the `executeQueued` of the vault's claim; Denizen sends the second
-    signature, one desktop and one phone claim, and writes the signoff. This is one named
-    exception to the solo loop, which gives the engineer no new task on this project: it covers
-    criterion 9's driver and its rows and closes with M04's signoff. Everything else on `drop`
-    stays his to build. Rejected: Denizen sending every row by hand, which spends his session on
+    signature, one desktop and one phone claim, and writes the signoff. *Corrected
+    2026-12-11:* this record first called the task one named exception to the solo loop. `drop`
+    had returned to the team loop at 16:00 CST that day, before this ruling, so the task is an
+    ordinary engineer's task and no exception was needed; the architect read the loop from a
+    record that had not caught up. Two of her rows and three setup sends go out with `cast`,
+    named in criterion 9. Rejected: Denizen sending every row by hand, which spends his session on
     rows a script proves as well, and counting `cast send` rows, which prove the contract and not
     the page.
 
