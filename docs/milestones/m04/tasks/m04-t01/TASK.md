@@ -36,13 +36,13 @@ Rehearsed: none of this plan's steps was run end to end; the baseline rows above
 2. **Write the M05 runbook list first, since it reads only history.** Under § Phases, Phase 5, add
    **What `RUNBOOK.md` changed, for M05**: one line per change M04 made to `RUNBOOK.md`, in the order
    merged. Each line gives the PR, what changed, and what it means for M05. The source is
-   `git log --format='%h %s' 03f556f..$BASE -- RUNBOOK.md`, read against each PR's diff. That covers
+   `git log --first-parent --format='%h %s' 03f556f..$BASE -- RUNBOOK.md`, read against each merge's diff. Measured at `d05faa4`, that is 22 lines: 7 PR merges and 15 Run A record commits pushed straight to `main`. The 15 get one line together, naming them as § Record entries that changed no step. That covers
    at least criterion 3's six amendments, Run A's deviations (#99), and both corrections to step 1a's
    note (#105, #110). Criterion 3 also asks for one specific answer: whether any M05 chain both
    prices creation as Sepolia does and enforces 16,777,216 gas per transaction. Answer it from
    `docs/REFERENCE.md` § Gas › On the testnets and the M05 chain list in `ROADMAP.md`. If it can't be
    answered from what was measured, write "not measured", name the reading that would settle it, and
-   don't estimate. Check: every PR in that `git log` appears on a line or is named as docs-only.
+   don't estimate. Check: every merge in that log appears on a line, and the direct commits are named on the one line.
 3. **Re-run criteria 1 to 11** on `BASE`, through `devbox run --`, and record each under a new
    § Re-run at close-out after § Acceptance criteria, in M03's form (`m03/MILESTONE.md` § Re-run at
    close-out): the criterion's number, **Holds** or **Fails**, and the output that shows it. A
@@ -51,6 +51,10 @@ Rehearsed: none of this plan's steps was run end to end; the baseline rows above
    - **4:** the reads on both chains, through each chain's `PUBLIC_RPC` entry in `app/src/index.html`.
    - **5:** Etherscan's `getsourcecode` and Sourcify's API, for 3 contracts × 2 chains, giving 12
      reads.
+   - **3:** not re-run. Its rehearsal was required at the commit Run A deployed, and #96 did it at
+     `2989446` (`RUNBOOK.md` § Rehearsed on anvil, Run A's commit). Quote that walk. The walk on the
+     file as amended since is criterion 10's cold follow, and step 3's entry for criterion 10 cites
+     it, so the two aren't run twice.
    - **6:** `make dapp-nodev` at the last upload's commit (`15f1569`, `RUNBOOK.md` § Uploads' last
      rows), against `make chain-doc` on each chain now. The freeze sub-criterion of 2 is
      `git diff --stat 15f1569 $BASE -- app/`, which must be empty.
@@ -60,8 +64,10 @@ Rehearsed: none of this plan's steps was run end to end; the baseline rows above
    - **10:** quote the architect's cold-follow result from #112 with its comment link. If it names a
      command that needed another document, step 6 applies.
    - **11:** `forge test`, `node --test test/*.test.mjs`, `make slither` and `make security-tests`
-     on `BASE`, with their counts. Also `git diff --stat 09a654c $BASE -- src/`, and the check runs
-     on the merge commit, read after merge as M03 did.
+     on `BASE`, with their counts. Also `git diff --stat 09a654c $BASE -- src/`. **CI:** `ci.yml` skips
+     changes that touch only `**.md`, so it won't run on this PR or its merge. Read `ci` on the last
+     merge that ran it (`77774da` at `d05faa4`, success). Then show `git diff --stat <that merge> $BASE -- . ':!*.md'`
+     is empty, and record `security-tests` on this PR's merge commit.
 4. **Amend criterion 9's device clause, as the Product Owner ruled.** On 2026-12-12 Denizen ruled that the device rows record the platform and the wallet, and not their versions. In criterion 9's *What only a device can vouch for*, replace "with the wallet and browser versions recorded" with "with the platform and wallet recorded". In Phase 4's table, add to his device row: desktop, MetaMask in Chrome; phone, MetaMask on iOS. Add the ruling to `ROADMAP.md` § Decisions as the next number after 47. Paraphrase it and name him as the one who ruled; don't quote him. Check: `grep -c 'wallet and browser versions' docs/milestones/m04/MILESTONE.md` → 0.
 5. **Fix the vault row's wording** in § Phases, Phase 4: the vault *received* 0.0002 ETH, it didn't
    pay it. Its balance was 0.04392 ETH at block 12,324,137 and 0.04412 ETH at 12,324,138, the
