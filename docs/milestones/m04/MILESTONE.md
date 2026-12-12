@@ -168,7 +168,7 @@ still hold. `git diff --stat 09a654c 03f556f -- src foundry.toml scripts app` is
    - *What only a device can vouch for.* **His.** One run from a desktop browser wallet and one
      from a phone wallet over `https:`, each connecting and sending one `claim()` on a row the
      engineer's run added for an address he names, and a name resolved on Sepolia (decision 17), with the
-     wallet and browser versions recorded and rows not run counted apart.
+     platform and wallet recorded and rows not run counted apart.
    - Every transaction hash is under § Phases, Phase 4, and the signoff is a dated line there. The
      milestone is not done while it is absent.
 10. **The runbook is amended by what happened.** Every deviation met on a public chain is a change
@@ -182,6 +182,77 @@ still hold. `git diff --stat 09a654c 03f556f -- src foundry.toml scripts app` is
     testnet addresses and both verifiers' links. `forge test`, the node tests, `make slither` and
     `make security-tests` pass on the final `main`, `git diff --stat 09a654c -- src/` is empty, and
     CI is green on the merge commit.
+
+### Re-run at close-out, 2026-12-12
+
+On `m04/t01-close-out` over `main` `98d7a28`, through `devbox run --`; chains read through each
+chain's `PUBLIC_RPC` (`ethereum-sepolia-rpc.publicnode.com`, `base-sepolia-rpc.publicnode.com`) at
+Sepolia block 12,324,389 and Base Sepolia block 70,917,802 onward. `src/` is `09a654c`'s
+(`git diff --stat 09a654c 98d7a28 -- src/` empty) and `app/` is the last upload's.
+
+1. **Fails.** `gh issue list --label decision --state open` prints six issues, #120 to #125. They
+   are M05's D1 to D6, opened when M05's plan merged (#118); no M04 decision is open, and
+   `--label decision --label m04` prints nothing. D1 to D5 are decisions 44, 45, 42, 46 and 43,
+   each dated. Every door's go line was committed before its first transaction: door 1 at 22:34 CST
+   on 2026-12-10 (`06dbb8f`), before step 2's record at 23:52 (`081d17a`); doors 3 and 4 at 23:27
+   (`2db11c7`), before steps 5 and 6 at 00:28 and 00:33; door 5 at 07:12:34Z on 2026-12-11
+   (`2e24a20`), five seconds before the gateway's first deploying run. Its run at 04:54Z was
+   verify-only.
+2. **Holds.** #86 closed by #91: CF-6, CF-10, CF-16 and CF-19 each have a test in
+   `test/fixes.test.mjs`, and `SECURITY.md` § Close-out — disposition carries them. #66 closed by
+   #109: `test/model.test.mjs`'s `fitBatch: over 2²⁴ or half the block, a smaller count that then
+   fits` bounds every declared limit by min(16,777,216, block/2). The freeze:
+   `git diff --stat 15f1569 98d7a28 -- app/` is empty, and the two uploads after Run A's
+   (`b146e8e`, `15f1569`) are Run Bs with their reasons in `RUNBOOK.md` § Uploads.
+3. **Holds, not re-run.** The rehearsal at the commit Run A deployed is #96's walk at `2989446`
+   (`RUNBOOK.md` § Rehearsed on anvil, Run A's commit): every `sh` block on two fresh anvils, step 1f
+   printing M03's four addresses on both, the page and widget read back equal to the build. The
+   amendments since are criterion 10's to follow.
+4. **Holds.** On both chains: the factory has 1,142 bytes of code, `implementation()` answers
+   `0x0B63F03853535bF026407B74EC62B580CC35F5a1`, and `cast code` at `App` equals
+   `forge inspect App deployedBytecode`. `App` answers `owner()` the Ops vault, `version()` `"v1.0"`
+   and `locked()` `false`. `predict($DNZN_SALT)` answers `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3`,
+   which has 45 bytes of code, `owner()` the Ops vault and `version()` `"v1.0"`. All 43 transaction
+   hashes in § Record have a receipt with `status` 1 and the `gasUsed` the record gives. The other
+   ten 32-byte values there are digests and `cast keccak`s, not transactions. At `98d7a28`,
+   `forge inspect` gives `FACTORY_HASH` `0x2eb9fd5f…c5b5b5c` and `APP_HASH`
+   `0xb25f7263…bf068dc`, both § 0's.
+5. **Holds.** Twelve reads: Etherscan's `getsourcecode` names `DropFactory`, `Drop` and `App`, and
+   Sourcify answers `exact_match` for each, on both chains.
+6. **Holds.** At `15f1569`, the last upload, `make dapp-nodev` builds `index.html` `bfc32188…0ddec`
+   for Sepolia and `e7e6d9c1…8c101` for Base Sepolia, and `widget.js` `9bac61bd…06e5e` for both.
+   `make chain-doc` prints the same `inflated sha256` and `widget sha256` on each chain. The gateway's
+   deploying run is green against its pinned hashes (run 48734447525, `2e24a20`). Opened in Chromium
+   through `drop.dnzn.dev` on each chain, the page shows the featured drop with `snapshot(0, 0)`'s
+   figures at the page's block (`tools/uat/run.mjs read`, PASS on both, with the control row
+   failing). w3link answers 400 for Sepolia and 200 for Base Sepolia.
+7. **Holds.** `SECURITY.md` § What a visitor is promised carries decision 45's statement, and its
+   first sentence is in `README.md` and in the page's `#/docs`. `RUNBOOK.md` § Uploads has both
+   sha256 per upload per chain and the visitor's command. The CSP is `app/csp.mjs`, pinned by
+   `test/csp.test.mjs`. CF-1's row reads `accepted`. #88 was closed by the architect, citing #92.
+8. **Holds.** Re-read through `PUBLIC_RPC` from the owner of `0x1f2f6545566d74F1e6F21288F80608541C1d4ED9`:
+   block gas limit 200,000,000 on Sepolia and 120,000,000 on Base Sepolia. Cap-sized estimates:
+   `add` of 218 refused on Sepolia and 15,445,612 on Base Sepolia; `set` of 467 9,289,091 and
+   5,871,694; `revoke` of 477 refused and 15,443,988. `snapshot(0, 50)` 422,065 on 882 rows and
+   427,754 on 1,400. These are `docs/REFERENCE.md` § On the testnets' figures, except `add` on Base
+   Sepolia, where 218 fresh addresses differ from the record's. #66 is closed.
+9. **Fails.** The Phase 4 table has every engineer row, the vault's claim and both device rows, with
+   platform and wallet (decision 48). Missing: **a name resolved on Sepolia** (decision 17), or that
+   row counted as not run, and **the dated signoff line**. Both are the Product Owner's.
+10. **Fails.** The architect's cold follow at `d05faa4` named three commands that needed another
+    document: the vault implementation's full address, the clone's bytes, and the vault's `init`
+    call ([#112](https://github.com/dnznlabs/drop/issues/112#issuecomment-7658770683)). This PR
+    amends `RUNBOOK.md` (§ Rehearsed on anvil, § Setting up an anvil). The criterion holds only on a
+    follow of the amended file, which hasn't happened yet.
+11. **Holds.** `gh issue list --label carried --label m04 --state open` prints nothing: #66 and #86
+    were closed by their PRs, #88 as in 7, and #116 was relabelled `m05` with its reason. README's
+    § Contracts and Deployment Status give the testnet addresses, with Etherscan and Sourcify links
+    for all three contracts on both chains. Suites at `98d7a28`: `forge test` 163 passed in 17
+    suites; `node --test test/*.test.mjs` 322 passed; `make slither` 0 results; `make security-tests`
+    113 quoted names, all in a suite of 133. `git diff --stat 09a654c 98d7a28 -- src/` is empty.
+    CI: `ci` doesn't run on a Markdown-only change. It last ran on `77774da` (success), and
+    `git diff --stat 77774da 98d7a28 -- . ':!*.md'` is empty. `security-tests` on this PR's merge
+    commit is read when the merge lands.
 
 ## Out of scope
 
@@ -299,14 +370,59 @@ through the injected wallet, *cast* that the page has no control for it.
 | every write control | Sepolia | `0xd8a096fBC08d2e5c645018f96606759818b89586` | create `0xa032b2889f6cb2a4ea37f1d3c999c712e4a2988cb3552d41bc37d1028806f1d7`, add `0x8e6814881214644ef5ac4c44b2f56c0c9590a183490e38be6d6b7722cd6f5428`, set `0x95b0a8df2d2d360af81ccf0c839a518842d537ec4ac36db642575debf16deb67`, revoke `0xc2f1e9b0d1e779376f6cbf549aa65ea7fcb02072a8264957e5ed814c5f78e1aa`, setOperator `0x30a341fdb99f1abef8d7351176294b15246c956e1e064eb54b11920dacf53d2e` (page); credit `0x333fcd15f8eb2ef0801c94272ef8ab91db47afac629be59f1525905cfe435374` (cast, from the operator, shown in the page's activity); claimFor `0xb4e90c236949be5682ac3fe787b2f54d0de2a065729cec9b49ca9a84bc9584b8`, freeze `0x47fca96b8fa2070d3f5bf54b9b194a5e47ce29f7719fb51354ee1ceee57893cb` (page) |
 | sweep past the deadline | Sepolia | `0xE555e14d46E31aC9aa6adF7216a2CDa9c2b2e1f3` | create `0x2f646be956ebb5fac65e97e5b31f088b3a1174d6c02a13cf865276524412f99c` (cast: the page's create takes a deadline a day out at the least); add `0xffd80e3c4d033a082e8229e3853e17892299bbfda2a6034c399c82122905a4f3`, sweep `0x8e70b7b8609b727d4ccc6bcd7949443c28a7dc783a1d2fc71a5f7f67badf83c0` (page): balance 0 |
 | CF-16 | Sepolia | DNZN's `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` | none sent: as a vault owner the page copied 68 bytes of `setOperator` calldata and printed `submit it to this drop, 0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` beside it |
-| the vault's claim | Sepolia | `0x2460a855641c353fE97c65Af08E4139CCFeCf44F` | create `0x3756b82749a98aa867a788c65d906f288459fb1c9c04516cf45bf2a0ee1b2a93`, add `0xea70651d7b568e85f4adff1d4c8cfee6222d818b4241ded4c8cecd6743967bad` (page). Proposal: target the drop, value 0, data `0x4e71d92d`, nonce 25, digest `0xf1e353667d605cfe7c48faf1d3131d33ace4294c3e36cc285e5e823713eb8b4c`; queued by the second signer `0xbcd5daad1d14b9f4004fcccb8a70acc4d675991f69f5990ce4f14a6efdf5f605`, `executeQueued` `0x6d6e560ca22f19444bb06bfc232b45e935e98c551452daa64af56bddadba95e3` (cast): the vault paid Ξ0.0002 |
-| his device rows, for `0x5e21ac17394c4D22A82acB3168682198B9176aCD` | Sepolia | desktop `0x6AC371eE339DA836F0ef63BeC4877016CeF0Ed33`, phone `0xC929CCb778b9951f2Ed82Db38f311c44bcaf2074`, Ξ0.0001 each | desktop create `0x8726f78bf9db5bd8ae221738da3209d8a8ceb4301e72beaea4148afe133d3551`, add `0xf3f018e012a1ff48f30fe6866d88142fe068d111ef55b3fca2923a6163d7e50a`; phone create `0x42b0d2b9e80d4d81d7fbbd949da2d3138ad2b0c33fd78931d35b309e75aacc5c`, add `0xcd40df6d8a6cbc7e52098c4ef181b4f025800a26bc1cba1e1f648d28e34a97a1` (page); his claims, desktop `0xb6a81fe49e7b4941d7b2567820fc9f153a10f15acda64db62ccfa42f7bfec3fa`, phone `0x45f0b1da195dbbde1149282132192e770e5f67f4f66da25893314f0266a9912d` (page): both entries claimed in full |
+| the vault's claim | Sepolia | `0x2460a855641c353fE97c65Af08E4139CCFeCf44F` | create `0x3756b82749a98aa867a788c65d906f288459fb1c9c04516cf45bf2a0ee1b2a93`, add `0xea70651d7b568e85f4adff1d4c8cfee6222d818b4241ded4c8cecd6743967bad` (page). Proposal: target the drop, value 0, data `0x4e71d92d`, nonce 25, digest `0xf1e353667d605cfe7c48faf1d3131d33ace4294c3e36cc285e5e823713eb8b4c`; queued by the second signer `0xbcd5daad1d14b9f4004fcccb8a70acc4d675991f69f5990ce4f14a6efdf5f605`, `executeQueued` `0x6d6e560ca22f19444bb06bfc232b45e935e98c551452daa64af56bddadba95e3` (cast): the vault received Ξ0.0002, its balance 0.04392 ETH at block 12,324,137 and 0.04412 ETH at 12,324,138, the `executeQueued` block |
+| his device rows, for `0x5e21ac17394c4D22A82acB3168682198B9176aCD`; desktop MetaMask in Chrome, phone MetaMask on iOS | Sepolia | desktop `0x6AC371eE339DA836F0ef63BeC4877016CeF0Ed33`, phone `0xC929CCb778b9951f2Ed82Db38f311c44bcaf2074`, Ξ0.0001 each | desktop create `0x8726f78bf9db5bd8ae221738da3209d8a8ceb4301e72beaea4148afe133d3551`, add `0xf3f018e012a1ff48f30fe6866d88142fe068d111ef55b3fca2923a6163d7e50a`; phone create `0x42b0d2b9e80d4d81d7fbbd949da2d3138ad2b0c33fd78931d35b309e75aacc5c`, add `0xcd40df6d8a6cbc7e52098c4ef181b4f025800a26bc1cba1e1f648d28e34a97a1` (page); his claims, desktop `0xb6a81fe49e7b4941d7b2567820fc9f153a10f15acda64db62ccfa42f7bfec3fa`, phone `0x45f0b1da195dbbde1149282132192e770e5f67f4f66da25893314f0266a9912d` (page): both entries claimed in full |
 | create, add, claim | Base Sepolia | `0x460cE34F1fBB3d21f9501A4E1C85c64e2116A937` | create `0x0e6c7b1aab57a9830211afc869986cd947d6cbbf623e06a08f33b803c303b555`, add `0xee7d82cf144fa255855b79e2696848afd66afd600bf5af30013800459f066378`, claim `0x611fc8b41fb98d0fa3a0bf56785c0f5fe466f731668b8ecc1df43c0f8d7c75be` (page) |
+
+**Outside criterion 9's two rows, and counted as neither:** a third device run, MetaMask on Android,
+2026-12-12 (#112). `set` raised his row on the desktop drop `0x6AC371eE339DA836F0ef63BeC4877016CeF0Ed33`
+from Ξ0.0001 to Ξ0.0002, `0x1a2d868d960f40823bf9fe01533fa843a5db29e8726b8faceba5bf4b43c47112` (cast), and
+he claimed the second Ξ0.0001 through the page, `0xed5dd635defc149cb988c0a441395d2f085b3df5284f8cdc665e31b463b1e878`.
 
 ### Phase 5 — Close-out
 
 Criteria 1 to 11 re-run on the final `main` and recorded here; `ROADMAP.md`'s row dated; what the
 runbook changed listed for M05.
+
+**What `RUNBOOK.md` changed, for M05**, in the order merged (`git log --first-parent 03f556f..98d7a28
+-- RUNBOOK.md`: 21 lines, six merges and fifteen direct commits):
+
+- **#92** (decision 45): § Uploads gained one row per upload per chain, with both sha256, and the
+  visitor's check, which needs no checkout. *M05:* each mainnet upload adds its rows, and the visitor's
+  check is the hash a mainnet visitor compares against.
+- **#93** (criterion 3's six amendments): step 1h reads gas from each chain's node, and every create is
+  sent at twice its reading. Step 5 gained Sourcify, read-backs from each verifier's API and
+  `cast upload-signature`. Step 1i reads the vault's owners, threshold, delay and nonce. Step 4c is
+  written in full. Step 6 checks the salt's prefix before sending and `cast tx … from` after. § 0
+  holds the testnets' values for step 6. *M05:* 1h's reading decides each chain's limits, 1i reads
+  `delay()` 3600 on the mainnets, and § 0 needs M05's D5 values for step 6.
+- **#96**: § Rehearsed on anvil, Run A's commit, the walk at `2989446`. *M05:* the walk to repeat at
+  M05's deploy commit, on forks of each M05 chain (M05 criterion 2).
+- **#99** (Run A's deviations): § 0 gained `FEATURED_SALT` and `settle`. Step 1a's dirty-tree check
+  ignores `broadcast/`. Step 4a checks the page features DNZN's drop. Step 4c covers the multisig app
+  submitting and executing. Run B also runs 1a, 1b and 1f. *M05:* each fixes a stop met on a public
+  chain, so a mainnet run hits none of them.
+- **The 15 Run A record commits** (`fef82b9`…`3628504`, 2026-12-10/11), pushed straight to `main`:
+  § Record entries for steps 1 to 6 on both testnets. They change no step.
+- **#105** (Run B at `b146e8e`): § Record for both chains. Step 1a's note: a chain's tracked
+  `write-latest.json` must be restored before the next chain builds. *M05:* runs chain after chain
+  from one checkout hit the same thing.
+- **#110** (Run B for #106 at `15f1569`): § Record for both chains, and 1a's note corrected: restore
+  straight after 4a's writes, before 4b, since 4b builds again. *M05:* the order to follow on every
+  chain.
+- **This close-out** (step 6): § Rehearsed on anvil, § Setting up an anvil, the vault and Creator
+  setup the cold follow needed (#112). *M05:* M05 criterion 2 replaces the anvils with forks of each
+  M05 chain, where the vault and the Creator key already exist, so its fork rehearsal needs
+  impersonation, not this setup.
+
+**Criterion 3's question for M05,** whether any M05 chain both prices creation as Sepolia does and
+enforces 16,777,216 gas a transaction: **no measured chain does.** `docs/milestones/m05/MILESTONE.md`
+§ Measured, 2026-12-12, priced a 24,000-byte create at 4,896,150 gas on Ethereum, Base and OP Mainnet,
+4,896,323 on Arbitrum One and 4,896,150 on Robinhood Chain, against Sepolia's 37,229,846. Each of the
+Ethereum, Base and OP Mainnet report 16,777,216 as their cap, and Arbitrum One and Robinhood Chain
+about 50,000,000, so a `MAX_CHUNK` chunk fits under either. MegaETH prices the
+same create at 248,785,859, and its endpoint answers an empty revert rather than a cap, so for MegaETH
+the second half is **not measured**. Reading its per-transaction cap would settle it.
 
 **Estimate, labelled as one:** `rake`'s M04 took twelve days and sixteen tasks, most of them page
 work that Drop inherited already built. Expect Phase 1 to be the bulk of this one and Phases 2 to 4

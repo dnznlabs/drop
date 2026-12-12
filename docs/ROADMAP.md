@@ -426,6 +426,11 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     rows a script proves as well, and counting `cast send` rows, which prove the contract and not
     the page.
 
+48. **A device row records its platform and its wallet, not their versions.** Ruled by Denizen on
+    2026-12-12, in session, when the record for M04 criterion 9 had none. Amends criterion 9, which
+    asked for the wallet and browser versions of each device run: the desktop and phone rows now name
+    the platform and the wallet, as § Phases, Phase 4 does (m04-t01).
+
 ## Findings carried forward
 
 Measurements made during a task that amend the spec but are not rulings, each with a `carried` issue

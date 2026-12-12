@@ -864,6 +864,52 @@ path, so it is the check a gateway cannot answer for.
 
 ## Rehearsed on anvil
 
+### Setting up an anvil
+
+A rehearsal runs this file's `sh` blocks, in order, on two fresh anvils, `--chain-id 31337` and
+`--chain-id 31338`. An anvil holds none of the testnets' accounts or the vault's storage, so set each
+one up with the block below before step 1, after § 0 and the typed variables. **Typed per run** on an
+anvil: `RPC` the anvil's URL, `CHAIN_ID` its id, `SIGNER="--unlocked --sender $WRITER"`,
+`SENDER="--unlocked --from $WRITER"`, `WRITER=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266` (anvil's
+account 0) and `GAS_CEILING=$(cast gas-price --rpc-url "$RPC")`.
+
+```sh
+case "$CHAIN_ID" in 31337|31338) ;; *) stop "this block is for an anvil, never a public chain";; esac
+export MSIG_IMPL=0xD54cb65224410F3Ff97a8E72f363f224419f4FB0   # the vault's implementation, test/fixtures/bytecode/PROVENANCE.md
+cast rpc anvil_setCode $MSIG_IMPL "$(cat test/fixtures/bytecode/multisig/implementation.hex)" --rpc-url "$RPC" >/dev/null
+cast rpc anvil_setCode $OWNER 0x5f5f365f5f37365f73${MSIG_IMPL#0x}5af43d5f5f3e6029573d5ffd5b3d5ff3 --rpc-url "$RPC" >/dev/null
+for a in $OWNER $CREATOR; do
+  cast rpc anvil_impersonateAccount $a --rpc-url "$RPC" >/dev/null
+  cast rpc anvil_setBalance $a $(cast to-hex $(cast to-wei 10)) --rpc-url "$RPC" >/dev/null   # hex wei
+done
+export SIGNER_A=0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC SIGNER_B=0x70997970C51812dc3A010C7d01b50e0d17dc79C8   # anvil's accounts 2 and 1, ascending
+cast send $OWNER 'init(address[],uint32,uint256,address)' "[$SIGNER_A,$SIGNER_B]" 900 2 0x0000000000000000000000000000000000000000 \
+  --unlocked --from $OWNER --rpc-url "$RPC" >/dev/null
+export MNEMONIC="test test test test test test test test test test test junk"   # anvil's default; public
+```
+
+`$OWNER` gets the 45-byte clone the testnets hold, the PUSH0 minimal proxy with `MSIG_IMPL` inside it,
+and the clone initialises itself while impersonated, as **2 of 2** with `delay()` 900 and no
+executor. Owners must be passed in ascending order, or `init` reverts. Step 1i then reads
+`threshold 2 of 2 · delay 900 s · nonce 0`. The Creator key is impersonated and funded here because no
+rehearsal holds its key.
+
+What changes on an anvil, and nothing else:
+
+- **Step 4c's signatures** come from anvil's accounts, not keystores:
+  `SIG=$(cast wallet sign --no-hash --mnemonic "$MNEMONIC" --mnemonic-index 2 $DIGEST)` for
+  `SIGNER_A` and `--mnemonic-index 1` for `SIGNER_B`, and `SIGS` is `SIGNER_A`'s then `SIGNER_B`'s.
+  The proposal in the multisig dapp is not rehearsed, only what it carries.
+- **Step 4c's wait** is chain time: `cast rpc evm_increaseTime 900 --rpc-url "$RPC"` then
+  `cast rpc evm_mine --rpc-url "$RPC"`.
+- **Step 5 is skipped.** No anvil is on either verifier.
+- **Step 6** sends with `CREATOR_KEY="--unlocked"`, and skips the one line that checks the keystore
+  with `cast wallet address`: an anvil has no keystore for the Creator key, and #94 ran that line
+  against a throwaway keystore, where it stopped as it should.
+- **Run B** on an anvil re-uploads the same build. Step 1a refuses a dirty tree, so `app/` cannot
+  change partway through a rehearsal at one commit. What a rehearsal exercises is the upload path
+  run a second time: step 4 from 4a, with step 1's 1a, 1b and 1f.
+
 ### Run A's commit, 2026-12-10 (#94)
 
 **The commit Run A deploys is `2989446`**, `main` after Phase 1's last merge (#95), and step 1a's
@@ -930,21 +976,18 @@ read back off the sent transaction; and step 6's salt check, its estimate from `
 `cast tx`'s `from`, which read `0x68e0741D…130b186eE`. The substitutions, for keys and services this
 rehearsal does not hold:
 
-- **Typed per run:** `RPC` the anvil, `SIGNER="--unlocked --sender 0xf39F…2266"`, `SENDER` the same
-  account with `--from`, `WRITER` that account, `GAS_CEILING` the anvil's `cast gas-price`.
+- **Typed per run:** as § Setting up an anvil gives them.
 - **The Creator key** is impersonated and given 10 ETH before step 1; step 6's `SENDER` is
   `--unlocked --from $CREATOR`, with § 0's testnet values (decision 46). Step 6 now signs through
   `CREATOR_KEY` instead, `--unlocked` on an anvil, and checks its keystore with `cast wallet address`
-  first; that check was added after this walk, needs a keystore, and has not run.
-- **The Ops vault** is the testnets' own code: the implementation's bytes from
-  `test/fixtures/bytecode/multisig/implementation.hex` at `0xD54cb652…19f4FB0` (codehash
-  `0xca195fdf…be72f183`, equal to Sepolia's and Base Sepolia's), and at `$OWNER` the 45-byte clone read
-  from Sepolia. Anvil has none of the vault's storage, so the vault initialised itself, impersonated,
-  as **2 of 2** over anvil's accounts `0x3C44…93BC` and `0x7099…79C8` with `delay()` 900: 1i read
-  `threshold 2 of 2 · delay 900 s · nonce 0`. The two signatures are those accounts' keys.
+  first; that check was added after this walk, and #94 ran it (§ Run A's commit). On an anvil, skip
+  that one line (§ Setting up an anvil).
+- **The Ops vault** is the testnets' own code (codehash `0xca195fdf…be72f183`, equal to Sepolia's
+  and Base Sepolia's), set up as § Setting up an anvil now gives it: 1i read
+  `threshold 2 of 2 · delay 900 s · nonce 0`. The two signatures are anvil's accounts 2 and 1.
 - **The proposal in the multisig dapp is not rehearsed**, only what it carries: the digest, the
   signatures and the two sends.
-- **The wait** is `evm_increaseTime 900` and `evm_mine`, chain time rather than wall time.
+- **The wait** is chain time, as § Setting up an anvil gives it.
 - **Step 5 is not run.** Its three `sh` blocks read Etherscan's and Sourcify's APIs and publish to
   OpenChain, and no anvil is on either verifier; they run first on the testnets.
 
