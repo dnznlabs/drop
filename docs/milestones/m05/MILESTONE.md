@@ -114,6 +114,11 @@ chain as `RUNBOOK.md` § 0 sets them. "Each chain" means each chain D1 rules.
    back with `cast receipt`. That EOA isn't among the vault's `getOwners()`, read on Base on
    2026-12-12, while Elanik's and his UAT wallet are. The claim is sent on his OK, like any send from
    the architect's wallet.
+   - **One operator `credit` on Base** (decision 57). There is a USDC drop owned by his UAT
+     wallet, and `isOperator(0x9a54…4529)` reads `true`. That EOA's `approve` and `credit` of 1
+     USDC both have status 1. Afterwards, `allocationOf(0x3578…902B)` reads 1,000,000 allocated, and
+     the drop's USDC balance rose by 1,000,000 in the `credit` transaction. His `claim()` of that row
+     through the served page lands, and claimed then equals allocated.
 7. **Accepted from wallets, and signed off in writing.** The driver's no-wallet rows pass on every
    D1 chain through `drop.dnzn.dev`. The Product Owner's desktop and phone rows run on one chain,
    with the platform and wallet recorded, not their versions (decision 48, M04). On Ethereum, a wallet holding his `.eth` and `.wei` names connects and the wallet pill shows its name (decision 17's order). This moved here from M04 criterion 9 on 2026-12-12 (decision 49). #116 is reproduced or closed. The signoff is a dated
@@ -166,7 +171,9 @@ proposal, and the vault owners sign it.
 ### Phase 4 — The example drop
 
 The `…0001` drop's rows added by a vault proposal the session builds, then funded and claimed.
-Criterion 6. Then decision 54's repository go/no-go.
+Criterion 6. Then, on Base, the USDC drop and its operator `credit` (decision 57): his create and
+`setOperator` from the page, the architect's `approve` and `credit` on his OK, and his claim.
+Then decision 54's repository go/no-go.
 
 ### Phase 5 — Accepted and closed
 
