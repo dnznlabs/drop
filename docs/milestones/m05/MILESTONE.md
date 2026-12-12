@@ -6,7 +6,7 @@ Solo (decision 55): Denizen signs with both keys, the session prepares, reads ba
 
 `RUNBOOK.md` executed on the mainnets, so that `DropFactory`, its implementation, `App` and DNZN's
 drop sit at the addresses already live on Sepolia and Base Sepolia. The page is served from `App`
-through `drop.dnzn.dev`, mirrored at `dnzn.dev` and on IPFS. The featured drop is live: DNZN's
+through `drop.dnzn.dev` (the mirrors come after mainnet, decision 58). The featured drop is live: DNZN's
 `…0001` drop, `DNZN // DROP EXAMPLE`, is owned by the Ops vault, funded, and claimed by a wallet
 that is not a vault owner (decision 51). It comes now
 because M04 ran the runbook on two public chains and folded every surprise back in. Nothing under
@@ -98,15 +98,11 @@ chain as `RUNBOOK.md` § 0 sets them. "Each chain" means each chain D1 rules.
    criterion 4, with each transaction's hash and `gasUsed` read back with `cast receipt`.
 4. **Verified.** For each of the three contracts on each chain: the chain's Etherscan-family
    `getsourcecode` names the contract, and Sourcify answers `exact_match`.
-5. **The document on chain is the build, and three hosts serve it.** Per chain, `make chain-doc`
-   equals `make dapp-nodev` at the upload commit, as in M04 criterion 6. A browser opens the page
-   with the featured drop's figures equal to `snapshot(0, 0)` through `drop.dnzn.dev`, through the
-   `dnzn.dev` mirror, and through an IPFS CID.
-   - **`drop.dnzn.dev`:** M04 criterion 6's form. Its deploy run is green against the pinned file
-     hashes. Its served bytes are the gateway's shell, so a hash of them proves nothing.
-   - **The mirror and the CID:** each serves the document itself, so its served sha256 must equal
-     the build's.
-   The CID is in `README.md` and `RUNBOOK.md` § Uploads.
+5. **The document on chain is the build, and `drop.dnzn.dev` serves it** (decision 58). Per chain,
+   `make chain-doc` equals `make dapp-nodev` at the upload commit, as in M04 criterion 6. A browser opens the page
+   with the featured drop's figures equal to `snapshot(0, 0)` through `drop.dnzn.dev`, in M04
+   criterion 6's form: its deploy run is green against the pinned file hashes. Its served bytes are
+   the gateway's shell, so a hash of them proves nothing.
 6. **The example drop is live** (decision 51). On each chain, `…0001` answers `snapshot` with
    `DNZN // DROP EXAMPLE`, ETH, no deadline and not strict, and `owner()` is the Ops vault. Its three
    rows, Ξ0.001 each, were added by a vault proposal, it is funded by the vault, and `snapshot(0, 0)`'s solvency figures equal
@@ -164,7 +160,7 @@ against the chain and writes the record (decision 55).
 
 ### Phase 3 — Served
 
-The upload `batch` per chain, the gateway's mainnet deploy, the `dnzn.dev` mirror, and the IPFS pin.
+The upload `batch` per chain and the gateway's mainnet deploy.
 Criterion 5. The chunk writes are his, signed with `dnzn-deployer`. The session builds each vault
 proposal, and the vault owners sign it.
 
@@ -194,9 +190,7 @@ In the order they close. Each needs a dated go line here before its first transa
    that address on that chain never becomes anything else. *Go:* Denizen, 2026-12-12.
 4. **The example drop, funded.** Real funds sit in an immutable contract, and only its owner's
    documented powers move them.
-5. **The IPFS pin and the `dnzn.dev` mirror.** A CID that has been published can be unpinned, but
-   not recalled from anyone who has copied it.
-6. **The repository going public** (decision 54), after criterion 4's verification and the example
+5. **The repository going public** (decision 54), after criterion 4's verification and the example
    drop's. It can't be withdrawn: what is public stays copied.
 
 `App.lock()` isn't approached.
