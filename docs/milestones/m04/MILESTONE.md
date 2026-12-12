@@ -1,6 +1,6 @@
 # M04 — Testnets
 
-Status: **in progress**, planned 2026-12-10 under the solo loop, so the unit of work is a
+Status: **done 2026-12-12** (§ Re-run at close-out, m04-t01, #128) · planned 2026-12-10 under the solo loop, so the unit of work is a
 criterion and § Phases names the review class each was planned with · team loop since 2026-12-11,
 16:00 CST, so work started after that is the engineer's, from a task issue, and merges by
 `roles/product-owner.md`'s threshold
@@ -240,11 +240,12 @@ Sepolia block 12,324,389 and Base Sepolia block 70,917,802 onward. `src/` is `09
 9. **Holds.** The Phase 4 table has every engineer row, the vault's claim and both device rows, with
    platform and wallet (decision 48), and every hash in it has a `status` 1 receipt. The name check
    moved to M05 criterion 7 (decision 49). The dated signoff line is under § Phases, Phase 4.
-10. **Fails.** The architect's cold follow at `d05faa4` named three commands that needed another
-    document: the vault implementation's full address, the clone's bytes, and the vault's `init`
-    call ([#112](https://github.com/dnznlabs/drop/issues/112#issuecomment-7658770683)). This PR
-    amends `RUNBOOK.md` (§ Rehearsed on anvil, § Setting up an anvil). The criterion holds only on a
-    follow of the amended file, which hasn't happened yet.
+10. **Holds.** The architect's second cold follow, at `455888f`, on two fresh anvils, Run A then
+    Run B: no command needed another document, § Setting up an anvil closed the first follow's three
+    gaps, and step 1f printed M03's four addresses on both chains
+    ([#112](https://github.com/dnznlabs/drop/issues/112#issuecomment-7659175425)). `RUNBOOK.md` is
+    unchanged from `455888f` to this PR's head. Three ordering gaps inside the file are carried to M05
+    as #129.
 11. **Holds.** `gh issue list --label carried --label m04 --state open` prints nothing: #66 and #86
     were closed by their PRs, #88 as in 7, and #116 was relabelled `m05` with its reason. README's
     § Contracts and Deployment Status give the testnet addresses, with Etherscan and Sourcify links
