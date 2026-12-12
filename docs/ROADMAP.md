@@ -497,6 +497,27 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     have run for a while, as on `rake`, and each is then its own Run A. "Each D1 chain" in M05's
     criteria reads as these two. The address family does not depend on the list, so a later chain
     lands at the same four addresses.
+57. **One operator `credit` on Base mainnet, through a separate USDC drop.** Ruled by Denizen on
+    2026-12-12 at 17:39 CST, in session. M05 sends one ERC-20 `credit` on Base, on a second drop
+    that holds Base's native USDC (`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, 6 decimals),
+    so that the `transferFrom` path (decision 22) runs once on a mainnet. It can't go on the
+    example drop: that drop is ETH (decision 51), its asset is fixed at `create`, and `credit` on
+    an ETH drop refuses a token. Three details, each the architect's recommendation, stand unless
+    he overrides them in this PR:
+    - **His UAT wallet `0x3578…902B` creates and owns the drop, through the served page.** It isn't
+      DNZN's drop, so it needs neither the Creator key nor a fixed salt. As an EOA owner it sends
+      `setOperator` directly rather than through a vault proposal, and it also exercises `create`
+      from the page on a mainnet.
+    - **The architect's EOA `0x9a5489bB67d68ABABdA050A3b52d4F98Fe224529` is the operator.** It is
+      not among the vault's owners, so the row proves the path for a non-owner. It approves the
+      drop for 1 USDC and sends `credit`, both on his OK, as with any send from that wallet. He
+      sends it 1 USDC; it holds 0.002 ETH on Base for gas, read 2026-12-12.
+    - **The amount is 1 USDC**, credited to one row: his UAT wallet, which he then claims through
+      the page.
+
+    Rejected: a vault-owned drop, which turns one `setOperator` into a signing round for a test
+    row. Also rejected: Elanik's EOA as the operator, which is a vault owner and so can't prove
+    the non-owner path.
 
 ## Findings carried forward
 
