@@ -1,0 +1,14 @@
+{
+  "name": "drop-uat-driver",
+  "private": true,
+  "type": "module",
+  "description": "M04 criterion 9: the acceptance rows a script can send or vouch for, through the served page.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "read": "node run.mjs read",
+    "write": "node run.mjs write"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
