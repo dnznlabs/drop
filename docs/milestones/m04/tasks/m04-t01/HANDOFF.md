@@ -1,6 +1,6 @@
 # m04-t01 — handoff
 
-PR: (set when opened) · Branch: `m04/t01-close-out` · 2026-12-12
+PR: #128 · Branch: `m04/t01-close-out` · 2026-12-12
 
 Live: on merge. Markdown only; nothing users receive changes, and no byte under `src/` or `app/` moves.
 
