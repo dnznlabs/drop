@@ -187,10 +187,11 @@ In the order they close. Each needs a dated go line here before its first transa
 
 1. **The first mainnet factory broadcast**, on D1's first chain. From then on, a finding in `src/` is
    a disclosure or a new factory on every chain. It comes after D3 and after M03's review of
-   `09a654c`.
+   `09a654c`. *Go:* Denizen, 2026-12-12, Base then Ethereum (decision 56).
 2. **`App` on each chain.** Its init code holds the Ops vault and `v1.0` (decisions 39 and 41).
+   *Go:* with door 1.
 3. **Step 6 on each chain.** DNZN's `…0001` drop is placed with D5's asset fixed at `create`, and
-   that address on that chain never becomes anything else.
+   that address on that chain never becomes anything else. *Go:* Denizen, 2026-12-12.
 4. **The example drop, funded.** Real funds sit in an immutable contract, and only its owner's
    documented powers move them.
 5. **The IPFS pin and the `dnzn.dev` mirror.** A CID that has been published can be unpinned, but
