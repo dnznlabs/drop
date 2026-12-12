@@ -36,7 +36,7 @@ Rehearsed: none of this plan's steps was run end to end; the baseline rows above
 2. **Write the M05 runbook list first, since it reads only history.** Under § Phases, Phase 5, add
    **What `RUNBOOK.md` changed, for M05**: one line per change M04 made to `RUNBOOK.md`, in the order
    merged. Each line gives the PR, what changed, and what it means for M05. The source is
-   `git log --first-parent --format='%h %s' 03f556f..$BASE -- RUNBOOK.md`, read against each merge's diff. Measured at `d05faa4`, that is 22 lines: 7 PR merges and 15 Run A record commits pushed straight to `main`. The 15 get one line together, naming them as § Record entries that changed no step. That covers
+   `git log --first-parent --format='%h %s' 03f556f..$BASE -- RUNBOOK.md`, read against each merge's diff. Measured at `d05faa4`, that is 21 lines: 6 PR merges (#92, #93, #96, #99, #105, #110) and 15 Run A record commits pushed straight to `main`. The 15 get one line together, naming them as § Record entries that changed no step. That covers
    at least criterion 3's six amendments, Run A's deviations (#99), and both corrections to step 1a's
    note (#105, #110). Criterion 3 also asks for one specific answer: whether any M05 chain both
    prices creation as Sepolia does and enforces 16,777,216 gas per transaction. Answer it from
