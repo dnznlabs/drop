@@ -430,6 +430,53 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     2026-12-12, in session, when the record for M04 criterion 9 had none. Amends criterion 9, which
     asked for the wallet and browser versions of each device run: the desktop and phone rows now name
     the platform and the wallet, as § Phases, Phase 4 does (m04-t01).
+48 and 49 are taken by M04's close-out (m04-t01), so M05's rulings start at 50.
+
+50. **M05 deploys to Ethereum, Base, Arbitrum, OP Mainnet and Robinhood Chain, Base first.** M05's
+    D1 ([#120](https://github.com/dnznlabs/drop/issues/120)). Proceeded on its default, (b), on
+    2026-12-12: the architect told Denizen in session at 13:56 CST that it would, and he did not
+    object. Base goes first because it prices creation like Base Sepolia and has the lowest fees,
+    so the first mainnet surprise is cheapest there. Rejected: MegaETH now, which prices a
+    24,000-byte create at 248.8M gas and needs its own runbook reading; it goes to M06.
+51. **The featured mainnet drop is `DNZN // DROP EXAMPLE`, paying ETH to the three team EOAs.**
+    M05's D2 and D5 ([#121](https://github.com/dnznlabs/drop/issues/121),
+    [#124](https://github.com/dnznlabs/drop/issues/124)). Ruled by Denizen on 2026-12-12: the
+    featured drop is an ETH example for Denizen, Elanik
+    (`0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d`) and the architect
+    (`0x9a5489bB67d68ABABdA050A3b52d4F98Fe224529`), and it stays featured until a real first user
+    replaces it. It is DNZN's `…0001` drop from step 6 on each chain: no deadline, not strict, owned
+    by the Ops vault (decision 13), so its rows are added by a vault proposal. He settled the
+    details at 14:08 CST the same day:
+    - His row is `0x357836fFcB45307FA7ff2A574F505753c961902B`, his UAT wallet. It holds a `.wei`
+      name, so his claim through it also serves as M05 criterion 7's name check. It is a vault
+      owner, so it can't be criterion 6's claim from a non-owner.
+    - Each row is Ξ0.001, so Ξ0.003 per chain and Ξ0.015 across decision 50's five chains, all
+      funded by the vault.
+
+    Rejected: a token
+    distribution or a State-holder drop as the first user now, both of which wait for a real one.
+52. **No paid review before the first mainnet broadcast. One is ordered before any drop not owned
+    by DNZN holds funds.** M05's D3 ([#122](https://github.com/dnznlabs/drop/issues/122)), on
+    decision 16. Proceeded on its default, (a) with (c) as the trigger, on 2026-12-12, as decision
+    50 did. While the only drop is DNZN's own example, the exposure is DNZN's funds, and the alpha
+    rule (decision 24) applies. Rejected: a review before Phase 2, which costs weeks and a new address
+    family on every chain if it moves `src/`.
+53. **`dnzn-deployer` writes the mainnet steps, the Creator key creates, and Denizen runs both.**
+    M05's D4 ([#123](https://github.com/dnznlabs/drop/issues/123)). Ruled by Denizen on 2026-12-12:
+    - `dnzn-deployer` (`0x9dD7…fdf1A`, the testnets' writer) signs steps 2 to 4.
+    - Step 6's `create` stays with the Creator key `0x68e0…86eE`, since salts are bound to the
+      sender (decisions 11, 13, 40).
+    - He funds the writer and tops up the Creator key on each chain. 0.01 ETH per chain is an
+      estimate.
+    - **He runs every step that signs with either key himself.** The engineer prepares those runs,
+      reads each step back against the chain, writes the record, does the Run B fixes and builds the
+      vault proposals. The architect reviews. `drop` stays on the team loop.
+
+    Rejected: a fresh writer key, which buys nothing the key split does not already give.
+54. **The repository goes public only after the mainnet source and the example drop are
+    verified.** M05's D6 ([#125](https://github.com/dnznlabs/drop/issues/125)). Ruled by Denizen on
+    2026-12-12. Until then, the page's footer link to its commit answers 404 on mainnet, and the
+    record says so. Going public is a one-way door with its own go line.
 
 ## Findings carried forward
 
