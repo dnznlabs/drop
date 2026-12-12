@@ -22,7 +22,7 @@ the signoff line.
 | `gh issue list --label m04 --state open` | #112, #116 |
 | `git diff --stat 09a654c d05faa4 -- src/` | empty |
 | check runs on `d05faa4` | `security-tests` success, `audit-check` skipped. The `ci` workflow did not run on that docs-only merge |
-| criterion 9's open items | listed on #112 (comment 7658541090): the device versions, the name resolved on Sepolia, the signoff, and the "vault paid" wording |
+| criterion 9's open items | listed on #112 (comment 7658541090): the device versions (since ruled not required, step 4), the name resolved on Sepolia, the signoff, and the "vault paid" wording |
 
 ## Plan
 
@@ -58,19 +58,20 @@ Rehearsed: none of this plan's steps was run end to end; the baseline rows above
      #112 by then. A missing item makes this criterion **Fails**, naming the item. Don't write the
      Product Owner's facts or signoff for him.
    - **10:** quote the architect's cold-follow result from #112 with its comment link. If it names a
-     command that needed another document, step 5 applies.
+     command that needed another document, step 6 applies.
    - **11:** `forge test`, `node --test test/*.test.mjs`, `make slither` and `make security-tests`
      on `BASE`, with their counts. Also `git diff --stat 09a654c $BASE -- src/`, and the check runs
      on the merge commit, read after merge as M03 did.
-4. **Fix the vault row's wording** in § Phases, Phase 4: the vault *received* 0.0002 ETH, it didn't
+4. **Amend criterion 9's device clause, as the Product Owner ruled.** On 2026-12-12 Denizen ruled that the device rows record the platform and the wallet, and not their versions. In criterion 9's *What only a device can vouch for*, replace "with the wallet and browser versions recorded" with "with the platform and wallet recorded". In Phase 4's table, add to his device row: desktop, MetaMask in Chrome; phone, MetaMask on iOS. Add the ruling to `ROADMAP.md` § Decisions as the next number after 47. Paraphrase it and name him as the one who ruled; don't quote him. Check: `grep -c 'wallet and browser versions' docs/milestones/m04/MILESTONE.md` → 0.
+5. **Fix the vault row's wording** in § Phases, Phase 4: the vault *received* 0.0002 ETH, it didn't
    pay it. Its balance was 0.04392 ETH at block 12,324,137 and 0.04412 ETH at 12,324,138, the
    `executeQueued` block (`cast balance --block`). Check: `grep -c 'the vault paid' MILESTONE.md` → 0.
-5. **Only if the cold follow names a command:** amend `RUNBOOK.md` in this PR so that the command
+6. **Only if the cold follow names a command:** amend `RUNBOOK.md` in this PR so that the command
    needs nothing outside the file, and ask the architect on the PR to follow again. Criterion 10
    holds only on a follow made after the last amendment.
-6. **Dispose of #116**, per the open question below. Relabel it `m05` with a one-line reason in a
+7. **Dispose of #116**, per the open question below. Relabel it `m05` with a one-line reason in a
    comment, or close it with the reason. Check: the carried-and-m04 list prints nothing.
-7. **Date the roadmap row and the status line.** `ROADMAP.md`'s M04 row reads **done** with the
+8. **Date the roadmap row and the status line.** `ROADMAP.md`'s M04 row reads **done** with the
    date and this PR. `MILESTONE.md`'s status line reads done. Do this only if every criterion in
    step 3 holds. Otherwise leave both as in progress, and say in the PR what is still missing.
 
@@ -82,13 +83,14 @@ Rehearsed: none of this plan's steps was run end to end; the baseline rows above
   M05 answer criterion 3 asks for.
 - `gh issue list --label carried --label m04 --state open` prints nothing.
 - `grep -c 'the vault paid' docs/milestones/m04/MILESTONE.md` → 0.
+- `grep -c 'wallet and browser versions' docs/milestones/m04/MILESTONE.md` → 0, and `ROADMAP.md` § Decisions has the device-row ruling as decision 48.
 - The roadmap row and status line read done only if all eleven hold. The PR closes #112 only if the
   signoff line is in.
-- `git diff --stat $BASE -- src/ app/` is empty. `RUNBOOK.md` changes only under step 5.
+- `git diff --stat $BASE -- src/ app/` is empty. `RUNBOOK.md` changes only under step 6.
 
 ## Out of scope
 
-- **The Product Owner's facts:** his device versions, the name resolved, the signoff line. If they
+- **The Product Owner's facts:** the name resolved, the signoff line. If they
   are missing, criterion 9 reads **Fails** and names them.
 - **Any byte under `src/` or `app/`**, including a fix for #116. A page change reopens criterion 2's
   freeze and needs a Run B.
@@ -106,7 +108,7 @@ Rehearsed: none of this plan's steps was run end to end; the baseline rows above
    run.
    **Recommendation.** (a): the claim went through after a reconnect, no funds were at risk, and M05
    re-runs device acceptance on mainnet anyway.
-   **Default.** (a), taken at step 6 if there's no ruling by then.
+   **Default.** (a), taken at step 7 if there's no ruling by then.
    **Record.** #116's relabel comment, and this task's PR.
 
 ## Context
