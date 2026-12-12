@@ -55,7 +55,8 @@ Each item is also a `decision` issue, opened when this plan merges, and each rul
 | **D1** | Which chains, in what order? | (a) The four main chains (Ethereum, Base, Arbitrum, OP), Base first. Each costs a Run A, one upload round and one Run B round per page fix. (b) (a) plus Robinhood Chain: it measures like Arbitrum, and the page already names it in `PUBLIC_RPC`. That's one more round. (c) (b) plus MegaETH: its gas model needs its own runbook reading (248.8M for a 24,000-byte create) and probably a smaller `MAX_CHUNK`, which is a runbook task before it can run. | **(b), Base first.** Base priced creation like Base Sepolia, and its fees are the lowest, so the first mainnet surprise is cheapest there. MegaETH goes to M06 unless you want it now. **Default (b).** Phase 2 waits on this. |
 | **D2** | Who is the first user, and what does its drop hold? | (a) A DNZN token distribution, on the chain the token lives on, owned by the Ops vault. (b) A drop for State holders, built from a snapshot of holders. That needs the snapshot's block and source agreed, and a table of possibly thousands of rows: about 70,700 gas a row, measured on Base Sepolia. (c) DNZN's own `…0001` drop made the first user, so the featured drop is the real one (see D5). | **(c) carrying (a):** the featured drop is the first user's, and the page features something real on launch day. The asset, chain and table are yours. **No default:** Phase 4 doesn't start without this. |
 | **D3** | A paid review before the first mainnet broadcast (decision 16)? | (a) No. Launch on M03's two-model review, Slither and the 90-day alpha rule (decision 24). It costs nothing, and the exposure is DNZN's own funds while the first user is ours. (b) Yes, before Phase 2. That costs a vendor, weeks, and a new address family on every chain, testnets included, if it finds something that changes `src/`. (c) After launch and before any third-party user: a finding means a new factory, and earlier drops stay where they are. | **(a), with (c) as the trigger.** Order a paid review before a drop not owned by DNZN holds funds. **Default (a).** It gates Phase 2's first broadcast. |
-| **D4** | Which key writes, and with what budget? | The writer pays steps 2, 3 and 4a. Measured on Base Sepolia (RUNBOOK.md § Record): about 3.6M gas for the two creates, plus about 15.9M for four chunks at today's page size. That's about 19.5M per chain, **an estimate** for mainnet. Base fees read 2026-12-12: Ethereum 0.054 gwei, Base 0.005 gwei, Arbitrum 0.020 gwei, OP 605 wei. At those, Ethereum costs about 0.0011 ETH. The L2s' L1 data fee on about 62 KB of chunks is **not measured**. The Creator key needs step 6's create, about 118,000 gas, on each chain. | **0.01 ETH per chain** on a fresh writer key that you name, which covers about four times the estimate at Ethereum's fee. Plus the Creator key topped up per chain, and `GAS_CEILING` set per chain as on the testnets. The key and its funding are yours. **No default.** |
+| **D4** | Which key writes, and with what budget? | The writer pays steps 2, 3 and 4a. Measured on Base Sepolia (RUNBOOK.md § Record): about 3.6M gas for the two creates, plus about 15.9M for four chunks at today's page size. That's about 19.5M per chain, **an estimate** for mainnet. Base fees read 2026-12-12: Ethereum 0.054 gwei, Base 0.005 gwei, Arbitrum 0.020 gwei, OP 605 wei. At those, Ethereum costs about 0.0011 ETH. The L2s' L1 data fee on about 62 KB of chunks is **not measured**. The Creator key needs step 6's create, about 118,000 gas, on each chain. | **0.01 ETH per chain** on a fresh writer key that you name, which is about nine times the estimate at Ethereum's fee (0.00105 ETH), and leaves room for a
+fee spike and the L1 data fee nobody has measured. Plus the Creator key topped up per chain, and `GAS_CEILING` set per chain as on the testnets. The key and its funding are yours. **No default.** |
 | **D5** | DNZN's mainnet drop at `…0001` (step 6): name, asset, deadline, `strict`? | The address doesn't depend on any of them (decision 40), but each chain's asset is fixed at `create`, forever. (a) Per D2(c): the first user's asset on its chain, and ETH with the same name elsewhere. (b) ETH everywhere, `DNZN // DROP`, no deadline, not strict, with the first user on a drop of its own. | **(a)** if D2 is (c), otherwise **(b)**. **Default (b).** It gates step 6 on each chain. |
 | **D6** | Does the repository go public before the first mainnet upload? | (a) Yes. The page's footer links its build commit (decision 30), and that link answers 404 to everyone until then. It costs the going-public steps and the identity scan. (b) No: the footer link stays broken on mainnet. | **(a).** Going public is a one-way door; the hygiene checks precede it. **Default (b)** until you say go, and the footer's 404 is recorded. |
 
@@ -75,7 +76,9 @@ chain as `RUNBOOK.md` § 0 sets them. "Each chain" means each chain D1 rules.
    - Every item on M04's list for M05 (`m04/MILESTONE.md` § Phases, Phase 5) is either a
      `RUNBOOK.md` change or has a one-line reason it isn't.
    - § 0 holds D5's values for mainnet.
-   - `deploy/chains.json` and `RAKE_CHAINS` name the D1 chains.
+   - `deploy/chains.json` names the D1 chains. `RAKE_CHAINS` (`app/src/model.js`) is left alone:
+     it lists the chains Rake's gateway serves, not Drop's, and #100 fixed the dead links that
+     confusing the two caused.
    - The two-anvil rehearsal is replaced by a rehearsal **on anvil forks of each D1 chain**
      (`anvil --fork-url`), at the commit to be deployed. It prints the four addresses unchanged, and
      its `cast estimate` readings fall within 1% of the live chain's.
@@ -86,8 +89,12 @@ chain as `RUNBOOK.md` § 0 sets them. "Each chain" means each chain D1 rules.
 5. **The document on chain is the build, and three hosts serve it.** Per chain, `make chain-doc`
    equals `make dapp-nodev` at the upload commit, as in M04 criterion 6. A browser opens the page
    with the featured drop's figures equal to `snapshot(0, 0)` through `drop.dnzn.dev`, through the
-   `dnzn.dev` mirror, and through an IPFS CID. The sha256 of each one's served document equals the
-   build's. The CID is in `README.md` and `RUNBOOK.md` § Uploads.
+   `dnzn.dev` mirror, and through an IPFS CID.
+   - **`drop.dnzn.dev`:** M04 criterion 6's form. Its deploy run is green against the pinned file
+     hashes. Its served bytes are the gateway's shell, so a hash of them proves nothing.
+   - **The mirror and the CID:** each serves the document itself, so its served sha256 must equal
+     the build's.
+   The CID is in `README.md` and `RUNBOOK.md` § Uploads.
 6. **The first user is live.** D2's drop exists, and its `owner()` is the Ops vault. It is funded,
    and its table is added. `snapshot(0, 0)`'s solvency figures equal the table's total. At least one
    `claim()` sent through the served page by a wallet that isn't a vault owner has landed, read back
@@ -102,7 +109,8 @@ chain as `RUNBOOK.md` § 0 sets them. "Each chain" means each chain D1 rules.
 9. **Carried out and clean.** `gh issue list --label carried --label m05 --state open` prints
    nothing. `README.md` § Release Info and § Contracts name the mainnet addresses and verifier
    links. `forge test`, the node tests, `make slither` and `make security-tests` pass on the final
-   `main`. `git diff --stat 09a654c -- src/` is empty, and CI is green on the merge commit.
+   `main`. `git diff --stat 09a654c -- src/` is empty. `ci` is green on the last merge that ran it
+   (`ci.yml` skips Markdown-only changes), and nothing outside `*.md` has changed since then.
 
 ## Out of scope
 
