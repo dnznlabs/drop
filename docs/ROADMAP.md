@@ -437,12 +437,19 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
 51. **The featured mainnet drop is `DNZN // DROP EXAMPLE`, paying ETH to the three team EOAs.**
     M05's D2 and D5 ([#121](https://github.com/dnznlabs/drop/issues/121),
     [#124](https://github.com/dnznlabs/drop/issues/124)). Ruled by Denizen on 2026-12-12: the
-    featured drop is an ETH example with small amounts for Denizen, Elanik
+    featured drop is an ETH example for Denizen, Elanik
     (`0x5A158aF8DC28FE756dB81Ef669e4Db2536bBC50d`) and the architect
     (`0x9a5489bB67d68ABABdA050A3b52d4F98Fe224529`), and it stays featured until a real first user
     replaces it. It is DNZN's `…0001` drop from step 6 on each chain: no deadline, not strict, owned
-    by the Ops vault (decision 13), so its rows are added by a vault proposal. **Pending:** which of
-    his EOAs is his row, and the amount, proposed at Ξ0.0001 per row per chain. Rejected: a token
+    by the Ops vault (decision 13), so its rows are added by a vault proposal. He settled the
+    details at 14:08 CST the same day:
+    - His row is `0x357836fFcB45307FA7ff2A574F505753c961902B`, his UAT wallet. It holds a `.wei`
+      name, so his claim through it also serves as M05 criterion 7's name check. It is a vault
+      owner, so it can't be criterion 6's claim from a non-owner.
+    - Each row is Ξ0.001, so Ξ0.003 per chain and Ξ0.015 across decision 50's five chains, all
+      funded by the vault.
+
+    Rejected: a token
     distribution or a State-holder drop as the first user now, both of which wait for a real one.
 52. **No paid review before the first mainnet broadcast. One is ordered before any drop not owned
     by DNZN holds funds.** M05's D3 ([#122](https://github.com/dnznlabs/drop/issues/122)), on
