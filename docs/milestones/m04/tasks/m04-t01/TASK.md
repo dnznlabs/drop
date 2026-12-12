@@ -48,6 +48,12 @@ Rehearsed: none of this plan's steps was run end to end; the baseline rows above
    close-out): the criterion's number, **Holds** or **Fails**, and the output that shows it. A
    criterion about a chain is re-read from the chain, not quoted from § Record. Each criterion's
    command is in its own text. The ones that need care:
+   - **1:** scoped to M04. Run `gh issue list --label decision --state open` and record its output as
+     it is. At `98d7a28` it prints #120 to #125, M05's D1 to D6, opened when #118 merged, after every
+     M04 send. The criterion is a gate before M04's first send, so it **holds** if no open `decision`
+     issue lacks the `m05` label: `gh issue list --label decision --state open --json number,labels
+     --jq '[.[]|select(all(.labels[].name; .!="m05"))]|length'` → 0. Quote both outputs. The
+     architect amended this on 2026-12-12, after opening #120 to #125 changed the reading.
    - **4:** the reads on both chains, through each chain's `PUBLIC_RPC` entry in `app/src/index.html`.
    - **5:** Etherscan's `getsourcecode` and Sourcify's API, for 3 contracts × 2 chains, giving 12
      reads.
