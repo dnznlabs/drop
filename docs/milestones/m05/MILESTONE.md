@@ -1,12 +1,14 @@
 # M05 — Mainnet
 
-Status: **planned 2026-12-12**, not started. It starts when M04's close-out (m04-t01) merges and
-D1 to D6 below are ruled. Team loop.
+Status: **planned 2026-12-12**, not started. D1 to D6 were ruled or taken by default on 2026-12-12
+(decisions 50 to 54). Two details of D2 are pending. It starts when M04's close-out (m04-t01) merges.
+Team loop, with the signing steps split as decision 53 rules.
 
 `RUNBOOK.md` executed on the mainnets, so that `DropFactory`, its implementation, `App` and DNZN's
 drop sit at the addresses already live on Sepolia and Base Sepolia. The page is served from `App`
-through `drop.dnzn.dev`, mirrored at `dnzn.dev` and on IPFS. The first user is live: a drop owned by
-the Ops vault, funded, with a table, and claimed from a wallet that is not ours. It comes now
+through `drop.dnzn.dev`, mirrored at `dnzn.dev` and on IPFS. The featured drop is live: DNZN's
+`…0001` drop, `DNZN // DROP EXAMPLE`, is owned by the Ops vault, funded, and claimed by a wallet
+that is not a vault owner (decision 51). It comes now
 because M04 ran the runbook on two public chains and folded every surprise back in. Nothing under
 `src/` moves, and the address family has been fixed since M04's first factory broadcast.
 
@@ -59,6 +61,16 @@ Each item is also a `decision` issue, opened when this plan merges, and each rul
 | **D5** | DNZN's mainnet drop at `…0001` (step 6): name, asset, deadline, `strict`? | The address doesn't depend on any of them (decision 40), but each chain's asset is fixed at `create`, forever. (a) Per D2(c): the first user's asset on its chain, and ETH with the same name elsewhere. (b) ETH everywhere, `DNZN // DROP`, no deadline, not strict, with the first user on a drop of its own. | **(a)** if D2 is (c), otherwise **(b)**. **Default (b).** It gates step 6 on each chain. |
 | **D6** | Does the repository go public before the first mainnet upload? | (a) Yes. The page's footer links its build commit (decision 30), and that link answers 404 to everyone until then. It costs the going-public steps and the identity scan. (b) No: the footer link stays broken on mainnet. | **(a).** Going public is a one-way door; the hygiene checks precede it. **Default (b)** until you say go, and the footer's 404 is recorded. |
 
+**Ruled 2026-12-12:**
+- D1: (b), Base first, taken by default (decision 50).
+- D2 and D5: the ETH example drop at `…0001` for the three team EOAs (decision 51). His row's EOA
+  and the amount are pending.
+- D3: (a), with (c) as the trigger, taken by default (decision 52).
+- D4: `dnzn-deployer`, with the Creator key for step 6, and he runs both (decision 53).
+- D6: public after mainnet verification (decision 54).
+
+The options above are kept as they were asked.
+
 **Signing rounds, at the least:** one upload `batch` per chain, so four under D1(a) and five under
 (b), each with two signatures and an hour's delay. Add one more per chain for every Run B. D2's drop
 adds one round, and more if the vault calls `add` in batches.
@@ -94,10 +106,13 @@ chain as `RUNBOOK.md` § 0 sets them. "Each chain" means each chain D1 rules.
    - **The mirror and the CID:** each serves the document itself, so its served sha256 must equal
      the build's.
    The CID is in `README.md` and `RUNBOOK.md` § Uploads.
-6. **The first user is live.** D2's drop exists, and its `owner()` is the Ops vault. It is funded,
-   and its table is added. `snapshot(0, 0)`'s solvency figures equal the table's total. At least one
-   `claim()` sent through the served page by a wallet that isn't a vault owner has landed, read back
-   with `cast receipt`.
+6. **The example drop is live** (decision 51). On each chain, `…0001` answers `snapshot` with
+   `DNZN // DROP EXAMPLE`, ETH, no deadline and not strict, and `owner()` is the Ops vault. Its three
+   rows were added by a vault proposal, it is funded, and `snapshot(0, 0)`'s solvency figures equal
+   the rows' total. On one chain, the architect's row is claimed through the served page and read
+   back with `cast receipt`. That EOA isn't among the vault's `getOwners()`, read on Base on
+   2026-12-12, while Elanik's and his UAT wallet are. The claim is sent on his OK, like any send from
+   the architect's wallet.
 7. **Accepted from wallets, and signed off in writing.** The driver's no-wallet rows pass on every
    D1 chain through `drop.dnzn.dev`. The Product Owner's desktop and phone rows run on one chain,
    with the platform and wallet recorded, not their versions (decision 48, M04). #116 is reproduced or closed. The signoff is a dated
@@ -119,7 +134,9 @@ chain as `RUNBOOK.md` § 0 sets them. "Each chain" means each chain D1 rules.
   revisited at the go/no-go and isn't required.
 - **Runner's reward-sink integration**, the roadmap's second user. It waits for Runner's mainnet and
   doesn't block this milestone.
-- **MegaETH**, unless D1 rules (c).
+- **MegaETH**, which goes to M06 (decision 50).
+- **A real first user**, meaning a token distribution or a State-holder drop. The example drop is
+  featured until one replaces it (decision 51).
 - **The alpha marks' removal:** 90 days after this milestone closes (decision 24).
 - **A Merkle source, or any M06 work.**
 
@@ -135,16 +152,20 @@ gateway configured for the D1 chains with `verify-only`. Criteria 1 and 2.
 ### Phase 2 — Deployed
 
 Run A on each chain in D1's order, the first chain's record committed before the next chain starts,
-then step 5 on each and step 6 on each. Criteria 3 and 4.
+then step 5 on each and step 6 on each. Criteria 3 and 4. **Denizen runs every step that signs with
+`dnzn-deployer` or the Creator key** (decision 53). The engineer prepares each run, reads it back
+against the chain and writes the record, and the architect reviews.
 
 ### Phase 3 — Served
 
 The upload `batch` per chain, the gateway's mainnet deploy, the `dnzn.dev` mirror, and the IPFS pin.
-Criterion 5.
+Criterion 5. The chunk writes are his, signed with `dnzn-deployer`. The engineer builds each vault
+proposal, and the vault owners sign it.
 
-### Phase 4 — The first user
+### Phase 4 — The example drop
 
-D2's drop created by the vault, then funded, its table added, and claimed. Criterion 6.
+The `…0001` drop's rows added by a vault proposal the engineer builds, then funded and claimed.
+Criterion 6. Then decision 54's repository go/no-go.
 
 ### Phase 5 — Accepted and closed
 
@@ -156,17 +177,17 @@ Tasks are written as each phase comes up, while the phase before it is still bei
 
 In the order they close. Each needs a dated go line here before its first transaction.
 
-1. **The repository going public (D6(a)),** if ruled. It can't be withdrawn: what is public stays
-   copied.
-2. **The first mainnet factory broadcast**, on D1's first chain. From then on, a finding in `src/` is
+1. **The first mainnet factory broadcast**, on D1's first chain. From then on, a finding in `src/` is
    a disclosure or a new factory on every chain. It comes after D3 and after M03's review of
    `09a654c`.
-3. **`App` on each chain.** Its init code holds the Ops vault and `v1.0` (decisions 39 and 41).
-4. **Step 6 on each chain.** DNZN's `…0001` drop is placed with D5's asset fixed at `create`, and
+2. **`App` on each chain.** Its init code holds the Ops vault and `v1.0` (decisions 39 and 41).
+3. **Step 6 on each chain.** DNZN's `…0001` drop is placed with D5's asset fixed at `create`, and
    that address on that chain never becomes anything else.
-5. **The first user's drop, funded.** Real funds sit in an immutable contract, and only its owner's
+4. **The example drop, funded.** Real funds sit in an immutable contract, and only its owner's
    documented powers move them.
-6. **The IPFS pin and the `dnzn.dev` mirror.** A CID that has been published can be unpinned, but
+5. **The IPFS pin and the `dnzn.dev` mirror.** A CID that has been published can be unpinned, but
    not recalled from anyone who has copied it.
+6. **The repository going public** (decision 54), after criterion 4's verification and the example
+   drop's. It can't be withdrawn: what is public stays copied.
 
 `App.lock()` isn't approached.
