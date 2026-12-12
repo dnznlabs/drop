@@ -444,6 +444,7 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     object. Base goes first because it prices creation like Base Sepolia and has the lowest fees,
     so the first mainnet surprise is cheapest there. Rejected: MegaETH now, which prices a
     24,000-byte create at 248.8M gas and needs its own runbook reading; it goes to M06.
+    *Narrowed to Base and Ethereum by decision 56.*
 51. **The featured mainnet drop is `DNZN // DROP EXAMPLE`, paying ETH to the three team EOAs.**
     M05's D2 and D5 ([#121](https://github.com/dnznlabs/drop/issues/121),
     [#124](https://github.com/dnznlabs/drop/issues/124)). Ruled by Denizen on 2026-12-12: the
@@ -476,13 +477,26 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
       estimate.
     - **He runs every step that signs with either key himself.** The engineer prepares those runs,
       reads each step back against the chain, writes the record, does the Run B fixes and builds the
-      vault proposals. The architect reviews. `drop` stays on the team loop.
+      vault proposals. The architect reviews. `drop` stays on the team loop. *Superseded by decision 55.*
 
     Rejected: a fresh writer key, which buys nothing the key split does not already give.
 54. **The repository goes public only after the mainnet source and the example drop are
     verified.** M05's D6 ([#125](https://github.com/dnznlabs/drop/issues/125)). Ruled by Denizen on
     2026-12-12. Until then, the page's footer link to its commit answers 404 on mainnet, and the
     record says so. Going public is a one-way door with its own go line.
+55. **`drop` runs solo from M05 onward: Denizen and his Claude Code session, with no roles loop.**
+    Ruled by Denizen on 2026-12-12, in session. Amends decision 53's split and M05's "team loop":
+    the session plans, builds, prepares each signing run, reads it back and writes the record, with
+    no `TASK.md`/`HANDOFF.md` handoff or architect's first review; Denizen still signs with
+    `dnzn-deployer` and the Creator key, rules and merges. The team stays involved outside the loop:
+    Elanik and his UAT wallet sign as vault owners, and the architect's EOA
+    `0x9a5489bB67d68ABABdA050A3b52d4F98Fe224529` keeps its row and makes criterion 6's non-owner
+    claim (decision 51).
+56. **M05 deploys to Base and Ethereum only, Base first.** Ruled by Denizen on 2026-12-12, in session.
+    Amends decision 50: Arbitrum One, OP Mainnet and Robinhood Chain wait until Base and Ethereum
+    have run for a while, as on `rake`, and each is then its own Run A. "Each D1 chain" in M05's
+    criteria reads as these two. The address family does not depend on the list, so a later chain
+    lands at the same four addresses.
 
 ## Findings carried forward
 

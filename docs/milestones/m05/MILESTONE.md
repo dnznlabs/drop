@@ -2,7 +2,7 @@
 
 Status: **planned 2026-12-12**, not started. D1 to D6 were ruled or taken by default on 2026-12-12
 (decisions 50 to 54). Two details of D2 are pending. It starts when M04's close-out (m04-t01) merges.
-Team loop, with the signing steps split as decision 53 rules.
+Solo (decision 55): Denizen signs with both keys, the session prepares, reads back and records.
 
 `RUNBOOK.md` executed on the mainnets, so that `DropFactory`, its implementation, `App` and DNZN's
 drop sit at the addresses already live on Sepolia and Base Sepolia. The page is served from `App`
@@ -62,7 +62,7 @@ Each item is also a `decision` issue, opened when this plan merges, and each rul
 | **D6** | Does the repository go public before the first mainnet upload? | (a) Yes. The page's footer links its build commit (decision 30), and that link answers 404 to everyone until then. It costs the going-public steps and the identity scan. (b) No: the footer link stays broken on mainnet. | **(a).** Going public is a one-way door; the hygiene checks precede it. **Default (b)** until you say go, and the footer's 404 is recorded. |
 
 **Ruled 2026-12-12:**
-- D1: (b), Base first, taken by default (decision 50).
+- D1: (b), Base first, taken by default (decision 50). Narrowed to Base and Ethereum, Base first (decision 56).
 - D2 and D5: the ETH example drop at `…0001` for the three team EOAs, Ξ0.001 a row, funded by the
   vault (decision 51). His row is his UAT wallet `0x3578…902B`, which also serves as criterion 7's
   name check once #126 adds it.
@@ -154,18 +154,18 @@ gateway configured for the D1 chains with `verify-only`. Criteria 1 and 2.
 
 Run A on each chain in D1's order, the first chain's record committed before the next chain starts,
 then step 5 on each and step 6 on each. Criteria 3 and 4. **Denizen runs every step that signs with
-`dnzn-deployer` or the Creator key** (decision 53). The engineer prepares each run, reads it back
-against the chain and writes the record, and the architect reviews.
+`dnzn-deployer` or the Creator key** (decision 53). The session prepares each run, reads it back
+against the chain and writes the record (decision 55).
 
 ### Phase 3 — Served
 
 The upload `batch` per chain, the gateway's mainnet deploy, the `dnzn.dev` mirror, and the IPFS pin.
-Criterion 5. The chunk writes are his, signed with `dnzn-deployer`. The engineer builds each vault
+Criterion 5. The chunk writes are his, signed with `dnzn-deployer`. The session builds each vault
 proposal, and the vault owners sign it.
 
 ### Phase 4 — The example drop
 
-The `…0001` drop's rows added by a vault proposal the engineer builds, then funded and claimed.
+The `…0001` drop's rows added by a vault proposal the session builds, then funded and claimed.
 Criterion 6. Then decision 54's repository go/no-go.
 
 ### Phase 5 — Accepted and closed

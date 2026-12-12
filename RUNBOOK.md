@@ -40,6 +40,9 @@ grep -n 'lock()' RUNBOOK.md        # every hit is in this section
 | **A — the contracts** | first deploy to a chain, or any change under `src/` (new bytes are new addresses, so step 1's hashes stop matching and the salts are mined again, decision 38) | § 0, § 1, steps 1 to 7, § Record |
 | **B — the documents** | `app/` changed and `src/` did not | § 0, step 1's 1a, 1b and 1f, step 4, § Uploads |
 
+**A rehearsal runs § Setting up an anvil first**, after § 0 and before step 1: without it, step 1i
+stops on a vault that is not its 45-byte clone.
+
 Run B sends nothing from a key that matters: any funded key writes the chunks, and the vault's one
 `batch` is the only thing that moves what `App` serves.
 
@@ -869,9 +872,9 @@ path, so it is the check a gateway cannot answer for.
 A rehearsal runs this file's `sh` blocks, in order, on two fresh anvils, `--chain-id 31337` and
 `--chain-id 31338`. An anvil holds none of the testnets' accounts or the vault's storage, so set each
 one up with the block below before step 1, after § 0 and the typed variables. **Typed per run** on an
-anvil: `RPC` the anvil's URL, `CHAIN_ID` its id, `SIGNER="--unlocked --sender $WRITER"`,
-`SENDER="--unlocked --from $WRITER"`, `WRITER=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266` (anvil's
-account 0) and `GAS_CEILING=$(cast gas-price --rpc-url "$RPC")`.
+anvil, in this order: `WRITER=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266` (anvil's account 0), then
+`SIGNER="--unlocked --sender $WRITER"` and `SENDER="--unlocked --from $WRITER"`, which read it,
+`RPC` the anvil's URL, `CHAIN_ID` its id, and `GAS_CEILING=$(cast gas-price --rpc-url "$RPC")`.
 
 ```sh
 case "$CHAIN_ID" in 31337|31338) ;; *) stop "this block is for an anvil, never a public chain";; esac
@@ -908,7 +911,9 @@ What changes on an anvil, and nothing else:
   against a throwaway keystore, where it stopped as it should.
 - **Run B** on an anvil re-uploads the same build. Step 1a refuses a dirty tree, so `app/` cannot
   change partway through a rehearsal at one commit. What a rehearsal exercises is the upload path
-  run a second time: step 4 from 4a, with step 1's 1a, 1b and 1f.
+  run a second time: step 4 from 4a, with step 1's 1a, 1b and 1f. In a fresh shell, run only the
+  block's `SIGNER_A`/`SIGNER_B` and `MNEMONIC` exports again, **not** the whole block: the
+  vault is already initialised, and a second `init` reverts `InvalidConfig()`.
 
 ### Run A's commit, 2026-12-10 (#94)
 

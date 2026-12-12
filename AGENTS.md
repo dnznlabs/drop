@@ -35,10 +35,11 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
 
 ## Conventions
 
-- **The roles loop**, not GSD. Product Owner Denizen rules and
-  merges; the architect (Lakos) writes `ROADMAP.md`, `MILESTONE.md` and `TASK.md` and reviews first;
-  the engineer (Elanik) builds from `TASK.md` and writes `HANDOFF.md`. There is no `.planning/`; never
-  run `init.sh --gsd` here.
+- **Solo, not GSD** (`docs/ROADMAP.md` decision 55, from M05). Product Owner Denizen rules, merges and
+  signs; his Claude Code session plans, builds and writes the record. M01–M04 ran the roles loop —
+  the architect (Lakos) wrote `ROADMAP.md`, `MILESTONE.md` and `TASK.md` and reviewed first, the
+  engineer (Elanik) built from `TASK.md` and wrote `HANDOFF.md` — and their records stay as written.
+  There is no `.planning/`; never run `init.sh --gsd` here.
 - Task IDs are `m<NN>-t<NN>`, the directory is the ID, and `M01` in prose is `m01` in paths. Nothing
   else varies.
 - Open rulings are GitHub issues labelled `decision` in the five-line form; takeaways from reviews are
