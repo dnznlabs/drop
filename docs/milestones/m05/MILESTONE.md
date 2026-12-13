@@ -193,5 +193,10 @@ In the order they close. Each needs a dated go line here before its first transa
 5. **The repository going public** (decision 54), after criterion 4's verification and the example
    drop's. It can't be withdrawn: what is public stays copied.
    *Go:* Denizen, 2026-12-13, frozen that day; before M05 closes (decision 63).
+   *Flipped* 2026-12-13 about 07:40Z. Read back after: `pull_request_creation_policy`
+   `collaborators_only` (set before the flip); private vulnerability reporting `enabled`; secret
+   scanning and push protection `enabled`; fork pull request workflows need approval for
+   `all_external_contributors`. The interaction limit is the organisation's, `collaborators_only`,
+   expiring **2027-05-27**: renew it by 2027-05-20, or the door opens without M01.
 
 `App.lock()` isn't approached.
