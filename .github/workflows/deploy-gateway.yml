@@ -45,10 +45,11 @@ jobs:
       chains: deploy/chains.json
       embeds: ${{ inputs.widget && 'widget.js' || '' }}
       verify-only: ${{ inputs.verify-only }}
-      # The three lines `node tools/build.ts` printed on 2026-12-10 from `deploy/gw44.json` and
-      # `deploy/chains.json`, at the pinned commit, under its devbox. Any difference fails the run
-      # before anything is deployed; whitespace is normalised on both sides.
+      # The three lines `node tools/build.ts` printed on 2026-12-13 from `deploy/gw44.json` and
+      # `deploy/chains.json` (Ethereum and Base added, `/` on Ethereum, as `rake`'s), at the pinned
+      # commit, under its pinned node. Any difference fails the run before anything is deployed;
+      # whitespace is normalised on both sides.
       expect: |
-        5354c42f5d3a6cc48eb1262f269ea0734131ab87ba985e8de01be12fd0e46af4     9299  404.html
-        fb3d465dfe53a37045c91bc95b885ab5df6e568dc745c239f8020fa754139ebb     7817  gw44-sw.js
-        5354c42f5d3a6cc48eb1262f269ea0734131ab87ba985e8de01be12fd0e46af4     9299  index.html
+        44bacb90e4c00f6c395fae04e99aff10e2ff23abb397bfb73bb84a67c1bc8ec3     9530  404.html
+        994c2f842af6d27520680a98c091e06220ef9b8654f394127cf6ff79ab81fbf6     8048  gw44-sw.js
+        44bacb90e4c00f6c395fae04e99aff10e2ff23abb397bfb73bb84a67c1bc8ec3     9530  index.html
