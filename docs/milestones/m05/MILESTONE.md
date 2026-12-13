@@ -175,6 +175,17 @@ Then decision 54's repository go/no-go.
 
 The driver on each chain, his device rows and signoff, and the close-out. Criteria 7 to 9.
 
+**Device rows** (criterion 7), verified by Denizen on mainnet, 2026-12-13:
+
+| device | platform | browser | wallet |
+|:--|:--|:--|:--|
+| desktop | macOS | Chrome | MetaMask |
+| phone | iOS | Chrome | MetaMask |
+
+The UAT wallet's example-drop claim on Ethereum went through the served page
+(`RUNBOOK.md` § The example drop's rows). Still open for criterion 7: the driver's no-wallet rows,
+#116, and the dated signoff line.
+
 Tasks are written as each phase comes up, while the phase before it is still being built.
 
 ## One-way doors
