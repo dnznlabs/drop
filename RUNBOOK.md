@@ -65,6 +65,7 @@ the first:
 | 2026-12-12 | A | Base | `bee995e` | § Record, Base |
 | 2026-12-13 | A | Ethereum | `bee995e` | § Record, Ethereum |
 | 2026-12-13 | B | Sepolia, Base Sepolia, Base, Ethereum | `eae3690` | § Record, Run B at `eae3690` |
+| 2026-12-13 | B | Sepolia, Base Sepolia, Base, Ethereum | `5c58f18` | § Record, Run B at `5c58f18` |
 
 ## 0 — variables
 
@@ -933,6 +934,22 @@ The footer's ERC-8244 link, Ethereum and Base in `DEPLOYED`, and no nested link 
 | Sepolia | 4d | `upload-verify` equal; `html()` inflated sha256 `a9af3050c502a33244f0f1c8d14fb54b44b809f1dc79f26c7c287b347d05a0cd`, the build's; widget 200, 10,017 bytes, `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` |
 | Base Sepolia | 4c | submitted `0x9135f8a39ffeb7a6247b25b15f57a0bda3979fabe4a7870dadda67d4b8f3d272`, block 71,068,015; executed `0x052081ebb297dcd030427a363b7328327a6d3713765ff368496cb7fa457f8039`, block 71,072,710, by Elanik |
 | Base Sepolia | 4d | `upload-verify` equal; `html()` inflated sha256 `5525a12751af064293ade55077a50328913c30e35542609a0de633f9baf355a3`, the build's; the widget as Sepolia's |
+| Base | 4c | submitted `0xc8af22429b4d34533d4ec1d691de6b6881aafa7203f8360f7818bd5a47867933`, block 69,725,549; executed `0xecff42f0856fb15f1d871647d1d4793750bc1e087d2b4e5ea1a89219b1e40f12`, block 69,743,683, by Elanik |
+| Base | 4d | through `mainnet.base.org`: `upload-verify` equal; `html()` inflated sha256 `8fe02dc624f9194caef53ecd6ce92eadda1675b461d20343765e0868bf98107d`, the build's; the widget as Sepolia's |
+| Ethereum | 4c | submitted `0x3bd0b5e8a3f97d1ed726e18cb68dedefbc615f514cc620428a646e67f16a3bbb`, block 26,618,889; executed `0xa0504840c2fd7de1c91a8fe0766c2ac1c93ffce2df7c8805269d340508cac5a9`, block 26,619,192, by Elanik |
+| Ethereum | 4d | through publicnode: `upload-verify` equal; `html()` inflated sha256 `ed69782b500f7c5e47efddd25dc7d63e7170157f1ef94ef79fa40527fce980e8`, the build's; the widget as Sepolia's |
+
+### Run B at `5c58f18`, four chains
+
+The connect button's name and Rake's name gate (`5c58f18`), found on Ethereum while `eae3690`'s
+proposals waited. A second clean checkout, the same `WRITER` and endpoints.
+
+| chain | step | record |
+|:--|:--|:--|
+| all four | 1a, 1b, 1f | commit `5c58f18dbe27c6e7ccaf926daef4842748e1a10b`, node v24.12.0, forge 1.7.1-dev; the same `FACTORY` and `APP`, each with code. `WRITER` 0.199805775057690154 ETH on Sepolia, 0.019788982317327624 on Base Sepolia, 0.009789876331190250 on Base, 0.080288835593111546 on Ethereum; vault `nonce()` 27, 28, 8 and 8, the first round's proposals queued |
+| Base | 4a | page sha256 `92676858…a582455b`, widget `9bac61bd…0806e5e`; nonces 10–13, blocks 69,746,566–595, each status 1. `POINTERS` `0xaE7cba988566403957233147D89A27B2c11D12bf,0xD961f3B2351d7E52C50a4Cd3ca75f14901ba6Aa7,0x456dEEAE443EdFEb52A17bAC69D0C2cA3eA0B2B3`, `WIDGET_POINTERS` `0x419e125c4032294BFecdBcC576D1e60a50651Bf0` |
+| Ethereum | 4a | page sha256 `4e4728fa…d721bae9`, widget the same; nonces 24–27, blocks 26,619,243–246, each status 1. `POINTERS` `0xa1bae5bE19c53FA4bbD9cbA221f8dd730965b777,0x89e96840cBf0842efAA1FB640C40606aA35BA79C,0x43C3B007a5c90d30e470eFc16E5B12AC1e2ef6fc`, `WIDGET_POINTERS` `0xA8c68f8a8D87807315Eaba15cfd112f07f011278` |
+| Base, Ethereum | 4b | through `mainnet.base.org` and publicnode, `upload-calldata` accepted every pointer and simulated both setters. Digests at nonce 8: Base `0x471f9864f6db9e659062cbc0fb9f7c8ffbe053098283e8497507f134bfee453e`, Ethereum `0x9883c95a3b29c25db321ae4330cdb74b96a2f4b043cc7e182e87cca1fb8dd595` |
 
 ## Uploads
 
