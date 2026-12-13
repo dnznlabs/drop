@@ -546,6 +546,11 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     Denizen on 2026-12-13, in session. Amends criterion 6's "claimed through the served page": the
     architect is an agent and has no browser wallet, so his `claim()` on the example drop is a
     `cast send` from his EOA, read back with `cast receipt` as before.
+62. **Decision 57's USDC drop and operator `credit` leave M05, carried as #137.** Ruled by Denizen on
+    2026-12-13, in session, so the repository goes public without waiting on USDC reaching two
+    wallets. Criterion 6's sub-bullet is closed by #137, not by M05. Decision 54's go line is
+    otherwise met: the mainnet source is verified and the example drop is live and claimed on both
+    chains (`RUNBOOK.md` § The example drop's rows).
 
 ## Findings carried forward
 
