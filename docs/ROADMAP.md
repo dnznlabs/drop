@@ -536,6 +536,12 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     on), the signing identity, the record's mentions of where rulings were made, the co-author
     trailers, the commissioned reviews, the endpoint measurements in `RUNBOOK.md`, and the
     append-only `AUDIT.md` files and mutation logs, which keep their paths as evidence.
+60. **Ethereum's example drop keeps its Ξ0.005 surplus.** Ruled by Denizen on 2026-12-13, in session.
+    Amends criterion 6's "solvency figures equal the rows' total" for that chain: `unclaimed` equals
+    the rows' Ξ0.003, and `balance` is Ξ0.008 because the UAT wallet sent Ξ0.005 before the rows were
+    added (`RUNBOOK.md` § The example drop's rows). The surplus is backed, not owed, and the owner can
+    `sweep` it later; a proposal to return it now would cost another timelock for no change in what a
+    recipient can claim.
 
 ## Findings carried forward
 
