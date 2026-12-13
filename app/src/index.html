@@ -42,6 +42,8 @@ const NETWORKS = [1, 8453, 42161, 10, 4326, 4663, 11155111, 84532];
    contracts table prints for a chain this document was not built for, and the chains the menu and
    that table call live. */
 const DEPLOYED = {
+  1: { factory: '0x00d767F0555d73105703afc65F3AC15eDfC570C0', app: '0x00a39330a4bc65aB9C86267daA595af4c88e66af' },
+  8453: { factory: '0x00d767F0555d73105703afc65F3AC15eDfC570C0', app: '0x00a39330a4bc65aB9C86267daA595af4c88e66af' },
   11155111: { factory: '0x00d767F0555d73105703afc65F3AC15eDfC570C0', app: '0x00a39330a4bc65aB9C86267daA595af4c88e66af' },
   84532: { factory: '0x00d767F0555d73105703afc65F3AC15eDfC570C0', app: '0x00a39330a4bc65aB9C86267daA595af4c88e66af' },
 };
@@ -95,7 +97,7 @@ const Q = new URLSearchParams(location.search);
    state-collection). The contracts are immutable and carry their own version; the page is what
    changes, so the hash is what says which page is deployed. A build constant, not a chain read. */
 document.getElementById('ver').innerHTML = `dnzn labs · <a href="${REPO}/tree/${CFG.commit}" target="_blank" rel="noopener noreferrer" title="the commit this page was built from">${CFG.commit}</a>`;
-document.getElementById('flinks').innerHTML = iconLink(REPO, 'github', 'source on GitHub') + iconLink(SITE, 'robot', 'dnzn.dev');
+document.getElementById('flinks').innerHTML = '<a href="https://eip.tools/eip/8244" target="_blank" rel="noopener noreferrer">ERC-8244</a><span class="fsep" aria-hidden="true"></span>' + iconLink(REPO, 'github', 'source on GitHub') + iconLink(SITE, 'robot', 'dnzn.dev');
 
 /* Ported from dnznlabs/rake `app/src/index.html` at a5ab262, lines 148–465 (the provider) and
    474–512 (the receipt). The comments are Rake's record: the issue numbers are Rake's issues. */
@@ -464,13 +466,15 @@ const walletOn = async () => { try { return parseInt(await Wallet.provider().req
 // Every address and tx hash the page prints goes through here: a link where the chain has an
 // explorer, plain text with the full value in the title elsewhere.
 // An address carries `data-addr`, which is what lets `nameSweep` replace the ones that have a name.
-const ext = (kind, v, text) => {
+/* `inLink` keeps a value printed inside an <a> plain: a nested <a> makes the parser close the outer one
+   early, and the row's later cells fall out of its grid, only on a chain with an explorer (rake 419f718). */
+const ext = (kind, v, text, inLink) => {
   /* A value from a provider is shape-checked before it reaches an attribute or a URL (rake af4396c,
      the review's R-02): a lying endpoint chose these strings, and an `href` built from one is markup. */
   if (!shaped(kind, v)) return `<span title="malformed ${esc(kind)} from the provider">${esc(v)}</span>`;
   const known = kind === 'address' ? NAMED.get(String(v).toLowerCase()) : null;
   const body = known ? esc(known) : text, mark = kind === 'address' ? ` data-addr="${v}"` : '';
-  return EXPLORER[CFG.chainId] ? `<a href="${EXPLORER[CFG.chainId]}/${kind}/${v}" target="_blank" rel="noopener" title="${v}"${mark}>${body}</a>` : `<span title="${v}"${mark}>${body}</span>`;
+  return EXPLORER[CFG.chainId] && !inLink ? `<a href="${EXPLORER[CFG.chainId]}/${kind}/${v}" target="_blank" rel="noopener" title="${v}"${mark}>${body}</a>` : `<span title="${v}"${mark}>${body}</span>`;
 };
 
 /* ---- header --------------------------------------------------------------------------------- */
@@ -1682,7 +1686,7 @@ const listRow = d => {
   const figure = v && v.k !== 'revoked' ? `${esc(amt(d, v.k === 'open' ? due : d.mine.allocated))} ` : '';
   const word = v && v.k !== 'disconnected' && v.k !== 'none' ? ` · <span class="st ${stCls(v.k)}">${figure}${esc(v.k === 'open' ? 'claimable' : v.k)}</span>` : '';
   return `<a class="list-row" href="#/drops/${d.addr}"><span><b>${esc(d.snap.name)}</b>`
-    + `<span class="sub">${cname(CFG.chainId)} · ${ext('address', d.addr, short(d.addr))} · ${n} recipient${n === 1 ? '' : 's'} · ${esc(amt(d, d.snap.unclaimed))} unclaimed${d.snap.frozen ? ' · frozen' : ''}${word}</span></span>`
+    + `<span class="sub">${cname(CFG.chainId)} · ${ext('address', d.addr, short(d.addr), true)} · ${n} recipient${n === 1 ? '' : 's'} · ${esc(amt(d, d.snap.unclaimed))} unclaimed${d.snap.frozen ? ' · frozen' : ''}${word}</span></span>`
     + (v && v.k === 'open' ? '<span class="dot ac" title="claimable now"></span>' : '<span></span>')
     + bar(d, 'mini') + '</a>';
 };

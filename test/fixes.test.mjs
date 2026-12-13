@@ -79,7 +79,7 @@ test('R-02: a malformed address or hash reaches no attribute or URL, and cp esca
   // Arrange
   const { ext, cp } = new Function('Eth', `${ESC}${HELPERS}
     const NAMED = new Map(), EXPLORER = { 1: 'https://x.test' }, CFG = { chainId: '1' }, COPY = '';
-    ${block('const ext = (kind, v, text) => {', '\n};\n')}
+    ${block('const ext = (kind, v, text, inLink) => {', '\n};\n')}
     ${line('const cp = v =>')}
     return { ext, cp };`)(Eth);
   const evil = '0x" onmouseover="alert(1)';
@@ -90,6 +90,8 @@ test('R-02: a malformed address or hash reaches no attribute or URL, and cp esca
   assert.ok(!t.includes('href'), t);
   assert.ok(!c.includes('" onmouseover'), c);
   assert.match(ext('address', A1, 'x'), /href="https:\/\/x\.test\/address\/0xf39F/);
+  // Inside a list row's <a> the value is never a link of its own (rake 419f718).
+  assert.ok(!ext('address', A1, 'x', true).includes('<a'), 'ext() nests an <a> inside a link');
 });
 
 /** `load()` against a factory answering `code` and `impl`. */
