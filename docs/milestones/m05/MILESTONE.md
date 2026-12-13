@@ -192,5 +192,6 @@ In the order they close. Each needs a dated go line here before its first transa
    documented powers move them.
 5. **The repository going public** (decision 54), after criterion 4's verification and the example
    drop's. It can't be withdrawn: what is public stays copied.
+   *Go:* Denizen, 2026-12-13, frozen that day; before M05 closes (decision 63).
 
 `App.lock()` isn't approached.

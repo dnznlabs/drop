@@ -551,6 +551,13 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     wallets. Criterion 6's sub-bullet is closed by #137, not by M05. Decision 54's go line is
     otherwise met: the mainnet source is verified and the example drop is live and claimed on both
     chains (`RUNBOOK.md` § The example drop's rows).
+63. **The repository goes public before M05 closes, tagged `v1.0`.** Ruled by Denizen on 2026-12-13,
+    in session, waiving `going-public` precondition 1 (the mainnet milestone closed). The deployed
+    contracts and documents are final for this release, and what is left of M05 is acceptance and
+    record: criterion 7's driver rows and signoff (his desktop and phone rows are verified, platform
+    and wallet to be written in), #116, criterion 8's cold read and criterion 9's checks. Those
+    finish in public. Frozen for going public on 2026-12-13; #136 closed to wait for the next dapp
+    update.
 
 ## Findings carried forward
 
