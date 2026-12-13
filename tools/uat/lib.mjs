@@ -12,10 +12,12 @@ export { Eth, Model };
    read here is the read the page makes. `base` is the served page, never `localhost` and never
    `?rpc=` (criterion 9). If either moves, these move with it. */
 export const CHAINS = {
-  11155111: { name: 'sepolia', rpc: 'https://ethereum-sepolia-rpc.publicnode.com', base: 'https://drop.dnzn.dev/' },
+  1: { name: 'mainnet', rpc: 'https://ethereum-rpc.publicnode.com', base: 'https://drop.dnzn.dev/' },
+  8453: { name: 'base', rpc: 'https://base-rpc.publicnode.com', base: 'https://drop.dnzn.dev/8453/' },
+  11155111: { name: 'sepolia', rpc: 'https://ethereum-sepolia-rpc.publicnode.com', base: 'https://drop.dnzn.dev/11155111/' },
   84532: { name: 'base sepolia', rpc: 'https://base-sepolia-rpc.publicnode.com', base: 'https://drop.dnzn.dev/84532/' },
 };
-/* DNZN's drop, the page's featured drop, at the same address on both (`RUNBOOK.md` § 0). */
+/* DNZN's drop, the page's featured drop, at the same address on every chain (`RUNBOOK.md` § 0). */
 export const DNZN = '0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3';
 export const VAULT = '0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790';
 export const FACTORY = '0x00d767F0555d73105703afc65F3AC15eDfC570C0';

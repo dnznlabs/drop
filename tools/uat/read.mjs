@@ -78,7 +78,8 @@ export async function roster(browser, chainId, drop, { route } = {}) {
     /* The page sorts nothing but the viewer's own row first, and there is no viewer here, so row i
        is entry i. */
     snap.page.forEach((e, i) => {
-      has('roster', `row ${i}'s address`, rows[i], short(e.addr));
+      /* On Ethereum a row with a name shows the name in place of the address (decision 17). */
+      if (!/^\S+\.(eth|wei) /.test(rows[i])) has('roster', `row ${i}'s address`, rows[i], short(e.addr));
       const due = e.allocated - e.claimed;
       const want = e.revokedAt !== 0n ? null : Model.amount(due > 0n ? due : e.claimed, unit);
       if (want) has('roster', `row ${i}'s amount`, rows[i], want);
@@ -115,7 +116,8 @@ export async function docs(browser, chainId, { route } = {}) {
     has('widget', `the ${form} form's count`, t, `${Number(snap.count)} recipient`);
   }
   for (const k of ['claimed', 'unclaimed', 'surplus', 'funded']) has('widget', `the full form's ${k}`, full, `${f[k]} ${k}`);
-  has('widget', 'the compact form\'s claimed of funded', compact, `${f.claimed} of ${f.funded} claimed`);
+  /* The compact line is claimed of what was listed, claimed plus unclaimed; surplus is not in it. */
+  has('widget', 'the compact form\'s claimed of listed', compact, `${f.claimed} of ${Model.amount(snap.claimed + snap.unclaimed, unit)} claimed`);
   eq('docs', 'page errors', page.errors.join(' | '), '');
   const out = { sections: heads.length, links: links.length, commit: foot[1], widget: { full, compact } };
   await page.context().close();
