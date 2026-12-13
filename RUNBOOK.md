@@ -950,6 +950,10 @@ proposals waited. A second clean checkout, the same `WRITER` and endpoints.
 | Base | 4a | page sha256 `92676858…a582455b`, widget `9bac61bd…0806e5e`; nonces 10–13, blocks 69,746,566–595, each status 1. `POINTERS` `0xaE7cba988566403957233147D89A27B2c11D12bf,0xD961f3B2351d7E52C50a4Cd3ca75f14901ba6Aa7,0x456dEEAE443EdFEb52A17bAC69D0C2cA3eA0B2B3`, `WIDGET_POINTERS` `0x419e125c4032294BFecdBcC576D1e60a50651Bf0` |
 | Ethereum | 4a | page sha256 `4e4728fa…d721bae9`, widget the same; nonces 24–27, blocks 26,619,243–246, each status 1. `POINTERS` `0xa1bae5bE19c53FA4bbD9cbA221f8dd730965b777,0x89e96840cBf0842efAA1FB640C40606aA35BA79C,0x43C3B007a5c90d30e470eFc16E5B12AC1e2ef6fc`, `WIDGET_POINTERS` `0xA8c68f8a8D87807315Eaba15cfd112f07f011278` |
 | Base, Ethereum | 4b | through `mainnet.base.org` and publicnode, `upload-calldata` accepted every pointer and simulated both setters. Digests at nonce 8: Base `0x471f9864f6db9e659062cbc0fb9f7c8ffbe053098283e8497507f134bfee453e`, Ethereum `0x9883c95a3b29c25db321ae4330cdb74b96a2f4b043cc7e182e87cca1fb8dd595` |
+| Sepolia | 4a | page sha256 `40d5ad05…dd5c7deb`, widget `9bac61bd…0806e5e`; nonces 36–39, blocks 12,327,126–130, each status 1. `POINTERS` `0x43505a9C425edA2130842128AeE1C0CeACb7EAd0,0x76947Bf060300b4A5D92409c1Db9e70650111334,0xfbbeB90923E84B1a3098C40B4bC4af60DeA3934A`, `WIDGET_POINTERS` `0x70Ed5951Ca9f9dD605daC654f3f47094D5F624CD` |
+| Base Sepolia | 4a | page sha256 `384b4ee8…f1e2a6eb`, widget the same; nonces 10–13, blocks 71,094,695–711, each status 1. The same four pointers as Base's |
+| Sepolia, Base Sepolia | 4b | `upload-calldata` accepted every pointer and simulated both setters. Digests: Sepolia nonce 27 `0x1cd6a64f7e4133d812e38f9b6ce22ccfaad38fe24762f212e9951526094cd81b`, Base Sepolia nonce 28 `0x916d287d21b07374ade1cab4ede4b5bbbc05ca279ca2c3eaf4b053edbb579ebb` |
+| all four | 4c, submitted | each digest `queued`: ETA 06:05:24Z Sepolia, 06:05:43Z Base Sepolia, 06:38:46Z Base, 06:39:11Z Ethereum; vault `nonce()` 28, 29, 9 and 9 |
 
 ## Uploads
 
