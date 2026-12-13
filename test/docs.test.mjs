@@ -279,7 +279,7 @@ test('the rail and the headings are the same seventeen sections, in one order', 
   assert.equal(ids[0], 'disclaimer', 'the article does not open with the Disclaimer');
 });
 
-test('the Disclaimer says the four things decision 24 names, and when the marks come off', () => {
+test('the Disclaimer says the four things decision 24 names, and when the marks come off (decision 60)', () => {
   const dis = section('disclaimer', 'what');
 
   // (1) alpha, (2) reviewed by the two methods and not audited, (3) no warranty, (4) immutable.
@@ -292,11 +292,9 @@ test('the Disclaimer says the four things decision 24 names, and when the marks 
   assert.match(dis, /not patched/);
   assert.match(dis, /new address/);
   assert.ok(dis.includes('${REPO}/blob/main/SECURITY.md'), 'the Disclaimer does not link SECURITY.md');
-  // The removal rule: ninety days, no bug issue, no accepted finding, and no redeploy.
-  assert.match(dis, /ninety days/);
-  assert.match(dis, /<code>bug<\/code> issue/);
-  assert.match(dis, /accepted security finding/);
-  assert.match(dis, /no redeploy/);
+  // The removal rule (decision 60, superseding decision 24's): severity, not a clock. Pinned both ways.
+  assert.match(dis, /severity of any issues reported against the contracts/);
+  assert.doesNotMatch(dis, /ninety days|<code>bug<\/code> issue/);
 });
 
 test('the page\'s struct block is the contract\'s two declarations, byte for byte', () => {

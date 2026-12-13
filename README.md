@@ -20,7 +20,7 @@ This is pre-release software and the contracts are unaudited. They are deployed 
 
 ### Disclaimer
 
-Alpha software. The contracts are reviewed by a two-model agent method, by Slither and by three commissioned $1 AI reviews ([SECURITY.md](SECURITY.md)), none of which is a professional audit. No warranty. The contracts are immutable: a found bug is not patched, it is a new address. The alpha marks come off 90 days after the mainnet milestone closes with no `bug` issue filed and no accepted security finding ([decision 24](docs/ROADMAP.md#decisions)).
+Alpha software. The contracts are reviewed by a two-model agent method, by Slither and by three commissioned $1 AI reviews ([SECURITY.md](SECURITY.md)), none of which is a professional audit. No warranty. The contracts are immutable: a found bug is not patched, it is a new address. The alpha label comes off at some point, depending on the severity of any issues reported against the contracts ([decision 60](docs/ROADMAP.md#decisions)).
 
 ## Contracts
 

@@ -174,9 +174,10 @@ convention.
     immutable, so a found bug is not patched, it is a new address. The tag line "alpha software is
     alpha, act accordingly." sits in the dapp header and on the landing, every view, linking to that
     section; the widget carries the word `alpha` and no link. An M02 criterion; the README carries it
-    from now. Removal: 90 days after M05 closes with no `bug` issue filed and no accepted security
-    finding, the marks come off in one PR — a chunk re-upload and a README edit, no redeploy — one
-    more reason `lock()` is not called at launch. Rejected: the marker in `App.version` (a new `App`
+    from now. Removal *(superseded 2026-12-13 by decision 60)*: 90 days after M05 closes with no
+    `bug` issue filed and no accepted security finding, the marks come off in one PR — a chunk
+    re-upload and a README edit, no redeploy — one more reason `lock()` is not called at launch.
+    Rejected: the marker in `App.version` (a new `App`
     address, and removal becomes a redeploy); a README-only disclaimer (the dapp is the surface a user
     reaches without ever seeing the repo).
 
@@ -536,6 +537,15 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     on), the signing identity, the record's mentions of where rulings were made, the co-author
     trailers, the commissioned reviews, the endpoint measurements in `RUNBOOK.md`, and the
     append-only `AUDIT.md` files and mutation logs, which keep their paths as evidence.
+60. **The alpha marks come off on a judgement of severity, not on a clock.** Ruled 2026-12-13,
+    superseding decision 24's removal clause and nothing else in it. The marks come off at some
+    point, depending on the severity of any issues reported against the contracts. The 90-day
+    clock is gone, and so is the reading that any `bug` issue holds it: an issue against the dapp
+    is not an issue against the contracts, and one filed is not one that blocks. Removal is
+    still a page re-upload and a README edit, no redeploy. The README and the `#/docs`
+    Disclaimer say the new rule; the page's copy changes on chain at the next upload.
+    **Rejected:** keeping the 90-day rule, which counted every dapp issue against contracts it
+    says nothing about.
 
 ## Findings carried forward
 

@@ -2405,7 +2405,7 @@ function docs() {
   <h2 id="s-disclaimer">Disclaimer</h2>
   <p>Alpha software. The contracts behind this page are reviewed, not audited: Slither runs on every change, the contracts and this page have been read by the shared two-model agent method, and every result is recorded in <a href="${REPO}/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>. No third party has audited them, and they are offered with no warranty of any kind.</p>
   <p>The contracts are immutable. Nobody can alter a drop's rules, and nobody can repair them. A bug that is found is not patched: the remedy is new code at a new address, and an existing drop keeps the code it was created with. Weigh that before funding a drop or asking a recipient to rely on one.</p>
-  <p>The alpha marks come off in one release, a re-upload of this page and an edit to the README with no redeploy, once ninety days have passed since the mainnet milestone closed with no <code>bug</code> issue filed and no accepted security finding.</p>
+  <p>The alpha label comes off at some point, depending on the severity of any issues reported against the contracts.</p>
 
   <h2 id="s-what">Overview</h2>
   <p>A drop is a contract that holds one asset, ETH or one ERC-20 token, and a table of recipients with the amount each may take. The owner funds the drop and lists the recipients. Anyone may read the table. A listed recipient takes its entry with one call. The table is stored in the contract, so there is no root to verify and no file to fetch, and the contract refuses to list more than it holds.</p>

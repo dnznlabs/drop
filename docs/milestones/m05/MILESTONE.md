@@ -139,7 +139,7 @@ chain as `RUNBOOK.md` § 0 sets them. "Each chain" means each chain D1 rules.
 - **MegaETH**, which goes to M06 (decision 50).
 - **A real first user**, meaning a token distribution or a State-holder drop. The example drop is
   featured until one replaces it (decision 51).
-- **The alpha marks' removal:** 90 days after this milestone closes (decision 24).
+- **The alpha marks' removal:** a judgement on the severity of issues reported against the contracts (decision 60, superseding decision 24's 90 days).
 - **A Merkle source, or any M06 work.**
 
 ## Phases
