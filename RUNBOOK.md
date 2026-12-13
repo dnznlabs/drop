@@ -856,6 +856,7 @@ through `base-rpc.publicnode.com`, `WRITER` `0x9dD7fD36bdE18339eF619fAa30Bd372B1
 | 1h gate | `WRITER_GAS` 24,751,918; `WRITER` 0.01 ETH, `CREATOR` 0.000997213277170838 ETH |
 | 1i | the same four owners; `threshold()` 2 of 4, `delay()` 3600, `nonce()` 6 |
 | 2 | hash `0xb874897c640fc1da619b1768619a4204f355f38e2754fbbb094bdba59eced150`, block 69,647,449, from `WRITER`; `gasUsed` 1,977,951, limit sent 4,035,018 (2.01 × `E`), L1 fee 25,408,052,557 wei; `FACTORY` 1,142 bytes, `implementation()` `IMPL`, `IMPL` with code. Forge printed `Some transactions were discarded by the RPC node` and wrote no receipt to `run-latest.json`, though the transaction had landed: the hash is read from the log's `transactions[0].hash` and the receipt from the chain. `--resume`, which the warning suggests, would have sent the create again |
+| 3 | hash `0xf579c7c74bc11105a43bdbaec9298bcedc103e9acc72b3b27590e526c3d39b2c`, block 69,648,315, from `WRITER`; `gasUsed` 1,568,671, limit sent 3,200,087 (2.01 × `E`), L1 fee 25,211,413,597 wei; `APP`'s code equal to `forge inspect App deployedBytecode`; `owner()` the Ops vault, `version()` `"v1.0"`, `locked()` `false` |
 
 ## Uploads
 
