@@ -923,6 +923,11 @@ The footer's ERC-8244 link, Ethereum and Base in `DEPLOYED`, and no nested link 
 | chain | step | record |
 |:--|:--|:--|
 | all four | 1a, 1b, 1f | commit `eae369086ddebe6c9dd8e9a3469dc788d0edb3c8`, node v24.12.0, forge 1.7.1-dev; the same `FACTORY` and `APP`, each with code. `WRITER` 0.199808318631276223 ETH on Sepolia, 0.019884305926553742 on Base Sepolia, 0.009885469473485480 on Base, 0.081229075938569601 on Ethereum; vault `nonce()` 26, 27, 7 and 7 |
+| Sepolia | 4a | page sha256 `a9af3050…05a0cd`, widget `9bac61bd…0806e5e`; four writes, nonces 32–35, blocks 12,326,606–611, each status 1. `POINTERS` `0x9a190C32D1C52feE7343589ec097d0aA13bcB4c0,0xD6DC120dB64ee06d4cd035c3C86c7E823816F9a2,0x03dbe8CeFD4b10Dc31d4b2DE3393A574caa510c9`, `WIDGET_POINTERS` `0xf3c3bCB24eC7DC2487FE3a785676afcFA3D7545A` |
+| Base Sepolia | 4a | page sha256 `5525a127…f355a3`, widget the same; nonces 6–9, blocks 71,061,247–299, each status 1. `POINTERS` `0x84B9eEbCBaBE19aAcd822544E85020c42A72d1C4,0xf057D029f656D806891ceB910722DB055445EB4B,0x4Eb09D439cd68255e737D6E4a9501eC5A661Db99`, `WIDGET_POINTERS` `0x785104Bc8FB4dB4D0EDA537889F7E90F98f72e51` |
+| Base | 4a | page sha256 `8fe02dc6…98107d`, widget the same; nonces 6–9, blocks 69,719,004–030, each status 1. The same four pointers as Base Sepolia's: one `WRITER` nonce on both |
+| Ethereum | 4a | page sha256 `ed69782b…ce980e8`, widget the same; nonces 20–23, blocks 26,618,795–798, each status 1. `POINTERS` `0x29aDDB0773CBBb5C32032304bD17Bc98089eeb81,0x82D27aDF4315e7Ebb523118516d7B30C1A181D4A,0x99ec8eF5388671E3FbE01888719991EFaEE55571`, `WIDGET_POINTERS` `0xaBc9EF726B49a1f174928b9A568cc89826A5B5D5` |
+| all four | 4b | `upload-calldata` accepted every pointer against the build and simulated both setters from the vault. Digests: Sepolia nonce 26 `0x018b6c64bf130d33514ce10737677799613a433a656771f08f658227e746eb91`; Base Sepolia nonce 27 `0x2af671b14abbb5e8d87058f3de5f8f1b5b02a1def17831560a05cc910d6e019e`; Base nonce 7 `0x02f082a6a96d59e5eab629aa6c92a0e2ec62f345aa2320888e9ae4e14e9e6b9b`; Ethereum nonce 7 `0xc2fb5f99ce119193fce29a87a8118152ab33b1514290c7358bd38947ac8824fe` |
 
 ## Uploads
 
