@@ -64,6 +64,7 @@ the first:
 | 2026-12-12 | A and B, rehearsal | forks of Base and Ethereum | `2f13581` | § Rehearsed on anvil, M05's forks |
 | 2026-12-12 | A | Base | `bee995e` | § Record, Base |
 | 2026-12-13 | A | Ethereum | `bee995e` | § Record, Ethereum |
+| 2026-12-13 | B | Sepolia, Base Sepolia, Base, Ethereum | `eae3690` | § Record, Run B at `eae3690` |
 
 ## 0 — variables
 
@@ -912,6 +913,16 @@ publicnode, which dropped a receipt after three of Base's sends.
 | 5 Sourcify | `Drop` submitted by this run; `DropFactory` and `App` answered `is already verified`, verified before this run's submission reached them and not by it; `match` `exact_match` for each of the three |
 | 5 OpenChain | 2026-12-13: 0 `Imported:`, 86 `Duplicated:` |
 | 6 | `CREATE_GAS` 119,833; `cast wallet address` of `dnzn-creator` equal to `CREATOR`; hash `0x85b3c04f77b0d887b75f4e43badf3d7de1920289d59f9706f70adfdb0dda9c42`, block 26,618,319; `cast tx`'s `from` `0x68e0741D8d693e14BF56914567eADdC130b186eE`; status success, `gasUsed` 117,731, limit 239,666, at 47,717,482 wei. A first attempt 41 s earlier stopped before sending: the Creator key's nonce moved once. `$DNZN` `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` holds 45 bytes, `owner()` the Ops vault, `version()` `"v1.0"`, snapshot `"DNZN // DROP EXAMPLE"`, ETH, no deadline, not strict, empty. Sent before 4c's execute |
+
+### Run B at `eae3690`, four chains
+
+The footer's ERC-8244 link, Ethereum and Base in `DEPLOYED`, and no nested link in a list row
+(`eae3690`). From one checkout of `eae3690`, through Infura on all four chains, `WRITER`
+`0x9dD7fD36bdE18339eF619fAa30Bd372B1D5fdf1A`.
+
+| chain | step | record |
+|:--|:--|:--|
+| all four | 1a, 1b, 1f | commit `eae369086ddebe6c9dd8e9a3469dc788d0edb3c8`, node v24.12.0, forge 1.7.1-dev; the same `FACTORY` and `APP`, each with code. `WRITER` 0.199808318631276223 ETH on Sepolia, 0.019884305926553742 on Base Sepolia, 0.009885469473485480 on Base, 0.081229075938569601 on Ethereum; vault `nonce()` 26, 27, 7 and 7 |
 
 ## Uploads
 
