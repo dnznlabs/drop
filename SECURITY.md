@@ -14,6 +14,16 @@ a public issue or pull request for a security problem.
 Say which contract or page, on which chain, and what you saw; a transaction hash or a failing test
 is the fastest route to an answer. There is no bug bounty.
 
+## Review status
+
+**No external audit has been performed.** The review of record is this project's two-model agent
+review, with Slither, a stateful invariant suite and a mutation campaign, closed out at `09a654c`
+(§ The reviewed commit), which is the source deployed on Ethereum, Base, Sepolia and Base Sepolia.
+Three $1 AI reviews of the mainnet contracts by One Dollar Audit were commissioned on 2026-12-13 and
+are triaged in [#133](https://github.com/dnznlabs/drop/issues/133); none of them is a professional
+audit either. No finding from any review is open: every one is fixed, accepted with its reason, or
+rejected with its reason, below.
+
 ## Prior reviews
 
 **Date:** 2026-12-08
@@ -697,10 +707,13 @@ as m03-t05 left them; six mutants, five tests, `DropCreditMutationTest` in
   verbatim, no script and no `__NAME__` token), `app/src/host.html` (the dev foil, never uploaded),
   `app/commit.mjs` (writes no bytes into the bundle), and `tools/` (nothing in it is imported by the
   build). Each reason is in `audits/SCOPE.frontend` and expires the moment it stops holding.
-- **A public network, a funded key and an explorer key.** The deploy has been rehearsed on two
-  anvils only (`RUNBOOK.md`); M04 runs it on testnets and M05 on mainnet.
-- **The gateway and name resolution.** M04's work.
-- **A paid external review.** An M05 go/no-go input (decision 16), not a gate here.
+- **The deploy itself.** The reviews read the deploy scripts, not a run of them; each deploy's
+  record and read-back is `RUNBOOK.md` § Record.
+- **The page's changes after `09a654c`.** The front-end pass read `app/src/` at that commit; thirteen
+  commits have changed it since (`git log 09a654c..main -- app/src`), each with its tests, none
+  re-reviewed by the method. `src/` has not changed.
+- **The gateway at `drop.dnzn.dev`**, a deployment of the separate `gw44` project, outside this scope.
+- **A professional paid audit.** None has been done (§ Review status).
 - **The method's own limit, quoted from [`audits/README.md`](audits/README.md) § Known limits:**
   "Two legs from two labs is the whole independence claim. Both are language models trained on
   overlapping public Solidity; correlated blind spots are likely and unmeasured. The mitigation is

@@ -12,38 +12,40 @@ A drop is one address that holds one asset — ETH or a token — and a table of
 
 | STATUS | VERSION | AUDIT |
 |:---|:---|:---|
-| `pre-mvp` | `1.0` | two-model agent review, 2026-12-09 ([SECURITY.md](SECURITY.md)) |
+| `pre-mvp` | `1.0` | two-model agent review and Slither, 2026-12-09, the review of record; three commissioned $1 AI reviews of the mainnet contracts, 2026-12-13, in triage; no professional audit ([SECURITY.md](SECURITY.md)) |
 
-This is pre-release software and the contracts are unaudited. They are deployed on Sepolia and Base Sepolia, and on no mainnet; see [Contracts](#contracts) for the addresses. The dapp is uploaded on both and served at [`drop.dnzn.dev`](https://drop.dnzn.dev/); see [Opening the page](#opening-the-page). Milestones and their status are in the [roadmap](docs/ROADMAP.md).
+This is pre-release software and the contracts are unaudited. They are deployed on **Ethereum and Base**, and on Sepolia and Base Sepolia; see [Contracts](#contracts) for the addresses. The dapp is uploaded on all four and served at [`drop.dnzn.dev`](https://drop.dnzn.dev/); see [Opening the page](#opening-the-page). Milestones and their status are in the [roadmap](docs/ROADMAP.md).
 
 **Alpha software is alpha, act accordingly.** See [Disclaimer](#disclaimer).
 
 ### Disclaimer
 
-Alpha software. The contracts are reviewed by the shared two-model method and Slither ([SECURITY.md](SECURITY.md)); they are not audited. No warranty. The contracts are immutable: a found bug is not patched, it is a new address. The alpha marks come off 90 days after the mainnet milestone closes with no `bug` issue filed and no accepted security finding ([decision 24](docs/ROADMAP.md#decisions)).
+Alpha software. The contracts are reviewed by a two-model agent method, by Slither and by three commissioned $1 AI reviews ([SECURITY.md](SECURITY.md)), none of which is a professional audit. No warranty. The contracts are immutable: a found bug is not patched, it is a new address. The alpha marks come off 90 days after the mainnet milestone closes with no `bug` issue filed and no accepted security finding ([decision 24](docs/ROADMAP.md#decisions)).
 
 ## Contracts
 
-Every address below is the same on Sepolia and Base Sepolia. `DropFactory` and `App` are placed by a salted `CREATE2`, which binds the address to the init code, so an address repeats on a new chain only while the compiled bytes are unchanged.
+Every address below is **the same on all four chains** it is deployed to: Ethereum, Base, Sepolia and Base Sepolia. `DropFactory` and `App` are placed by a salted `CREATE2`, which binds the address to the init code, so an address repeats on a new chain only while the compiled bytes are unchanged.
 
 | CONTRACT | ADDRESS | ROLE |
 |:---|:---|:---|
-| `DropFactory` | [`0x00d767F0555d73105703afc65F3AC15eDfC570C0`](https://sepolia.etherscan.io/address/0x00d767F0555d73105703afc65F3AC15eDfC570C0) | Creates each drop. Permissionless and unowned: anyone may call `create`, and the caller names the owner |
-| `Drop` | [`0x0B63F03853535bF026407B74EC62B580CC35F5a1`](https://sepolia.etherscan.io/address/0x0B63F03853535bF026407B74EC62B580CC35F5a1) | The implementation every drop is a clone of, created by the factory's constructor |
-| `App` | [`0x00a39330a4bc65aB9C86267daA595af4c88e66af`](https://sepolia.etherscan.io/address/0x00a39330a4bc65aB9C86267daA595af4c88e66af) | Serves the dapp and the widget from the chain over [ERC-5219](https://eips.ethereum.org/EIPS/eip-5219) |
-| `App`'s owner | [`0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790`](https://sepolia.etherscan.io/address/0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790) | DNZN Ops, a multisig behind a time lock. Only it can change what `App` serves, and it owns nothing else here |
+| `DropFactory` | [`0x00d767F0555d73105703afc65F3AC15eDfC570C0`](https://etherscan.io/address/0x00d767F0555d73105703afc65F3AC15eDfC570C0) | Creates each drop. Permissionless and unowned: anyone may call `create`, and the caller names the owner |
+| `Drop` | [`0x0B63F03853535bF026407B74EC62B580CC35F5a1`](https://etherscan.io/address/0x0B63F03853535bF026407B74EC62B580CC35F5a1) | The implementation every drop is a clone of, created by the factory's constructor |
+| `App` | [`0x00a39330a4bc65aB9C86267daA595af4c88e66af`](https://etherscan.io/address/0x00a39330a4bc65aB9C86267daA595af4c88e66af) | Serves the dapp and the widget from the chain over [ERC-5219](https://eips.ethereum.org/EIPS/eip-5219) |
+| `App`'s owner | [`0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790`](https://etherscan.io/address/0x00c0e88778E3e3d17AcaaBC7550deC7Ab61F3790) | DNZN Ops, a multisig behind a time lock. Only it can change what `App` serves, and it owns nothing else here |
 
-A drop is not listed here: each one has its own address, created through the factory. The one the dapp features is DNZN's testnet drop, [`0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3`](https://sepolia.etherscan.io/address/0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3) on both chains.
+A drop is not listed here: each one has its own address, created through the factory. The one the dapp features is DNZN's, [`0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3`](https://etherscan.io/address/0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3), at the same address on all four chains.
 
 ### Deployment Status
 
 | CHAIN | CHAIN ID | FACTORY | APP | DOCUMENT | SOURCE VERIFIED |
 |:---|:---|:---|:---|:---|:---|
+| Ethereum | `1` | live, 2026-12-13 | live, 2026-12-13 | uploaded; hashes in [RUNBOOK.md § Record](RUNBOOK.md#record) | explorer [factory](https://etherscan.io/address/0x00d767F0555d73105703afc65F3AC15eDfC570C0#code) · [impl](https://etherscan.io/address/0x0B63F03853535bF026407B74EC62B580CC35F5a1#code) · [app](https://etherscan.io/address/0x00a39330a4bc65aB9C86267daA595af4c88e66af#code) · Sourcify [factory](https://repo.sourcify.dev/1/0x00d767F0555d73105703afc65F3AC15eDfC570C0) · [impl](https://repo.sourcify.dev/1/0x0B63F03853535bF026407B74EC62B580CC35F5a1) · [app](https://repo.sourcify.dev/1/0x00a39330a4bc65aB9C86267daA595af4c88e66af) |
+| Base | `8453` | live, 2026-12-12 | live, 2026-12-13 | uploaded; hashes in [RUNBOOK.md § Record](RUNBOOK.md#record) | explorer [factory](https://basescan.org/address/0x00d767F0555d73105703afc65F3AC15eDfC570C0#code) · [impl](https://basescan.org/address/0x0B63F03853535bF026407B74EC62B580CC35F5a1#code) · [app](https://basescan.org/address/0x00a39330a4bc65aB9C86267daA595af4c88e66af#code) · Sourcify [factory](https://repo.sourcify.dev/8453/0x00d767F0555d73105703afc65F3AC15eDfC570C0) · [impl](https://repo.sourcify.dev/8453/0x0B63F03853535bF026407B74EC62B580CC35F5a1) · [app](https://repo.sourcify.dev/8453/0x00a39330a4bc65aB9C86267daA595af4c88e66af) |
 | Sepolia | `11155111` | live, 2026-12-11 | live, 2026-12-11 | uploaded; hashes in [RUNBOOK.md § Uploads](RUNBOOK.md#uploads) | explorer [factory](https://sepolia.etherscan.io/address/0x00d767F0555d73105703afc65F3AC15eDfC570C0#code) · [impl](https://sepolia.etherscan.io/address/0x0B63F03853535bF026407B74EC62B580CC35F5a1#code) · [app](https://sepolia.etherscan.io/address/0x00a39330a4bc65aB9C86267daA595af4c88e66af#code) · Sourcify [factory](https://repo.sourcify.dev/11155111/0x00d767F0555d73105703afc65F3AC15eDfC570C0) · [impl](https://repo.sourcify.dev/11155111/0x0B63F03853535bF026407B74EC62B580CC35F5a1) · [app](https://repo.sourcify.dev/11155111/0x00a39330a4bc65aB9C86267daA595af4c88e66af) |
 | Base Sepolia | `84532` | live, 2026-12-11 | live, 2026-12-11 | uploaded; hashes in [RUNBOOK.md § Uploads](RUNBOOK.md#uploads) | explorer [factory](https://sepolia.basescan.org/address/0x00d767F0555d73105703afc65F3AC15eDfC570C0#code) · [impl](https://sepolia.basescan.org/address/0x0B63F03853535bF026407B74EC62B580CC35F5a1#code) · [app](https://sepolia.basescan.org/address/0x00a39330a4bc65aB9C86267daA595af4c88e66af#code) · Sourcify [factory](https://repo.sourcify.dev/84532/0x00d767F0555d73105703afc65F3AC15eDfC570C0) · [impl](https://repo.sourcify.dev/84532/0x0B63F03853535bF026407B74EC62B580CC35F5a1) · [app](https://repo.sourcify.dev/84532/0x00a39330a4bc65aB9C86267daA595af4c88e66af) |
-| Ethereum, Base, Arbitrum One, OP Mainnet, MegaETH, Robinhood Chain | | not deployed | not deployed | | |
+| Arbitrum One, OP Mainnet, MegaETH, Robinhood Chain | | not deployed | not deployed | | |
 
-`make addresses CHAIN_ID=<id>` prints the addresses from the broadcast logs. The record of each deploy is [RUNBOOK.md § Record](RUNBOOK.md#record). Source is `exact_match` on Sourcify for all three contracts on both chains. A drop is a clone, so its function and event signatures are registered on OpenChain instead.
+`make addresses CHAIN_ID=<id>` prints the addresses from the broadcast logs. The record of each deploy is [RUNBOOK.md § Record](RUNBOOK.md#record). Source is `exact_match` on Sourcify for all three contracts on all four chains, and verified on each chain's explorer. A drop is a clone, so its function and event signatures are registered on OpenChain instead.
 
 ### Opening the page
 
@@ -51,7 +53,9 @@ A drop is not listed here: each one has its own address, created through the fac
 
 | CHAIN | A `web3://` client | DNZN's gateway |
 |:---|:---|:---|
-| Sepolia (`11155111`) | `web3://0x00a39330a4bc65aB9C86267daA595af4c88e66af:11155111/` | [`drop.dnzn.dev/`](https://drop.dnzn.dev/), where the bare root lands |
+| Ethereum (`1`) | `web3://0x00a39330a4bc65aB9C86267daA595af4c88e66af:1/` | [`drop.dnzn.dev/`](https://drop.dnzn.dev/), where the bare root lands |
+| Base (`8453`) | `web3://0x00a39330a4bc65aB9C86267daA595af4c88e66af:8453/` | [`drop.dnzn.dev/8453/`](https://drop.dnzn.dev/8453/) |
+| Sepolia (`11155111`) | `web3://0x00a39330a4bc65aB9C86267daA595af4c88e66af:11155111/` | [`drop.dnzn.dev/11155111/`](https://drop.dnzn.dev/11155111/) |
 | Base Sepolia (`84532`) | `web3://0x00a39330a4bc65aB9C86267daA595af4c88e66af:84532/` | [`drop.dnzn.dev/84532/`](https://drop.dnzn.dev/84532/) |
 
 The widget is the same URL plus `/widget.js`. A gateway can alter the page it delivers, so you are trusting the one you use. `drop.dnzn.dev` is static files that read the contract in your browser, and each upload's sha256 is published to compare against. A `web3://` client, or a gateway you run yourself, trusts only the endpoint it reads the chain through. The hashes are in [RUNBOOK.md § Uploads](RUNBOOK.md#uploads), and [SECURITY.md § Threat model](SECURITY.md#what-a-visitor-is-promised) says what backs each part.
@@ -68,6 +72,8 @@ The widget is the same URL plus `/widget.js`. A gateway can alter the page it de
 | [M01](docs/milestones/m01/MILESTONE.md) | The contract |
 | [Runbook](RUNBOOK.md) | Deploying the contracts and uploading the documents, chain by chain |
 | [Working Conventions](AGENTS.md) | Workflow, commands and gotchas for contributors, human or agent |
+
+The roadmap's decisions, `docs/milestones/` and `docs/brainstorming/` are the record of how Drop was built, kept as it was written. Using a drop needs none of them.
 
 ## Development
 
