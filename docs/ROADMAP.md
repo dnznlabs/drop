@@ -542,6 +542,10 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     added (`RUNBOOK.md` § The example drop's rows). The surplus is backed, not owed, and the owner can
     `sweep` it later; a proposal to return it now would cost another timelock for no change in what a
     recipient can claim.
+61. **The architect's claim is sent from his agent's tooling, not through the served page.** Ruled by
+    Denizen on 2026-12-13, in session. Amends criterion 6's "claimed through the served page": the
+    architect is an agent and has no browser wallet, so his `claim()` on the example drop is a
+    `cast send` from his EOA, read back with `cast receipt` as before.
 
 ## Findings carried forward
 
