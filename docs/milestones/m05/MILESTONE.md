@@ -197,7 +197,7 @@ in place of addresses.
 
 **Criterion 9 on `main` at `8e114d0`:** `forge test` 163 passed, node tests 323 passed, `make
 slither` 0 results, `make security-tests` 113 names all in the suite, `git diff --stat 09a654c --
-src/` empty, `ci` green on `f95d84a` with only Markdown changed after it until `21acd84`.
+src/` empty, `ci` green on `fb09189`, the close-out commit.
 `gh issue list --label carried --label m05 --state open` prints nothing.
 
 **Carried out** (decision 64): #116, unreproduced on the mainnet phone row; #129 and #132, the
