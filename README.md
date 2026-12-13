@@ -12,7 +12,7 @@ A drop is one address that holds one asset — ETH or a token — and a table of
 
 | STATUS | VERSION | AUDIT |
 |:---|:---|:---|
-| `pre-mvp` | `1.0` | two-model agent review and Slither, 2026-12-09, the review of record; three commissioned $1 AI reviews of the mainnet contracts, 2026-12-13, in triage; no professional audit ([SECURITY.md](SECURITY.md)) |
+| `pre-mvp` | `1.0` | two-model agent review and Slither, 2026-12-09, the review of record; three commissioned $1 AI reviews of the mainnet contracts, 2026-12-13, not yet triaged; no professional audit ([SECURITY.md](SECURITY.md)) |
 
 This is pre-release software and the contracts are unaudited. They are deployed on **Ethereum and Base**, and on Sepolia and Base Sepolia; see [Contracts](#contracts) for the addresses. The dapp is uploaded on all four and served at [`drop.dnzn.dev`](https://drop.dnzn.dev/); see [Opening the page](#opening-the-page). Milestones and their status are in the [roadmap](docs/ROADMAP.md).
 

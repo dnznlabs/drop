@@ -19,10 +19,11 @@ is the fastest route to an answer. There is no bug bounty.
 **No external audit has been performed.** The review of record is this project's two-model agent
 review, with Slither, a stateful invariant suite and a mutation campaign, closed out at `09a654c`
 (§ The reviewed commit), which is the source deployed on Ethereum, Base, Sepolia and Base Sepolia.
-Three $1 AI reviews of the mainnet contracts by One Dollar Audit were commissioned on 2026-12-13 and
-are triaged in [#133](https://github.com/dnznlabs/drop/issues/133); none of them is a professional
-audit either. No finding from any review is open: every one is fixed, accepted with its reason, or
-rejected with its reason, below.
+Three $1 AI reviews of the mainnet contracts by One Dollar Audit were commissioned and landed on
+2026-12-13; their reports are linked from [#133](https://github.com/dnznlabs/drop/issues/133). None
+of them is a professional audit either. **Their findings have not been triaged yet**; that is later
+work. Every finding of the review of record is fixed, accepted with its reason, or rejected with its
+reason, below.
 
 ## Prior reviews
 
