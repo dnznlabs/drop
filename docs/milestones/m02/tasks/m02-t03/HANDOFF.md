@@ -97,7 +97,7 @@ which is what `m02-t04`'s widget section draws on.
    paragraphs of `change`.
 2. **The chain table follows `NETWORKS`**, eight chains with Arbitrum, not the brief's seven.
 3. **One CSS rule in `drop.css`**: `.dtab tr.off`, which Rake's `theme.css` has and this base
-   predates. A candidate for `design-base`.
+   predates. A candidate for the shared design system.
 4. **No `<ul>`** in § Claiming: Rake's article has none and the base styles none.
 5. **The Disclaimer's review sentence** says what is true today — Slither on every change, the
    two-model review before mainnet — rather than the README's all-future wording. M03 changes both.
@@ -129,7 +129,7 @@ from the build before, and a build from the commit differs only in the hash it c
 
 ## Not done
 
-- The handbook's `docs/dapp-port.md` line (step 8): another repository, left for a go-ahead.
+- The org's dapp-port checklist line (step 8): another repository, left for a go-ahead.
 - `forge lint`, `FORGE_SNAPSHOT_CHECK=true make test` and the two fresh deploys of criterion 11.
 
 ## Open

@@ -10,7 +10,7 @@ internal error ([#14](https://github.com/dnznlabs/drop/issues/14)) no longer doe
 suite m03-t03's mutation campaign runs against, and the one the review is told exists. Nothing
 under `src/` moves: **a property that fails is a stop, a report and a `decision` issue, not a fix.**
 
-**Roles.** Solo mode (`MILESTONE.md`, status line). The handbook's `roles/solo.md` lists `TASK.md`
+**Roles.** Solo mode (`MILESTONE.md`, status line). The org's solo-mode rules list `TASK.md`
 among what solo drops; this plan was written anyway, at the Product Owner's request in session on
 2026-12-06, because the task is large enough to need one. The amendment to `solo.md` that would say
 so is proposed, not made.

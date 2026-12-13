@@ -8,7 +8,7 @@ A `slither-mutate` campaign ran over `src/` on `main` at `0469730` against the w
 `test/App.t.sol` at `a5ab262`) and 68 are equivalent, each with its reason. No survivor showed `src/`
 wrong, so there is no stop and no `decision` issue. Nothing under `src/` moved.
 
-**Where the figures come from.** Measured 2026-12-07/08 in the worktree `/dnznlabs/drop-t03`
+**Where the figures come from.** Measured 2026-12-07/08 in a separate worktree, `drop-t03`,
 through `devbox run --` (forge 1.7.1, solc 0.8.34, slither 0.11.5), on a 10-core host. Each log
 under `audits/mutation/0469730/` opens with its own provenance.
 

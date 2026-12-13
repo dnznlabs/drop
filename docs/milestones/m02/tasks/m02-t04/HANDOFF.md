@@ -138,7 +138,7 @@ Asked for by Denizen in the same session, after the first build:
 
 ## Not done
 
-- The handbook's `docs/dapp-port.md` line for the widget at `a5ab262`: another repository, not
+- The org's dapp-port checklist line for the widget at `a5ab262`: another repository, not
   edited from this branch.
 - The 31338 deploy and a deploy on a fresh chain (criterion 11's last clause).
 

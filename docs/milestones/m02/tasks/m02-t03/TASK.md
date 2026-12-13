@@ -66,7 +66,7 @@ the commit in the handoff. Rake's prose stays in Rake.
   `operators` — then `owner`, `widget`, `limits`, `developers`, `contracts`. The brief's separate
   *Revoking* and *Freezing* are paragraphs of `change`.
 - No new CSS is expected. A rule the frame turns out to need goes in `drop.css` and is named in the
-  handoff as a candidate for `design-base`.
+  handoff as a candidate for the shared design system.
 
 ### Step 2 — The text
 
@@ -160,8 +160,8 @@ A third chunk is a measurement, not a failure (criterion 10). Then criterion 11'
 ### Step 8 — Docs
 
 `AGENTS.md` § The dapp gains a bullet for `#/docs`: the one `SECTIONS` list, the `#/docs#<id>`
-route, what `test/docs.test.mjs` pins, and that the text is Denizen's after signoff. The handbook's
-`docs/dapp-port.md` gains the line for what was taken from Rake at `a5ab262`.
+route, what `test/docs.test.mjs` pins, and that the text is Denizen's after signoff. The org's
+dapp-port checklist gains the line for what was taken from Rake at `a5ab262`.
 
 ## Acceptance criteria
 
@@ -206,4 +206,4 @@ Milestone criteria closed: 7 (the Disclaimer half), 8, and 10 as first measured 
 
 - Decisions 8, 18, 24, 26, 27, 28, 29 in `docs/ROADMAP.md`; milestone criteria 7, 8, 10, 11.
 - #26 (who writes the final text), #13 (closed; the sentence is still owed to the page), #27.
-- The bundle budget: `docs/dapp-port.md` in the handbook, § Bundle size.
+- The bundle budget: the org's dapp-port checklist, § Bundle size.

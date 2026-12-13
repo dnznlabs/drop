@@ -64,7 +64,7 @@ The browser console logged no error across the run. `claimFor` and renounce were
 1. **Rake's read layer, ported whole** (`0f05730`, `207b5ab`, `20e24c1`). Every read goes through the
    page's own endpoint; activity is the last 24 hours first, with `load older` below it; a wrong
    chain is a bar, not a refusal; the network menu and the refresh stamp are Rake's. The checklist of
-   what was taken, at which Rake commit, with which tests, is the handbook's `docs/dapp-port.md`.
+   what was taken, at which Rake commit, with which tests, is the org's dapp-port checklist.
 2. **The drop page reordered** (`d0b0f1b`, `b329c31`): facts above the bar, a paged recipients table
    with an address lookup that reads `allocationOf`, and the owner's writes in one section. `set`
    and `revoke` take a pasted list judged row by row against the chain, as `add` does. The landing's

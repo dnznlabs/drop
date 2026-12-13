@@ -10,7 +10,7 @@ gas each wallet's `receive` needs is a recorded figure rather than decision 21's
 allows. Nothing under `src/` moves: a figure that argues for a change is a finding, filed as a
 `decision` issue and ruled before m03-t04.
 
-**Roles.** Solo mode (`MILESTONE.md`, status line). The handbook's `roles/solo.md` lists `TASK.md`
+**Roles.** Solo mode (`MILESTONE.md`, status line). The org's solo-mode rules list `TASK.md`
 among what solo drops; this plan was written anyway, at the Product Owner's request in session on
 2026-12-06, because the task is large enough to need one. The amendment to `solo.md` that would say
 so is proposed, not made.

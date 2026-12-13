@@ -45,7 +45,7 @@ receive a push credited to a drop instead of locked) is a Rake change for Rake's
 § Not on the roadmap and nowhere else here.
 
 **Rake is ported, not forked.** The repo starts from the shared `onchain-dapp` fragment layered with
-`design-base`, and the scaffold PR carried from `rake` at `7681d35` what is reusable as it stands:
+the shared design system, and the scaffold PR carried from `rake` at `7681d35` what is reusable as it stands:
 `src/App.sol` and its 27 tests (the widget as a second document, the EIP-7702 pointer check —
 `rake` `SECURITY.md` F11), `scripts/forge/DeployApp.s.sol` (`OWNER` required, F3; placed through the
 deterministic deployer), `app/src/eth.js` whole, `tools/chain-doc.mjs`, and the make targets that
@@ -522,6 +522,20 @@ Ruled by Denizen on 2026-12-06, in session, on M03's plan ([#70](https://github.
     on 2026-12-12, in session, as on `rake`, which shipped mainnet without them. Amends M05's plan:
     criterion 5 is served by `drop.dnzn.dev` alone, Phase 3 drops the mirror and the pin, and their
     one-way door goes with them. Each returns as later work with its own door.
+59. **This repository goes public as itself, history and issues included, with its door shut.**
+    Ruled by Denizen on 2026-12-13, in session, on the exposure review of that day (389 commits on
+    every ref, 133 issues and pull requests, 107 comments, 52 reviews; no secret in any of them,
+    with a planted control firing). Decision 54's go line still decides *when*. No row was ruled
+    "cannot be public". Fixed forward, in the tree only: the names of repositories that are not
+    public yet and the machine-local paths in `AGENTS.md`, `docs/ROADMAP.md` and the milestone
+    records; `docs/brainstorming/` stays frozen, and `app/`, `src/` and `test/` are untouched for
+    it. The review legs' transcripts move to history only, as `rake` decision 75: each rollup's
+    § 1 Provenance names the commit to read its own at, and they are never edited. The 51
+    branches besides `main` hold nothing `main` lacks (`git cherry`) and are deleted. Ruled fine as
+    they stand: the author address on 26 web merges (with GitHub's private-email setting from now
+    on), the signing identity, the record's mentions of where rulings were made, the co-author
+    trailers, the commissioned reviews, the endpoint measurements in `RUNBOOK.md`, and the
+    append-only `AUDIT.md` files and mutation logs, which keep their paths as evidence.
 
 ## Findings carried forward
 

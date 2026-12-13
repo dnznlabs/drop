@@ -128,7 +128,7 @@ tokens            leg 1 160,859 · leg 2 1575059
 agents run        not applicable — no skill, one agent per leg
 known answer      sha256 a89b11c4504b13dc7ac30c40478598d5ace31b454344ba16b540904b3f426e0f (audits/KNOWN_ANSWER.frontend.md)
 sandbox           bubblewrap 0.13.1 · the legs saw this tree and nothing else of the machine
-tree              /home/dnzn/.cache/forge-audit/blind/drop-frontend-8dd1aaa29d61 · commit 8f2ad25c84b8da7dfb54dd10fd7e5756ac65ad50 · written by the driver, not by a model
+tree              ~/.cache/forge-audit/blind/drop-frontend-8dd1aaa29d61 · commit 8f2ad25c84b8da7dfb54dd10fd7e5756ac65ad50 · written by the driver, not by a model
 ```
 
 Leg 1 filed 10 findings, leg 2 22; 26 distinct after deduplication, 6 found by both. **Both legs

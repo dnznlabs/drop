@@ -124,7 +124,7 @@ and the page after.
   block gas limit and its endpoint's gas caps, step 7's estimates, `add`'s 50.5%, and any ceiling
   step 3 could not confirm. #27 closes on merge, naming it.
 
-The handbook's `docs/dapp-port.md` rows for the widget are written already, in the handbook.
+The org's dapp-port checklist rows for the widget are written already.
 
 ## Acceptance criteria
 

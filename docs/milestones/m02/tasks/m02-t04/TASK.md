@@ -168,7 +168,7 @@ and the chunk count are recorded again — the page now carries the widget inlin
 `AGENTS.md`: § The dapp gains the widget's bullet (the reads, the provider rule, the budget, the
 host page, that it agrees with `Model` by test) and loses "prints `widget status 404` until M02
 ships a widget" from § Gotchas; § The contract-hosted dapp says `make chunks` uploads both. The
-handbook's `docs/dapp-port.md` gets the widget's line at `a5ab262`.
+org's dapp-port checklist gets the widget's line at `a5ab262`.
 
 ## Acceptance criteria
 

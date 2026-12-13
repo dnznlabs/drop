@@ -12,7 +12,7 @@ table; each recipient sends `claim()`, which takes no value, no approval and no 
 their entry in the same transaction. The table never promises more than the drop holds. The spec is
 `docs/brainstorming/PROJECT_OVERVIEW.md`, the UI contract `docs/brainstorming/DESIGN_HANDOFF.md`,
 and the plan `docs/ROADMAP.md`; where this file and those disagree, they win. Rake (`dnznlabs/rake`)
-and Runner (`dnznlabs/runner`) are the siblings: same factory pattern, same host contract, same dapp
+and Runner are the siblings: same factory pattern, same host contract, same dapp
 idiom. Runner's queues are Drop's first operator.
 
 ## Repo Structure
@@ -47,7 +47,7 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   labelled `design`. The record of a closed ruling is `ROADMAP.md` § Decisions.
 - **Port from Rake, do not fork it.** `src/App.sol` and its tests, `app/src/eth.js`,
   `scripts/forge/DeployApp.s.sol` and `tools/chain-doc.mjs` are Rake's at `7681d35`, carried by the
-  scaffold. The handbook's `docs/dapp-port.md` lists every dapp surface taken from Rake, at which
+  scaffold. The org's dapp-port checklist lists every dapp surface taken from Rake, at which
   commit, with its tests. Where the two projects share a further surface (the `tx()`/`ext()`/`wctl`/`sctl` idiom,
   `widget.js` and its build gate, `abi-vectors.sh`, the review method, the runbook shape), take
   Rake's file at a named commit and say which in the handoff. Rake-specific prose and decisions stay
@@ -362,18 +362,18 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   same change. Dispatch only, from `main`; run it `verify-only` to check without deploying, and
   with `widget` off while `App` has no code on a configured chain.
 
-<!-- fragment: design-base -->
+<!-- fragment: design-system -->
 ## Design: DNZN Base v1
 
 - `app/src/theme.css` and `app/src/layout.html` are DNZN Base v1. The system and its rules are in the
-  `design-base` repo: `v1/README.md` and `v1/GUIDELINES.md`. Read both before changing either file.
+  shared design system's repository: `v1/README.md` and `v1/GUIDELINES.md`. Read both before changing either file.
 - A project supplies four slots and inherits everything else unchanged: the mark and wordmark (the
   `<svg>` and name in the nav lockup, and `<title>`), the accent hue (the `250` in both `--accent`
   declarations), the signature data element (`.sig`), and the footer fact (the right-hand footer span).
 - The accent appears on the signature element, the focus ring and link hover, and nowhere else.
   Amber means pending, red means error; neither is restyled.
 - No webfonts, CDN scripts, icon fonts or remote images. No cards, shadows, gradients or emoji.
-- A pattern the base is missing is designed to its rules here and proposed to `design-base` for the
+- A pattern the base is missing is designed to its rules here and proposed to the shared design system for the
   next version.
 
 <!-- fragment: forge-audit -->
