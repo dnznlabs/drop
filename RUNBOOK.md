@@ -884,6 +884,7 @@ publicnode, which dropped a receipt after three of Base's sends.
 | 1h | factory `E` 2,011,683, `B` 2,101,571, `E/B` 0.96; `App` `E` 1,595,907, `B` 1,666,711, `E/B` 0.96; chunk probe `E` 5,286,263; multipliers 192 and 192 |
 | 1h gate | `WRITER_GAS` 24,752,642; `WRITER` 0.082434735264680517 ETH, `CREATOR` 0.009941262417886493 ETH |
 | 1i | the same four owners; `threshold()` 2 of 4, `delay()` 3600, `nonce()` 6 |
+| 2 | hash `0xee816e00ff95c94945fe45b258ddf96e9c9a0dcfb08f0c0e6fbb1acec6533242`, block 26,618,089, from `WRITER`; `gasUsed` 1,977,951, limit sent 4,035,018 (2.01 × `E`), at 69,916,412 wei; `FACTORY` 1,142 bytes, `implementation()` `IMPL`, `IMPL` with code. Forge wrote its receipt |
 
 ## Uploads
 
