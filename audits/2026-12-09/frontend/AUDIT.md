@@ -27,6 +27,9 @@ skill             none — web-security prompt, audits/prompts/frontend-leg.md
 leg 1             codex codex-cli 0.174.0 · requested gpt-5.6-sol → observed gpt-5.6-sol · effort high · 1 pass · 389s wall
 leg 2             claude 2.1.339 (Claude Code) · requested opus → observed claude-opus-5-5 · 1 pass · 549s wall
 tokens            leg 1 155,784 · leg 2 2086708
+transcripts       kept in history only, out of the tree since 2026-12-13 — read them with
+                  `git show a8fd6c5:audits/2026-12-09/frontend/transcripts/leg-1-codex.log` and
+                  `git show a8fd6c5:audits/2026-12-09/frontend/transcripts/leg-2-claude.jsonl`
 agents run        not applicable — no skill, one agent per leg
 known answer      sha256 39ed8c2c167c977ce0728abe3feb431995ae5b682e48f097fe67dfced1b1daba (audits/KNOWN_ANSWER.frontend.md)
 sandbox           bubblewrap 0.13.1 · the legs saw this tree and nothing else of the machine

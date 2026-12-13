@@ -16,6 +16,9 @@ skill             https://github.com/pashov/skills @ f6c7f0de9cce16f6aa9c57aaac1
 leg 1             codex codex-cli 0.174.0 · requested gpt-5.6-sol → observed gpt-5.6-sol · effort high · 1 pass · 907s wall
 leg 2             claude 2.1.339 (Claude Code) · requested opus → observed claude-opus-5-5 · 1 pass · 295s wall
 tokens            leg 1 117,670 · leg 2 1111568
+transcripts       kept in history only, out of the tree since 2026-12-13 — read them with
+                  `git show ab4fd67:audits/2026-12-08/transcripts/leg-1-codex.log` and
+                  `git show ab4fd67:audits/2026-12-08/transcripts/leg-2-claude.jsonl`
 agents run        leg 1 12/12 · leg 2 12/12
 known answer      sha256 bfae013b855907de2a4ac06d30de238bbb44cb1e48d8cc55cf06382028ffdeae
 sandbox           bubblewrap 0.13.1 · the legs saw this tree and nothing else of the machine
