@@ -63,6 +63,7 @@ the first:
 | 2026-12-11 | B | Base Sepolia | `15f1569` | § Record, Run B for #106 on Base Sepolia |
 | 2026-12-12 | A and B, rehearsal | forks of Base and Ethereum | `2f13581` | § Rehearsed on anvil, M05's forks |
 | 2026-12-12 | A | Base | `bee995e` | § Record, Base |
+| 2026-12-13 | A | Ethereum | `bee995e` | § Record, Ethereum |
 
 ## 0 — variables
 
@@ -868,6 +869,21 @@ through `base-rpc.publicnode.com`, `WRITER` `0x9dD7fD36bdE18339eF619fAa30Bd372B1
 | 5 Sourcify | `Drop` and `App` submitted by this run; `DropFactory` answered `is already verified`, verified before this run's submission reached it and not by it; `match` `exact_match` for each of the three |
 | 5 OpenChain | 2026-12-13: 0 `Imported:`, 86 `Duplicated:` |
 | 6 | `CREATE_GAS` 119,833; `cast wallet address` of `dnzn-creator` equal to `CREATOR`; hash `0x2c1f99b5fed96a83762062f47e0e5234c22f8a89649301dd50bccbea9e6314bd`, block 69,654,057; `cast tx`'s `from` `0x68e0741D8d693e14BF56914567eADdC130b186eE`; status success, `gasUsed` 117,731, limit 239,666, L1 fee 805,546,420 wei. `cast send --json` sent it, then failed reading the receipt on publicnode's 403 for an archive request, so `CH` was empty and the block's status line stopped; the hash was read from the factory's log and the block's remaining reads run by hand. `$DNZN` `0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3` holds 45 bytes, `owner()` the Ops vault, `version()` `"v1.0"`, snapshot `"DNZN // DROP EXAMPLE"`, ETH, no deadline, not strict, empty. Sent before 4c's execute, which it does not depend on |
+
+### Ethereum (1)
+
+M05's second mainnet (decision 56). Run A from the same checkout of `bee995e`, through Infura (the
+key in `../shared/.envrc.local`'s `ETH_RPC_URL`, not written here), `WRITER`
+`0x9dD7fD36bdE18339eF619fAa30Bd372B1D5fdf1A`, `GAS_CEILING` 1,000,000,000 wei. Infura replaces
+publicnode, which dropped a receipt after three of Base's sends.
+
+| step | record |
+|:--|:--|
+| 1a | commit `bee995e012ad0e611c9f6a3d5e2e085d545cff38`, node v24.12.0, forge 1.7.1-dev; 2026-12-13T01:27Z |
+| 1f | the same four addresses as Base's |
+| 1h | factory `E` 2,011,683, `B` 2,101,571, `E/B` 0.96; `App` `E` 1,595,907, `B` 1,666,711, `E/B` 0.96; chunk probe `E` 5,286,263; multipliers 192 and 192 |
+| 1h gate | `WRITER_GAS` 24,752,642; `WRITER` 0.082434735264680517 ETH, `CREATOR` 0.009941262417886493 ETH |
+| 1i | the same four owners; `threshold()` 2 of 4, `delay()` 3600, `nonce()` 6 |
 
 ## Uploads
 
