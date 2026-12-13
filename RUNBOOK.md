@@ -70,7 +70,7 @@ the first:
 Three groups, and the grouping says what may be typed. **Typed per run**, by whoever runs it:
 
 ```text
-export RPC=<full https URL>          # every command passes --rpc-url "$RPC"
+export RPC=<full https URL>          # every command passes --rpc-url "$RPC"; a keyed one for the sends (§ 2)
 export CHAIN_ID=<from § 1's table>
 export SIGNER="--account <keystore> --password-file <file> --sender <address>"   # forge script and make
 export SENDER="--account <keystore> --password-file <file> --from <address>"     # cast send
@@ -434,6 +434,16 @@ nothing. Record the refusal, recompute the multiplier for 1.3 × `E` (`130` in p
 `multiplier`), and send once more; a second refusal is a stop. A limit under 1.3 × `E` is never sent.
 Steps 3 and 4a are the same.
 
+**A send forge calls discarded may have landed.** `Some transactions were discarded by the RPC node`
+was printed by steps 2 and 4a on Base through publicnode, and every one of those transactions was on
+chain; forge had only failed to read its receipt, and wrote none to the log. **Never `--resume`**,
+which sends again. Read each hash from the log's `transactions[].hash`, its receipt and nonce from the
+chain, and record from those. A `Deploy.s.sol` or `DeployApp.s.sol` log left without a receipt gives
+the page's build no creation block, and 4a's build refuses it: put the chain's own
+`cast rpc eth_getTransactionReceipt <hash>` in its `receipts` before 4a, and keep forge's timestamped
+copy as it wrote it (§ Record, Base, step 2). Base's step 6 failed the same way inside `cast send`.
+Ethereum's run, through a keyed Infura endpoint, wrote every receipt: send through a keyed endpoint.
+
 ### Step 3 — `App`
 
 ```sh
@@ -589,6 +599,10 @@ make dapp CHAIN_ID=$CHAIN_ID >/dev/null
 `record:` the `executeQueued` hash and `gasUsed`, `chain-doc`'s `inflated sha256` and `widget sha256`,
 each equal to the build's.
 
+4d only reads, so a `sent no result` from the endpoint is no finding about `App`: read it again through
+another. On Ethereum, Infura gave no result to one of `upload-verify`'s calls and publicnode answered
+it (§ Record, Ethereum).
+
 ### Step 5 — explorer verification
 
 The three contracts' source goes to Etherscan and to Sourcify on every chain (decision 43 for the
@@ -679,6 +693,7 @@ CREATE_GAS=$(cast estimate --rpc-url "$RPC" --from $CREATOR $FACTORY 'create(str
 enough "$(cast balance $CREATOR --rpc-url "$RPC")" $CREATE_GAS || stop "CREATOR cannot pay create with the margin"
 export CH=$(cast send $FACTORY 'create(string,address,address,uint32,bool,bytes32)' "$DNZN_NAME" $DNZN_TOKEN $OWNER $DNZN_DEADLINE $DNZN_STRICT $DNZN_SALT \
   --gas-limit $(( CREATE_GAS * 2 )) --rpc-url "$RPC" $CREATOR_KEY --from $CREATOR --json | jq -r .transactionHash)
+case "$CH" in 0x?*) ;; *) stop "cast send gave no hash, which is not a revert: never send again; read DNZN's code and the factory's log for the create";; esac
 settle
 [ "$(cast receipt $CH status --rpc-url "$RPC")" = true ] || stop "create reverted"
 same "$(cast tx $CH from --rpc-url "$RPC")" $CREATOR || stop "create was not sent by the Creator key: record it as what it is"
