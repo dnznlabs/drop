@@ -1,7 +1,8 @@
 # M05 — Mainnet
 
-Status: **planned 2026-12-12**, not started. D1 to D6 were ruled or taken by default on 2026-12-12
-(decisions 50 to 54). Two details of D2 are pending. It starts when M04's close-out (m04-t01) merges.
+Status: **done 2026-12-13** — deployed on Base and Ethereum, served through `drop.dnzn.dev`,
+public at `v1.0`, accepted and signed off by Denizen (§ Phases, Phase 5). Closed with #116, #129,
+#132 and criterion 8's cold read (#138) carried, and #137 out by decision 62 (decision 64).
 Solo (decision 55): Denizen signs with both keys, the session prepares, reads back and records.
 
 `RUNBOOK.md` executed on the mainnets, so that `DropFactory`, its implementation, `App` and DNZN's
@@ -183,8 +184,27 @@ The driver on each chain, his device rows and signoff, and the close-out. Criter
 | phone | iOS | Chrome | MetaMask |
 
 The UAT wallet's example-drop claim on Ethereum went through the served page
-(`RUNBOOK.md` § The example drop's rows). Still open for criterion 7: the driver's no-wallet rows,
-#116, and the dated signoff line.
+(`RUNBOOK.md` § The example drop's rows).
+
+**The driver's no-wallet rows** (criterion 7), 2026-12-13, `node tools/uat/run.mjs read --roster
+0xbFc7060a92bC27Dcddf32cFdc0acdDC37E7209E3 --control 0x0B63F03853535bF026407B74EC62B580CC35F5a1`
+at `21acd84`, through `https://drop.dnzn.dev/` (Ethereum) and `/8453/` (Base): PASS on both. The
+featured drop's figures against `snapshot` at the page's block, its three rows, `#/docs` and both
+widget forms on footer commit `5c58f18`, the same with every `eth_getLogs` refused, and the control
+row failing on a planted figure (here the implementation's empty snapshot, since the featured drop
+is the only one on a mainnet). On Ethereum the roster and activity show `dxnzn.wei` and `lakos.wei`
+in place of addresses.
+
+**Criterion 9 on `main` at `8e114d0`:** `forge test` 163 passed, node tests 323 passed, `make
+slither` 0 results, `make security-tests` 113 names all in the suite, `git diff --stat 09a654c --
+src/` empty, `ci` green on `f95d84a` with only Markdown changed after it until `21acd84`.
+`gh issue list --label carried --label m05 --state open` prints nothing.
+
+**Carried out** (decision 64): #116, unreproduced on the mainnet phone row; #129 and #132, the
+runbook's known gaps; #138, criterion 8's cold read, which follows them. #137 left by decision 62.
+
+**Signed off** by Denizen, 2026-12-13, in session: "its released ... carry anything forward and
+close out m05".
 
 Tasks are written as each phase comes up, while the phase before it is still being built.
 
