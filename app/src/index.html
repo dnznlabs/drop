@@ -499,6 +499,8 @@ function who() {
   const acc = Wallet.acc();
   b.textContent = acc ? short(acc) : 'connect';
   b.title = acc || '';
+  // Not awaited: the short address is on the button before any round trip, and `who()` stays synchronous.
+  if (acc) nameWho(acc);
   /* Rake at a5ab262, 1300–1336: Connect is a connection with one wallet, a choice with several and
      none remembered, and a sentence with none. */
   b.onclick = acc ? e => { e.stopPropagation(); toggle(wm); }
@@ -608,12 +610,16 @@ async function resolveName(acc) {
   }
   return null;
 }
+/* Rake's at a5ab262: the button is the one printed address that does not go through `ext`, so it
+   gets its name here, behind the same gate. The account is re-read after the `await`, so one
+   switched mid-resolve keeps the newer account's text. */
+async function nameWho(acc) { const n = await resolveName(acc); if (n && Model.plainName(n) && same(Wallet.acc(), acc)) document.getElementById('who').textContent = n; }
 /* Reverse display, in place, after every paint: every address went through `ext`, which marked it. */
 async function nameSweep() {
   if (!nameChain()) return;
   const marked = [...document.querySelectorAll('[data-addr]')];
   const fresh = [...new Set(marked.map(n => n.dataset.addr.toLowerCase()))].filter(a => !NAMED.has(a));
-  await Promise.all(fresh.map(async a => { NAMED.set(a, null); NAMED.set(a, await resolveName(a)); }));
+  await Promise.all(fresh.map(async a => { NAMED.set(a, null); const n = await resolveName(a); NAMED.set(a, Model.plainName(n) ? n : null); }));
   for (const n of marked) { const name = NAMED.get(n.dataset.addr.toLowerCase()); if (name) n.textContent = unbidi(name); }
 }
 const SUFFIX = { wei: NAMES[1], gwei: NAMES[2] };

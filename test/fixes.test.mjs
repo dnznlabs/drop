@@ -236,6 +236,8 @@ test('R-17: a resolved name is written without its bidi controls', async () => {
   const node = { dataset: { addr: A1 }, textContent: '' };
   const nameSweep = new Function(`${opt('const unbidi =')}
     const nameChain = () => true, NAMED = new Map();
+    // The real gate refuses this name outright; a permissive one shows unbidi still runs after it.
+    const Model = { plainName: () => true };
     const resolveName = async () => 'gro\\u202Eexe.eth';
     const document = { querySelectorAll: () => [NODE] };
     ${block('async function nameSweep() {')}
@@ -246,6 +248,7 @@ test('R-17: a resolved name is written without its bidi controls', async () => {
   delete globalThis.__node;
   // Assert
   assert.equal(node.textContent, 'groexe.eth');
+  assert.equal(Model.plainName('gro\u202Eexe.eth'), false, 'the name gate let a bidi control through');
 });
 
 test('R-18: a token whose decimals() did not answer, or answered past 77, prints raw', async () => {

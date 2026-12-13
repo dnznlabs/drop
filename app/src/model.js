@@ -597,6 +597,16 @@ const Model = (() => {
      2026-12-11, whose last change is 2459f09. A chain missing here gets no link to Rake's app rather
      than one to a page that does not exist. */
   const RAKE_CHAINS = [1, 8453, 11155111, 84532];
+  /** Whether a reverse name is plain enough to print in place of an address. Rake's at a5ab262
+      (its R10): a forward-confirmed name proves only that its holder set it, not that a reader can
+      tell it from another — a Cyrillic `і` or a zero-width character reads as someone else's. True
+      only for lowercase ASCII letters, digits and hyphens in at least two dot-separated labels, at
+      most 64 characters; no normalisation, so a capital is refused rather than lowered. */
+  function plainName(name) {
+    const s = String(name);
+    return s.length <= 64 && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s);
+  }
+
   /** The distribution's page in Rake's app on `chainId`, or null where Rake's gateway does not serve
       that chain (#100). The address is checksummed, so the link reads as the explorer's does. The id
       is a decimal integer or its string; `Number()` alone would read `'0x1'` as chain 1 (#102). */
@@ -605,6 +615,6 @@ const Model = (() => {
     return RAKE_CHAINS.includes(id) ? `https://rake.dnzn.dev/${id}/#/distros/${Eth.checksum(address)}` : null;
   }
 
-  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, fitBatch, fitFromTwo, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, isOverGas, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey, giveState, RAKE_CHAINS, rakeHref };
+  return { ENTRY_T, SNAPSHOT_T, amount, verdict, batchCap, fitBatch, fitFromTwo, solvency, ago, revertMessage, units, salt, parseRows, parseSet, parseRevoke, chunk, dateToDeadline, settle, nodeSentence, isThrottle, isOverGas, windows, rangeCap, isPruned, isWrappedRefusal, GATEWAYS, chainHref, pickWallet, storeKey, giveState, RAKE_CHAINS, rakeHref, plainName };
 })();
 export default Model;
