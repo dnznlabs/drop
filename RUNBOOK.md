@@ -928,6 +928,11 @@ The footer's ERC-8244 link, Ethereum and Base in `DEPLOYED`, and no nested link 
 | Base | 4a | page sha256 `8fe02dc6…98107d`, widget the same; nonces 6–9, blocks 69,719,004–030, each status 1. The same four pointers as Base Sepolia's: one `WRITER` nonce on both |
 | Ethereum | 4a | page sha256 `ed69782b…ce980e8`, widget the same; nonces 20–23, blocks 26,618,795–798, each status 1. `POINTERS` `0x29aDDB0773CBBb5C32032304bD17Bc98089eeb81,0x82D27aDF4315e7Ebb523118516d7B30C1A181D4A,0x99ec8eF5388671E3FbE01888719991EFaEE55571`, `WIDGET_POINTERS` `0xaBc9EF726B49a1f174928b9A568cc89826A5B5D5` |
 | all four | 4b | `upload-calldata` accepted every pointer against the build and simulated both setters from the vault. Digests: Sepolia nonce 26 `0x018b6c64bf130d33514ce10737677799613a433a656771f08f658227e746eb91`; Base Sepolia nonce 27 `0x2af671b14abbb5e8d87058f3de5f8f1b5b02a1def17831560a05cc910d6e019e`; Base nonce 7 `0x02f082a6a96d59e5eab629aa6c92a0e2ec62f345aa2320888e9ae4e14e9e6b9b`; Ethereum nonce 7 `0xc2fb5f99ce119193fce29a87a8118152ab33b1514290c7358bd38947ac8824fe` |
+| all four | 4b, again | Infura dropped `upload-calldata`'s reads on Base and Ethereum ("sent no result"); through `mainnet.base.org` and publicnode it passed, the same digests |
+| Sepolia | 4c | submitted `0x411e29d2ac0ee1ffd2d1386645268e12b03ce2bc49025ef8df09b62939740ef2`, block 12,326,723; executed `0xb84417c0ffd3234ea634bc74bee2477535dd60ac5ddc2bfe676abf0095c9f71f`, block 12,326,798, by Elanik |
+| Sepolia | 4d | `upload-verify` equal; `html()` inflated sha256 `a9af3050c502a33244f0f1c8d14fb54b44b809f1dc79f26c7c287b347d05a0cd`, the build's; widget 200, 10,017 bytes, `9bac61bd91039565eb9bd0960ec15993f3080ac6ecac8fd5827faff860806e5e` |
+| Base Sepolia | 4c | submitted `0x9135f8a39ffeb7a6247b25b15f57a0bda3979fabe4a7870dadda67d4b8f3d272`, block 71,068,015; executed `0x052081ebb297dcd030427a363b7328327a6d3713765ff368496cb7fa457f8039`, block 71,072,710, by Elanik |
+| Base Sepolia | 4d | `upload-verify` equal; `html()` inflated sha256 `5525a12751af064293ade55077a50328913c30e35542609a0de633f9baf355a3`, the build's; the widget as Sepolia's |
 
 ## Uploads
 
