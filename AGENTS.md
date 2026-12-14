@@ -355,11 +355,12 @@ from `slither . --json` as `SECURITY.md` says), `make mutate` (hours, never in C
   escapes the string.
 - `lock()` is one-way.
 - **`drop.dnzn.dev` is `gw44`** (decision 44): `.github/workflows/deploy-gateway.yml` calls gw44's
-  reusable workflow at one pinned commit, built from `deploy/gw44.json` (chain → `App`, the default
-  chain) and `deploy/chains.json` (each chain's endpoints, published in the built files). Its
-  `expect` is the build's three hash lines, so an edit to either file or to the pin re-runs the
-  build from a gw44 checkout at that commit (`docs/DEPLOY.md` § 3 there) and replaces them in the
-  same change. Dispatch only, from `main`; run it `verify-only` to check without deploying, and
+  reusable workflow at one pinned commit, which builds with the published `@dnzn/gw44` at the
+  exact `gw44-version`, from `deploy/gw44.json` (chain → `App`, the default chain) and
+  `deploy/chains.json` (each chain's endpoints, published in the built files). Its `expect` is the
+  build's three hash lines, so an edit to either file or to the version re-runs
+  `npx --prefer-online @dnzn/gw44@<version> build` (gw44's `docs/DEPLOY.md` § 3) and replaces them
+  in the same change. Dispatch only, from `main`; run it `verify-only` to check without deploying, and
   with `widget` off while `App` has no code on a configured chain.
 
 <!-- fragment: design-system -->

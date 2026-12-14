@@ -7,9 +7,10 @@
 # serves, so it is a decision (M04 § One-way doors, door 5) rather than a consequence. The
 # `github-pages` environment admits `main` alone, so a run from any other branch fails at its job.
 #
-# The gw44 commit is pinned **twice**: in `uses:`, so the workflow is pinned, and in `gw44-ref`, so
-# the source it builds is. They must be the same commit and nothing inside the called workflow can
-# check that: `uses:` is resolved before the job starts and is not readable from inside it.
+# Two pins, each fixing one thing: `uses:` pins gw44's workflow by commit, and `gw44-version` pins
+# what it builds with, the published `@dnzn/gw44` at that exact version, whose npm provenance names
+# the commit it was published from. A version cannot move, because npm never reuses one. The run
+# fetches the package and builds with its `gw44 build`: no gw44 checkout, no devbox, no deploy key.
 name: deploy-gateway
 
 on:
@@ -29,7 +30,7 @@ permissions:
   pages: write
   id-token: write
   # Not for the deploy: the called workflow lists this run's artifacts to wait for the one it just
-  # uploaded, and a called workflow's token is capped by this grant. Required from gw44 `3ee50fe`.
+  # uploaded, and a called workflow's token is capped by this grant. Required by gw44's `deploy-pages.yml`.
   actions: read
 
 # No `concurrency` here on purpose. The called workflow declares `group: pages` itself; a caller that
@@ -38,18 +39,17 @@ permissions:
 
 jobs:
   deploy:
-    uses: dnznlabs/gw44/.github/workflows/deploy-pages.yml@3ee50fe2de7073f8dac66898e83f961bc88b8b8b
+    uses: dnznlabs/gw44/.github/workflows/deploy-pages.yml@22e30507accc5f31de0e409bb74683751a40f080 # v0.4.0
     with:
-      gw44-ref: 3ee50fe2de7073f8dac66898e83f961bc88b8b8b
+      gw44-version: 0.4.0
       config: deploy/gw44.json
       chains: deploy/chains.json
       embeds: ${{ inputs.widget && 'widget.js' || '' }}
       verify-only: ${{ inputs.verify-only }}
-      # The three lines `node tools/build.ts` printed on 2026-12-13 from `deploy/gw44.json` and
-      # `deploy/chains.json` (Ethereum and Base added, `/` on Ethereum, as `rake`'s), at the pinned
-      # commit, under its pinned node. Any difference fails the run before anything is deployed;
-      # whitespace is normalised on both sides.
+      # The three lines `npx --prefer-online @dnzn/gw44@0.4.0 build --config deploy/gw44.json
+      # --chains deploy/chains.json --out <dir>` printed on 2026-12-14. Any difference fails the run
+      # before anything is deployed; whitespace is normalised on both sides.
       expect: |
-        44bacb90e4c00f6c395fae04e99aff10e2ff23abb397bfb73bb84a67c1bc8ec3     9530  404.html
-        994c2f842af6d27520680a98c091e06220ef9b8654f394127cf6ff79ab81fbf6     8048  gw44-sw.js
-        44bacb90e4c00f6c395fae04e99aff10e2ff23abb397bfb73bb84a67c1bc8ec3     9530  index.html
+        731741dfde75e4847e3d502b1f4832c87e5c2f334053ac5d29d148a9bca46631    11737  404.html
+        5a42d286b2a89a7d2df2b50ff89c33c3cf05c9acb9c6e9027e9031823de98ec3     9288  gw44-sw.js
+        731741dfde75e4847e3d502b1f4832c87e5c2f334053ac5d29d148a9bca46631    11737  index.html
