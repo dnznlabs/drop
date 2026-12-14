@@ -30,7 +30,7 @@ permissions:
   pages: write
   id-token: write
   # Not for the deploy: the called workflow lists this run's artifacts to wait for the one it just
-  # uploaded, and a called workflow's token is capped by this grant. Required from gw44 `3ee50fe`.
+  # uploaded, and a called workflow's token is capped by this grant. Required by gw44's `deploy-pages.yml`.
   actions: read
 
 # No `concurrency` here on purpose. The called workflow declares `group: pages` itself; a caller that
